@@ -11,6 +11,7 @@ document.addEventListener('alpine:init', () => {
         cancelLabel: 'Cancelar',
         action: null,
         targetForm: null,
+        opener: null,
 
         ask(detail) {
             this.title = detail.title || 'Confirmar';
@@ -19,6 +20,7 @@ document.addEventListener('alpine:init', () => {
             this.cancelLabel = detail.cancelLabel || 'Cancelar';
             this.action = detail.action || null;
             this.targetForm = detail.form || null;
+            this.opener = detail.opener || document.activeElement;
             this.open = true;
             setTimeout(() => {
                 const el = document.querySelector('[data-confirm-cancel]');
@@ -30,15 +32,29 @@ document.addEventListener('alpine:init', () => {
             this.open = false;
             this.targetForm = null;
             this.action = null;
+            const opener = this.opener;
+            this.opener = null;
+            if (opener && typeof opener.focus === 'function') {
+                setTimeout(() => opener.focus(), 0);
+            }
         },
 
         accept() {
-            if (this.targetForm) {
-                this.targetForm.submit();
-            } else if (typeof this.action === 'function') {
-                this.action();
+            const form = this.targetForm;
+            const action = this.action;
+            this.open = false;
+            this.targetForm = null;
+            this.action = null;
+            const opener = this.opener;
+            this.opener = null;
+            if (form) {
+                form.submit();
+            } else if (typeof action === 'function') {
+                action();
             }
-            this.close();
+            if (opener && typeof opener.focus === 'function') {
+                setTimeout(() => opener.focus(), 0);
+            }
         },
     });
 });

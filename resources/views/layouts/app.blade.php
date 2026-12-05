@@ -72,7 +72,7 @@
                 <div class="alert alert-success" role="status" aria-live="polite">{{ session('status') }}</div>
             </div>
         @endif
-        @if ($errors->any() && !isset($hideGlobalErrors))
+        @if (isset($errors) && $errors->any() && !isset($hideGlobalErrors))
             <div class="container-page" style="margin-top:16px;">
                 <div class="alert alert-error" role="alert" aria-live="assertive">
                     <p style="font-weight:500; margin:0 0 4px;">Revise os campos abaixo.</p>
@@ -96,13 +96,27 @@
         </div>
     </footer>
 
-    <div x-data x-cloak x-show="$store.confirm.open" @keydown.escape.window="$store.confirm.close()" class="modal-backdrop" style="display:none;" :style="$store.confirm.open ? 'display:flex' : 'display:none'">
-        <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" @click.outside="$store.confirm.close()">
+    <div x-data x-cloak x-show="$store.confirm.open" @keydown.escape.window="if ($store.confirm.open) $store.confirm.close()" class="modal-backdrop" style="display:none;" :style="$store.confirm.open ? 'display:flex' : 'display:none'">
+        <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message"
+             @click.outside="if ($store.confirm.open) $store.confirm.close()"
+             @keydown.tab.prevent="
+                const focusable = [...$el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex=\'-1\'])')].filter(el => !el.disabled && el.offsetParent !== null);
+                if (focusable.length === 0) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if ($event.shiftKey) {
+                    if (document.activeElement === first || document.activeElement === $el) { last.focus(); }
+                    else { const idx = focusable.indexOf(document.activeElement); focusable[idx > 0 ? idx - 1 : focusable.length - 1].focus(); }
+                } else {
+                    if (document.activeElement === last) { first.focus(); }
+                    else { const idx = focusable.indexOf(document.activeElement); focusable[idx >= 0 && idx < focusable.length - 1 ? idx + 1 : 0].focus(); }
+                }
+             ">
             <h2 id="confirm-title" x-text="$store.confirm.title"></h2>
             <p id="confirm-message" x-text="$store.confirm.message"></p>
             <div class="modal-actions">
                 <button type="button" class="btn btn-secondary" data-confirm-cancel @click="$store.confirm.close()" x-text="$store.confirm.cancelLabel"></button>
-                <button type="button" class="btn btn-primary" @click="$store.confirm.accept()" x-text="$store.confirm.confirmLabel"></button>
+                <button type="button" class="btn btn-primary" data-confirm-accept @click="$store.confirm.accept()" x-text="$store.confirm.confirmLabel"></button>
             </div>
         </div>
     </div>
