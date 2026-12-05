@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-Base funcional da Bancada implementada (backend, UI inicial, testes e docs).
+Rodada de endurecimento aplicada sobre a base funcional: correções visuais, modal com focus trap, acabamento das telas secundárias, mais testes PHPUnit e e2e ampliado.
 
 ### Contagens reais
 
@@ -12,29 +12,25 @@ Base funcional da Bancada implementada (backend, UI inicial, testes e docs).
 - 2 services de domínio/aplicação (`NumeroOSService`, `OrcamentoService`, `TransicaoOSService`).
 - 2 classes de domínio puras (`StatusOS`, `CalculadoraOrcamento`).
 - 3 policies (`OrdemServicoPolicy`, `ClientePolicy`, `LojaPolicy`).
-- 78 testes PHPUnit (198 asserções).
-- 2 testes Playwright.
-- 6 capturas reais em `docs/screenshots/`.
+- 101 testes PHPUnit (322 asserções).
+- Suíte Playwright ampliada (fluxo completo + telas/axe/overflow).
+- 6 capturas em `docs/screenshots/`.
 
-### Entregue
+### Entregue nesta rodada
 
-- Cadastro/login/recuperação de senha/convite de equipe.
-- Onboarding de loja com consulta de CNPJ.
-- Quadro e lista de OS com filtros.
-- Abertura de OS com cliente, aparelho, checklist, fotos e evento inicial.
-- Transições de status com validação e histórico.
-- Orçamento com rascunho, envio, link público, aprovação/recusa e versionamento.
-- Entrega com pagamento manual e garantia.
-- PDFs (entrada, orçamento, entrega, etiqueta).
-- Relatórios e CSV.
-- PWA (manifest, ícones, service worker de ativos estáticos).
+- Correção de quebra de `R$`/valores em mobile e tabelas de orçamento.
+- Focus trap completo no modal de confirmação.
+- Nova OS em passos com indicador de progresso e validação inline.
+- Detalhe da OS refeito em seções/fichas.
+- Relatórios com barras visuais simples + tabela acessível.
+- Acabamento de clientes/equipe/configurações/onboarding/lista/auth/erros.
+- Link antigo de orçamento mostra "orçamento atualizado".
+- Testes PHPUnit adicionais (convite, recusa, devolução, reabertura, remoção de foto, auth de foto, rate limit, etiqueta PDF, erros).
 
 ## Pendências
 
-- Refinar visual das telas secundárias para ficar totalmente alinhado ao design system.
-- Adicionar focus trap completo no modal de confirmação.
-- Adicionar alternância manual de tema (hoje segue `prefers-color-scheme`).
-- Melhorar UX da seleção de OS para etiquetas em lote.
-- Ampliar e2e para mais casos de borda (convite, remoção de membro, recusa, reabertura por garantia, exclusão de foto).
+- Completar e2e para os fluxos extras listados na especificação desta rodada (convite por link no browser, remoção de membro por modal, recusa+devolução, reabertura por garantia, exclusão de foto, link antigo após reenvio, destaque de OS urgente).
+- Cobrir 419/429/500/503 no e2e (além da renderização PHPUnit).
 - Validar Dockerfile com build real.
-- Revisar responsividade fina em conteúdo extremo (nomes longos, muitos itens no orçamento).
+- Alternância manual de tema (hoje segue `prefers-color-scheme`).
+- Revisar seleção em lote de etiquetas na UI.
