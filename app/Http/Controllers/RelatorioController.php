@@ -132,7 +132,7 @@ class RelatorioController extends Controller
             ->whereNotNull('ordens_servico.entregue_em')
             ->whereNotNull('ordens_servico.tecnico_id')
             ->join('users', 'users.id', '=', 'ordens_servico.tecnico_id')
-            ->select('users.name', DB::raw('count(*) as quantidade'), DB::raw('AVG(julianday(ordens_servico.entregue_em) - julianday(ordens_servico.created_at)) as media_dias'))
+            ->select('users.name', DB::raw('count(*) as quantidade'), DB::raw('AVG(max(0, julianday(ordens_servico.entregue_em) - julianday(ordens_servico.created_at))) as media_dias'))
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('quantidade')
             ->get()

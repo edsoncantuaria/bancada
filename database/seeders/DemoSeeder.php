@@ -108,12 +108,15 @@ class DemoSeeder extends Seeder
                     'checklist_estado' => ['tela_trincada' => $i === 6, 'riscos' => false, 'oxidacao' => $i === 10, 'nao_liga' => in_array($i, [1, 3], true)],
                     'informou_senha' => false,
                     'garantia_dias' => 90,
-                    'entregue_em' => $status === StatusOS::ENTREGUE ? now()->subDays(3 - min(2, $i % 3)) : null,
+                    'entregue_em' => $status === StatusOS::ENTREGUE ? now()->subDays(5 - $i % 3)->subHours(2) : null,
                     'forma_pagamento' => $status === StatusOS::ENTREGUE ? 'pix' : null,
                     'valor_recebido_centavos' => $status === StatusOS::ENTREGUE ? (15000 + $i * 2500) : null,
                     'motivo_cancelamento' => $status === StatusOS::CANCELADO ? 'Cliente desistiu do reparo.' : null,
                 ]
             );
+
+            // Datas coerentes: a OS entra antes de ser entregue (senão o tempo médio na bancada fica negativo).
+            $os->forceFill(['created_at' => now()->subDays(9 - $i % 4)])->saveQuietly();
 
             Aparelho::query()->updateOrCreate(
                 ['ordem_servico_id' => $os->id],

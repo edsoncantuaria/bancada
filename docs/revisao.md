@@ -31,3 +31,11 @@ Data da revisão: 2026-05-07 (rodada de endurecimento)
 - O tema escuro segue `prefers-color-scheme` (sem chave manual).
 - O Dockerfile não foi construído/validado em container nesta rodada.
 - Sem emissão fiscal, cobrança online ou integração com ERP (por especificação).
+
+
+## Validação final (revisão externa ao autor da implementação)
+- PHPUnit: 102 testes, 323 asserções. Pint e Larastan nível 5 limpos. Playwright: 2 arquivos, todos passando, com axe incluindo `color-contrast`.
+- Bug achado nas capturas: o relatório mostrava tempo médio na bancada NEGATIVO (-1,3 dia) porque o seed criava as OS "hoje" mas as entregava no passado. Corrigido no seed e na consulta (nunca abaixo de zero), com teste de regressão.
+- Acessibilidade: o checklist de entrada usava "[x]" com aria-hidden, então leitor de tela não sabia o que estava marcado; agora cada item informa "(marcado)" ou "(não marcado)".
+- O teste de recuperação de senha dependia do usuário demo e de um log compartilhado, e quebrava com o link sem a query; agora usa usuário próprio, decodifica o e-mail MIME e prova que o link é de uso único.
+- Limites que continuam: a suíte e2e do fluxo principal é um teste grande; convite de equipe, remoção de membro, recusa, reabertura por garantia e exclusão de foto estão cobertos no PHPUnit, não no navegador; Dockerfile não foi construído; sem SMTP real; sem Lighthouse. Nota: 8,3.

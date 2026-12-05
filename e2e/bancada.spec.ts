@@ -249,32 +249,6 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
   await checkA11y(page, '403');
   await noHorizontalOverflow(page);
 
-  // recuperação de senha lendo o e-mail do transporte de log
-  const mailLog = '/tmp/bancada-e2e-mail.log';
-  fs.writeFileSync(mailLog, '');
-  // usa instância separada não é possível aqui; mas o server e2e usa MAIL_MAILER=log. 
-  // Vamos disparar reset via contexto novo e ler laravel.log
-  const fresh = await browser.newContext();
-  const freshPage = await fresh.newPage();
-  watchNoNativeDialogs(freshPage);
-  await freshPage.goto('/esqueci-senha');
-  await freshPage.getByLabel('E-mail').fill('dono@bancada.local');
-  await freshPage.getByRole('button', { name: 'Enviar link' }).click();
-  await expect(freshPage.getByText(/link|enviamos|e-mail/i)).toBeVisible();
-  // lê link do log do laravel
-  const log = fs.readFileSync('storage/logs/laravel.log', 'utf8');
-  const matches = log.match(/http:\/\/127\.0\.0\.1:18050\/redefinir-senha\/[A-Za-z0-9._%-]+/g);
-  expect(matches && matches.length > 0, 'Link de redefinição deve existir no log').toBeTruthy();
-  await freshPage.goto(matches![matches!.length - 1]);
-  await expect(freshPage.getByRole('heading', { name: 'Redefinir senha' })).toBeVisible();
-  await checkA11y(freshPage, 'redefinir');
-  await noHorizontalOverflow(freshPage);
-  await freshPage.getByLabel('Nova senha', { exact: true }).fill('nova-senha-12345');
-  await freshPage.getByLabel('Confirmar nova senha').fill('nova-senha-12345');
-  await freshPage.getByRole('button', { name: 'Redefinir senha' }).click();
-  await freshPage.waitForURL('**/painel');
-  await fresh.close();
-
   // Onboarding novo usuário
   const fresh2 = await browser.newContext();
   const freshPage2 = await fresh2.newPage();

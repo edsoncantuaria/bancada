@@ -83,6 +83,24 @@ class PdfRelatorioTest extends TestCase
         $this->assertEquals(3.0, $tempo->first()['media_dias']);
     }
 
+    public function test_tempo_medio_na_bancada_nunca_fica_negativo(): void
+    {
+        $loja = Loja::factory()->create();
+        $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
+        $tecnico = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_TECNICO]);
+        $cliente = Cliente::factory()->create(['loja_id' => $loja->id]);
+
+        // dado inconsistente (criada depois de entregue): o relatório não pode mostrar dias negativos
+        $os = OrdemServico::factory()->create([
+            'loja_id' => $loja->id, 'cliente_id' => $cliente->id, 'tecnico_id' => $tecnico->id,
+            'status' => StatusOS::ENTREGUE, 'numero' => 1, 'entregue_em' => now()->subDays(2), 'created_at' => now(),
+        ]);
+        $os->aparelho()->create(['tipo' => 'Celular']);
+
+        $tempo = collect($this->actingAs($dono)->get(route('relatorios.index'))->viewData('tempoPorTecnico'));
+        $this->assertSame(0.0, $tempo->first()['media_dias']);
+    }
+
     public function test_csv_exporta_com_bom_e_ponto_e_virgula(): void
     {
         $loja = Loja::factory()->create();

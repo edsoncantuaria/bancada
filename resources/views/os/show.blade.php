@@ -60,9 +60,10 @@
             <h2 id="sec-checklist" class="section-title">Checklist de entrada</h2>
             <ul style="list-style:none; padding:0; margin:0; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;">
                 @foreach($checklistOpcoes as $chave => $label)
-                    <li style="display:flex; gap:8px; align-items:flex-start;">
-                        <span aria-hidden="true" style="font-family:var(--font-mono); color: {{ !empty($os->checklist_estado[$chave]) ? 'var(--copper)' : 'var(--ink-muted)' }};">{{ !empty($os->checklist_estado[$chave]) ? '[x]' : '[ ]' }}</span>
-                        <span>{{ $label }}</span>
+                    @php $marcado = ! empty($os->checklist_estado[$chave]); @endphp
+                    <li style="display:flex; gap:10px; align-items:center;">
+                        <span aria-hidden="true" style="width:16px; height:16px; flex:none; border:1.5px solid {{ $marcado ? 'var(--copper)' : 'var(--hairline)' }}; background: {{ $marcado ? 'var(--copper)' : 'transparent' }}; border-radius:2px; display:inline-block;"></span>
+                        <span style="{{ $marcado ? 'font-weight:600;' : 'color:var(--ink-muted);' }}">{{ $label }}<span class="sr-only">{{ $marcado ? ' (marcado)' : ' (não marcado)' }}</span></span>
                     </li>
                 @endforeach
             </ul>
