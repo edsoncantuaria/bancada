@@ -1,89 +1,58 @@
-# Bancada
+<a id="readme-top"></a>
 
-Aplicação web em português (Brasil) para ordens de serviço de assistência técnica. Cobre o ciclo da ficha de bancada: entrada do aparelho, checklist, diagnóstico, orçamento aprovado por link, conserto, entrega, garantia e relatórios.
+<p align="center">
+  <img src="docs/screenshots/hero.png" alt="The bench rail: ticket OS-0001 at the repair stage, with the stage summary and the quote value" width="760">
+</p>
 
-Feita para assistência técnica de celular, informática, eletrodomésticos e oficinas leves.
+<h1 align="center">Bancada</h1>
 
-## O que faz
+<p align="center">
+  Service orders for repair shops: from device intake to delivery with warranty.<br>
+  <a href="#quickstart">Quickstart</a> · <a href="docs/decisions.md">Decisions</a> · <a href="docs/revisao.md">Honest review (pt-BR)</a> · <a href="SECURITY.md">Security</a>
+</p>
 
-- Cadastro de loja, equipe (dono, atendente, técnico) e clientes.
-- Abertura de OS com aparelho, defeito, checklist de estado de entrada e até 4 fotos.
-- Quadro por etapa com filtros e ação acessível "Mover para...".
-- Máquina de estados da OS com linha do tempo (quem, quando, de/para, nota).
-- Orçamento com itens, desconto, versionamento e link público para aprovação/recusa.
-- Aprovação pública registra data, IP, user agent e versão aprovada.
-- Documentos PDF: comprovante de entrada, orçamento, termo de entrega/garantia e etiqueta com QR.
-- Relatórios (dono): OS por etapa, tempo médio por técnico, receita, ticket médio, taxa de aprovação e itens mais usados. Exportação CSV (UTF-8 com BOM, ponto e vírgula).
-- PWA instalável (service worker só para ativos estáticos).
+<p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
-## O que não faz
+> [!IMPORTANT]
+> Brazilian-Portuguese product with fictional demo data. It does not issue tax invoices, take online payments or integrate with ERPs. The full README is in [Portuguese](README.pt-BR.md).
 
-- Não emite nota fiscal.
-- Não cobra online.
-- Não integra com ERP.
+## What it is
 
-## Stack
+A web app for phone, computer and appliance repair shops. Each device becomes a ticket that moves through seven stages; the customer approves the quote from a link on their phone; delivery produces a warranty term, receipts and a QR label.
 
-- PHP 8.3+ / Laravel 13
-- SQLite
-- Blade + Alpine.js + Tailwind CSS 4 (Vite)
-- DomPDF + QR Code (SVG)
-- PHPUnit, Larastan, Pint
-- Playwright + axe-core
-
-## Como rodar
+## Quickstart
 
 ```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate
-npm install
-npm run build
-php artisan serve
+composer setup
+php artisan db:seed --class=DemoSeeder
+composer dev        # http://localhost:8000
 ```
 
-Acesse `http://localhost:8000`.
+Demo users (password `senha-demo-1234`, defined in `database/seeders/DemoSeeder.php`): `dono@bancada.local`, `atendente@bancada.local`, `tecnico@bancada.local`.
 
-## Dados de demonstração
+Expected output of `composer check` (formatting, static analysis and tests):
+
+```text
+{"tool":"pint","result":"passed"}
+{"tool":"phpstan","result":"passed","errors":0}
+{"tool":"phpunit","result":"passed","tests":105,"passed":105,"assertions":336,...}
+```
+
+## What it validates
+
+- State machine: every valid and invalid transition is tested; the landing page reads its transition count from the code.
+- Quotes: totals always computed on the server; editing a sent quote invalidates the old link and approval.
+- Per-shop access: an IDOR test for every authenticated route; photos only through an authenticated route.
+- Public link: wrong token, expired, old version, decision already made.
+- UI: axe with `color-contrast` enabled, computed-contrast test for every button and link, no horizontal overflow at 360/768/1440, light and dark themes.
+
+## How to test
 
 ```bash
-php artisan migrate:fresh --seed
+composer check       # Pint, Larastan level 5, PHPUnit (same as CI)
+npm run test:e2e     # Playwright + axe against the built app
 ```
 
-Usuários de demonstração (senha: `senha-demo-1234`):
+## License
 
-| Papel | E-mail |
-|---|---|
-| Dono | `dono@bancada.local` |
-| Atendente | `atendente@bancada.local` |
-| Técnico | `tecnico@bancada.local` |
-
-O seed cria uma loja fictícia com ordens em várias etapas, sem fotos protegidas.
-
-## Testes e qualidade
-
-```bash
-vendor/bin/pint --test
-vendor/bin/phpstan analyse --memory-limit=1G
-php artisan test
-```
-
-E2E (Playwright, porta 18050, banco isolado `database/e2e.sqlite`):
-
-```bash
-npx playwright test
-```
-
-## Estrutura útil
-
-- `docs/ESPECIFICACAO.md` — especificação do produto.
-- `design/design-system.md` — sistema visual.
-- `docs/revisao.md` — revisão técnica honesta.
-- `docs/progresso.md` — estado do projeto.
-- `docs/screenshots/` — capturas reais.
-
-## Licença
-
-MIT. Veja `LICENSE`.
+MIT. See [LICENSE](LICENSE).

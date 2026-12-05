@@ -19,7 +19,9 @@ use App\Http\Controllers\PainelController;
 use App\Http\Controllers\RelatorioController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::view('/', 'welcome', [
+    'description' => 'Bancada: a ficha de cada aparelho da entrada à entrega, com orçamento aprovado pelo cliente por link, documentos em PDF e etiqueta com QR. Para assistência técnica e oficinas.',
+])->name('home');
 
 Route::get('/orcamento/{token}', [OrcamentoPublicoController::class, 'show'])->name('orcamento.publico');
 Route::post('/orcamento/{token}', [OrcamentoPublicoController::class, 'decidir'])

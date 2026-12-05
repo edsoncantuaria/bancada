@@ -39,3 +39,12 @@ Data da revisão: 2026-05-07 (rodada de endurecimento)
 - Acessibilidade: o checklist de entrada usava "[x]" com aria-hidden, então leitor de tela não sabia o que estava marcado; agora cada item informa "(marcado)" ou "(não marcado)".
 - O teste de recuperação de senha dependia do usuário demo e de um log compartilhado, e quebrava com o link sem a query; agora usa usuário próprio, decodifica o e-mail MIME e prova que o link é de uso único.
 - Limites que continuam: a suíte e2e do fluxo principal é um teste grande; convite de equipe, remoção de membro, recusa, reabertura por garantia e exclusão de foto estão cobertos no PHPUnit, não no navegador; Dockerfile não foi construído; sem SMTP real; sem Lighthouse. Nota: 8,3.
+
+
+## Padronização de vitrine (revisão externa)
+- Landing nova e própria ("o trilho da bancada"): a ficha anda pelas 7 etapas com pausa acessível, contadores cujos valores são lidos do código (`StatusOS`), revelações ao rolar e movimento reduzido respeitado. Testada em `e2e/landing.spec.ts` (axe com contraste, contraste calculado de todo botão e link nos temas claro e escuro, pausa, movimento reduzido, contadores, links) e em `LandingTest` (PHPUnit).
+- Bug real achado pelo teste de contraste no tema escuro: `.btn-primary` usava texto branco sobre fundo `var(--ink)`, que no escuro é claro (todo botão primário do app ficava ilegível em modo escuro); agora usa `var(--surface)`.
+- Intermitência corrigida: o axe rodava com transições de cor em andamento e acusava contraste intermediário (falso positivo, 1 em ~4 execuções); o helper agora neutraliza transições antes de medir. Estável em 4 execuções seguidas (11/11).
+- Padrão: README.md (EN curto) + README.pt-BR.md (completo) com switcher, quickstart com saída real, "O que valida", "Como testar"; CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates, CI (`composer check` + e2e), `docs/decisions.md`, scripts `composer check|format|lint` e `npm run test:e2e|screenshots`, kit de capturas (landing claro/escuro, hero, og 1280x640 e GIF de 7 quadros).
+- Gates rodados: `composer check` (Pint, Larastan nível 5, PHPUnit 105 testes, 336 asserções) e Playwright 12/12.
+- Limites que continuam: e2e principal ainda é um teste longo; convite de equipe e reabertura por garantia só no PHPUnit; sem SMTP real, sem Lighthouse, sem deploy.

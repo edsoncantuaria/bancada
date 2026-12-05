@@ -1,107 +1,129 @@
 @extends('layouts.app')
 
+@php
+    use App\Domain\OS\StatusOS;
+    use App\Models\User;
+
+    $caminho = [
+        ['chave' => StatusOS::RECEBIDO, 'nome' => 'Recebido', 'texto' => 'O aparelho entra com checklist de estado, fotos e o comprovante assinado.', 'dias' => '0 dias', 'valor' => '—'],
+        ['chave' => StatusOS::EM_DIAGNOSTICO, 'nome' => 'Diagnóstico', 'texto' => 'O técnico testa, registra o defeito e monta o orçamento por itens.', 'dias' => '1 dia', 'valor' => '—'],
+        ['chave' => StatusOS::AGUARDANDO_APROVACAO, 'nome' => 'Aprovação', 'texto' => 'O cliente recebe o link, vê o orçamento no celular e decide.', 'dias' => '1 dia', 'valor' => 'R$ 320,00'],
+        ['chave' => StatusOS::APROVADO, 'nome' => 'Aprovado', 'texto' => 'A aprovação fica registrada com data, versão do orçamento e origem.', 'dias' => '2 dias', 'valor' => 'R$ 320,00'],
+        ['chave' => StatusOS::EM_CONSERTO, 'nome' => 'Conserto', 'texto' => 'A ficha anda para a caixa do conserto; qualquer um da equipe vê onde ela está.', 'dias' => '3 dias', 'valor' => 'R$ 320,00'],
+        ['chave' => StatusOS::PRONTO, 'nome' => 'Pronto', 'texto' => 'Aviso ao cliente pelo WhatsApp com a mensagem já montada.', 'dias' => '3 dias', 'valor' => 'R$ 320,00'],
+        ['chave' => StatusOS::ENTREGUE, 'nome' => 'Entregue', 'texto' => 'Pagamento registrado, termo de entrega e garantia com data calculada.', 'dias' => '4 dias', 'valor' => 'R$ 320,00'],
+    ];
+    $transicoes = collect(StatusOS::transicoes())->flatten()->count();
+    $numeros = [
+        ['valor' => count($caminho), 'rotulo' => 'etapas no caminho da ficha'],
+        ['valor' => $transicoes, 'rotulo' => 'mudanças de etapa válidas, as demais são recusadas'],
+        ['valor' => 4, 'rotulo' => 'documentos em PDF: comprovante, orçamento, termo e etiqueta'],
+        ['valor' => 3, 'rotulo' => 'papéis: dono, atendente e técnico'],
+    ];
+@endphp
+
 @section('content')
-<div class="container-page">
-    <section class="hero-grid" style="padding: 48px 0 24px;">
-        <div>
+<div class="lp container-page">
+    <section class="lp-hero" aria-labelledby="lp-titulo">
+        <div class="lp-hero-text">
             <p class="eyebrow">Ordens de serviço para assistência técnica</p>
-            <h1 class="page-title" style="font-size: clamp(2rem, 5vw, 3.4rem); max-width: 760px;">A ficha da bancada,<br>do balcão à entrega.</h1>
-            <p class="muted" style="font-size: 1.05rem; max-width: 620px; margin-top: 16px;">
-                Receba o aparelho, registre o estado, envie o orçamento por link, acompanhe o conserto e entregue com termo e garantia. Tudo em português, no seu navegador.
-            </p>
-            <div class="cluster" style="margin-top: 24px;">
+            <h1 id="lp-titulo" class="lp-title">Cada aparelho vira uma ficha.<br>A ficha só sai da bancada entregue.</h1>
+            <p class="lp-lede">Do balcão ao termo de garantia: checklist de estado, orçamento que o cliente aprova pelo celular, aviso no WhatsApp e etiqueta com QR. Em português, no navegador, sem instalar nada.</p>
+            <div class="cluster lp-cta">
                 <a class="btn btn-primary" href="{{ route('register') }}">Criar minha conta</a>
                 <a class="btn btn-secondary" href="{{ route('login') }}">Entrar</a>
             </div>
+            <p class="lp-fine">Sem nota fiscal, sem cobrança online, sem ERP: a Bancada cuida da ordem de serviço.</p>
         </div>
-        <div class="ficha ficha-pad faixa-status faixa-em_conserto" aria-label="Exemplo de ficha de ordem de serviço">
-            <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start;">
-                <div>
-                    <p class="eyebrow" style="margin-bottom:4px;">Ficha de bancada</p>
-                    <p class="mono" style="font-size:1.4rem; margin:0; font-weight:500;">OS-0001</p>
-                </div>
-                <span class="stamp stamp-em_conserto">Em conserto</span>
-            </div>
-            <hr class="picote">
-            <p style="margin:0 0 4px; font-family: var(--font-display); font-weight:600; font-size:1.1rem;">Celular · Samsung Galaxy A54</p>
-            <p class="muted" style="margin:0; font-size:0.9rem;">Tela não acende após queda.</p>
-            <div style="display:flex; gap:16px; margin-top:16px; flex-wrap:wrap;">
-                <div>
-                    <p class="eyebrow" style="margin-bottom:2px;">Na bancada</p>
-                    <p class="mono valor" style="margin:0;">2&nbsp;dias</p>
-                </div>
-                <div>
-                    <p class="eyebrow" style="margin-bottom:2px;">Orçamento</p>
-                    <p class="mono valor" style="margin:0;">R$&nbsp;320,00</p>
-                </div>
-                <div>
-                    <p class="eyebrow" style="margin-bottom:2px;">Prioridade</p>
-                    <p style="margin:0; font-size:0.9rem;">Normal</p>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    <hr class="picote">
-
-    <section style="padding: 20px 0;">
-        <p class="eyebrow">O ciclo da OS</p>
-        <h2 class="section-title" style="font-size:1.6rem;">Da entrada à entrega, sem perder o fio.</h2>
-        <div x-data="{ etapa: 0, etapas: [
-            { nome: 'Entrada', desc: 'Cadastre o cliente, o aparelho e o checklist de estado. Gere o comprovante de entrada com assinatura.', status: 'recebido' },
-            { nome: 'Orçamento', desc: 'Monte o orçamento, envie o link pelo WhatsApp e receba a aprovação no celular do cliente.', status: 'aguardando_aprovacao' },
-            { nome: 'Conserto', desc: 'Acompanhe o status na bancada, do diagnóstico ao pronto para retirada.', status: 'em_conserto' },
-            { nome: 'Entrega', desc: 'Registre o pagamento, entregue com termo e garantia calculada.', status: 'entregue' }
-        ]}" class="ficha ficha-pad" style="margin-top:16px;">
-            <div class="cluster" role="tablist" aria-label="Etapas do ciclo" style="margin-bottom:16px;">
-                <template x-for="(item, i) in etapas" :key="i">
-                    <button type="button" role="tab" :aria-selected="etapa === i" :class="etapa === i ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'" @click="etapa = i" x-text="(i+1) + '. ' + item.nome"></button>
-                </template>
+        <div class="lp-bench" data-lp-bench aria-label="Demonstração do caminho de uma ficha, da entrada à entrega">
+            <div class="lp-bench-head">
+                <p class="eyebrow">Exemplo: OS-0001 · Samsung Galaxy A54</p>
+                <button type="button" class="btn btn-secondary btn-sm" data-lp-pause aria-pressed="false">Pausar animação</button>
             </div>
-            <div style="min-height: 90px;">
-                <p class="eyebrow" x-text="'Etapa ' + (etapa+1)"></p>
-                <p style="font-family: var(--font-display); font-size:1.3rem; margin:0 0 8px;" x-text="etapas[etapa].nome"></p>
-                <p class="muted" style="margin:0; max-width: 680px;" x-text="etapas[etapa].desc"></p>
+            <ol class="lp-track">
+                @foreach ($caminho as $i => $etapa)
+                    <li class="lp-slot" data-lp-slot="{{ $i }}">
+                        <span class="lp-slot-num mono" aria-hidden="true">{{ $i + 1 }}</span>
+                        <span class="lp-slot-name">{{ $etapa['nome'] }}</span>
+                    </li>
+                @endforeach
+                <li class="lp-ficha" data-lp-ficha aria-hidden="true">
+                    <span class="lp-ficha-hole"></span>
+                    <span class="mono lp-ficha-os">OS-0001</span>
+                </li>
+            </ol>
+            <div class="lp-readout" aria-live="polite">
+                <div>
+                    <p class="eyebrow">Etapa <span data-lp-step-n>1</span> de {{ count($caminho) }}</p>
+                    <p class="lp-readout-name" data-lp-step-name>{{ $caminho[0]['nome'] }}</p>
+                    <p class="lp-readout-text" data-lp-step-text>{{ $caminho[0]['texto'] }}</p>
+                </div>
+                <dl class="lp-readout-vals">
+                    <div><dt>Na bancada</dt><dd class="mono" data-lp-step-dias>{{ $caminho[0]['dias'] }}</dd></div>
+                    <div><dt>Orçamento</dt><dd class="mono" data-lp-step-valor>{{ $caminho[0]['valor'] }}</dd></div>
+                </dl>
             </div>
-            <div style="margin-top:16px; display:flex; gap:8px;">
-                <template x-for="(item, i) in etapas" :key="'dot-'+i">
-                    <span :style="'height:4px; flex:1; border-radius:2px; background:' + (i <= etapa ? 'var(--copper)' : 'var(--hairline)')" aria-hidden="true"></span>
-                </template>
-            </div>
+            <script type="application/json" data-lp-steps>@json($caminho)</script>
         </div>
     </section>
 
-    <section style="padding: 24px 0;">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
-            <div class="ficha ficha-pad">
-                <p class="eyebrow">Entrada</p>
-                <h3 class="section-title">Checklist de estado</h3>
-                <p class="muted" style="margin:0;">Tela, riscos, oxidação, acessórios e fotos. O que entrou fica registrado.</p>
+    <section class="lp-numbers" aria-label="A Bancada em números">
+        @foreach ($numeros as $n)
+            <div class="lp-number lp-reveal">
+                <p class="lp-number-value mono" data-lp-count="{{ $n['valor'] }}">{{ $n['valor'] }}</p>
+                <p class="lp-number-label">{{ $n['rotulo'] }}</p>
             </div>
-            <div class="ficha ficha-pad">
-                <p class="eyebrow">Aprovação</p>
-                <h3 class="section-title">Link pelo WhatsApp</h3>
-                <p class="muted" style="margin:0;">O cliente aprova ou recusa no celular, sem precisar instalar nada.</p>
-            </div>
-            <div class="ficha ficha-pad">
-                <p class="eyebrow">Entrega</p>
-                <h3 class="section-title">Termo e garantia</h3>
-                <p class="muted" style="margin:0;">Recibo, termo de entrega e garantia com data calculada. Etiqueta com QR.</p>
-            </div>
-        </div>
+        @endforeach
     </section>
 
-    <section style="padding: 8px 0 40px;">
-        <div class="ficha ficha-pad" style="background: transparent;">
-            <p class="eyebrow">O que a Bancada não faz</p>
-            <h2 class="section-title">Limites claros</h2>
-            <ul style="margin:0; padding-left: 18px; color: var(--ink-muted); line-height: 1.8;">
-                <li>Não emite nota fiscal.</li>
-                <li>Não cobra online.</li>
-                <li>Não integra com ERP.</li>
+    <section class="lp-split" aria-labelledby="lp-aprovacao">
+        <div class="lp-reveal">
+            <p class="eyebrow">Aprovação pelo celular</p>
+            <h2 id="lp-aprovacao" class="section-title">O cliente decide sem ligar para a loja.</h2>
+            <p class="lp-lede">O orçamento vai por link, com itens, total, garantia e prazo. Aprovar ou recusar fica registrado com a versão que ele viu: se você alterar o orçamento depois, o link antigo deixa de valer e o cliente vê o aviso.</p>
+            <ul class="lp-list">
+                <li>Link longo e aleatório, com validade.</li>
+                <li>Só aprova quando a OS está aguardando aprovação.</li>
+                <li>Recusa devolve o aparelho sem conserto, com registro.</li>
             </ul>
-            <p class="muted" style="margin-top:12px; margin-bottom:0;">Feita para assistência técnica de celular, informática, eletrodomésticos e oficinas leves.</p>
         </div>
+        <div class="lp-receipt lp-reveal" aria-label="Exemplo de orçamento no celular do cliente">
+            <p class="eyebrow">Orçamento · OS-0001</p>
+            <table>
+                <caption class="sr-only">Itens do orçamento de exemplo</caption>
+                <thead><tr><th scope="col">Item</th><th scope="col" class="num">Valor</th></tr></thead>
+                <tbody>
+                    <tr><td>Troca de conector</td><td class="num mono">R$&nbsp;150,00</td></tr>
+                    <tr><td>Bateria</td><td class="num mono">R$&nbsp;170,00</td></tr>
+                </tbody>
+                <tfoot><tr><th scope="row">Total</th><td class="num mono">R$&nbsp;320,00</td></tr></tfoot>
+            </table>
+            <p class="lp-receipt-note">Garantia: 90 dias.</p>
+            <div class="lp-receipt-actions" aria-hidden="true"><span class="btn btn-primary btn-sm">Aprovar conserto</span><span class="btn btn-secondary btn-sm">Recusar</span></div>
+        </div>
+    </section>
+
+    <section class="lp-roles" aria-labelledby="lp-papeis">
+        <p class="eyebrow lp-reveal">Quem faz o quê</p>
+        <h2 id="lp-papeis" class="section-title lp-reveal">Cada pessoa da bancada vê o que precisa.</h2>
+        <div class="lp-grid-3">
+            <div class="ficha ficha-pad lp-reveal"><h3 class="lp-h3">Atendente</h3><p>Abre a OS, fotografa o aparelho, imprime o comprovante e a etiqueta, entrega e registra o pagamento.</p></div>
+            <div class="ficha ficha-pad lp-reveal"><h3 class="lp-h3">Técnico</h3><p>Diagnostica, monta o orçamento, move a ficha entre as etapas e escreve o que o cliente deve saber.</p></div>
+            <div class="ficha ficha-pad lp-reveal"><h3 class="lp-h3">Dono</h3><p>Vê o relatório: receita, ticket médio, tempo na bancada por técnico e taxa de aprovação.</p></div>
+        </div>
+    </section>
+
+    <section class="lp-limits lp-reveal" aria-labelledby="lp-limites">
+        <p class="eyebrow">O que a Bancada não faz</p>
+        <h2 id="lp-limites" class="section-title">Limites claros, para você não descobrir depois.</h2>
+        <ul class="lp-list">
+            <li>Não emite nota fiscal nem fala com a prefeitura ou a SEFAZ.</li>
+            <li>Não cobra online: o pagamento é registrado à mão na entrega.</li>
+            <li>Não guarda a senha do aparelho do cliente: só registra se ela foi informada.</li>
+            <li>Não integra com ERP e não promete sincronização com outros sistemas.</li>
+        </ul>
+        <div class="cluster lp-cta"><a class="btn btn-primary" href="{{ route('register') }}">Criar minha conta</a></div>
     </section>
 </div>
 @endsection

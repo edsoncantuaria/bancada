@@ -8,6 +8,7 @@
     <meta name="description" content="{{ $description ?? 'Bancada: ordens de serviço para assistência técnica. Da entrada à entrega.' }}">
     <meta property="og:title" content="{{ $title ?? config('app.name') }}">
     <meta property="og:description" content="{{ $description ?? 'Ordens de serviço para assistência técnica. Da entrada à entrega.' }}">
+    <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{ url('/og.png') }}">
     <meta property="og:locale" content="pt_BR">

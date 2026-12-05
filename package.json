@@ -4,7 +4,10 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test:e2e": "playwright test --grep-invert @screenshots",
+        "screenshots": "playwright test --grep @screenshots",
+        "check": "composer check"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.1",

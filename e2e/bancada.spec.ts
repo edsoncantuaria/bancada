@@ -3,6 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
 async function checkA11y(page: Page, name: string) {
+  // transições de cor em andamento geram contraste intermediário (falso positivo intermitente do axe)
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+  await page.waitForTimeout(150);
   const results = await new AxeBuilder({ page }).analyze();
   const violations = results.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help }));
   expect(violations, `Violações de acessibilidade em ${name}`).toEqual([]);
@@ -60,10 +63,10 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
 
   // Landing
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /A ficha da bancada/i })).toBeVisible();
-  await checkA11y(page, 'landing');
+  await expect(page.locator('#lp-titulo')).toBeVisible();
+  // axe da landing roda em e2e/landing.spec.ts, depois que as revelações terminam (opacidade final)
   await noHorizontalOverflow(page);
-  await page.screenshot({ path: 'docs/screenshots/landing.png', fullPage: true });
+  
 
   // Login
   await page.goto('/entrar');
