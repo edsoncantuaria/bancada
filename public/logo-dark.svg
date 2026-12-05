@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48" fill="none">
+  <rect x="2" y="6" width="30" height="36" rx="3" fill="#16211C" stroke="#E6EEE9" stroke-width="1.8"/>
+  <circle cx="27" cy="10.5" r="2.4" fill="none" stroke="#FF8A5B" stroke-width="1.4"/>
+  <path d="M8 18h10M8 23h15M8 28h12" stroke="#E6EEE9" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M8 36h20" stroke="#3A4A43" stroke-width="1" stroke-dasharray="2 1.5"/>
+  <path d="M22 32l2.2 2.2 4-5" stroke="#FF8A5B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="42" y="31" font-family="Arial Black, Arial, sans-serif" font-size="28" font-weight="700" fill="#E6EEE9">Bancada</text>
+</svg>

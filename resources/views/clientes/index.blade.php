@@ -24,7 +24,7 @@
         </form>
     </details>
 
-    <table>
+    <div class="table-wrap"><table class="data">
         <thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th>OS</th></tr></thead>
         <tbody>
             @forelse($clientes as $cliente)
@@ -39,6 +39,7 @@
             @endforelse
         </tbody>
     </table>
+    </div>
     {{ $clientes->links() }}
 </div>
 @endsection

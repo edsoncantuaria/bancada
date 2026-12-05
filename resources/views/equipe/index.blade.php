@@ -19,7 +19,7 @@
     </form>
 
     <h2>Membros</h2>
-    <table>
+    <div class="table-wrap"><table class="data">
         <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Status</th><th>Ação</th></tr></thead>
         <tbody>
             @foreach($membros as $membro)
@@ -41,6 +41,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 
     <h2>Convites pendentes</h2>
     <ul>

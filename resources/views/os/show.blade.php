@@ -127,7 +127,7 @@
                     <button type="submit">Enviar orçamento ao cliente</button>
                 </form>
             @endif
-            <table>
+            <div class="table-wrap"><table class="data">
                 <thead><tr><th>Tipo</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead>
                 <tbody>
                 @foreach($ultima->itens as $item)
@@ -141,6 +141,7 @@
                 @endforeach
                 </tbody>
             </table>
+    </div>
         @else
             <p>Nenhum orçamento ainda.</p>
         @endif
@@ -201,6 +202,7 @@
             $wa = $os->cliente->whatsappSomenteDigitos();
             $waLink = $wa ? 'https://wa.me/55'.$wa.'?text='.urlencode($msg) : null;
         @endphp
+        <label for="msg-whatsapp" class="field-label">Mensagem para o cliente</label>
         <textarea id="msg-whatsapp" rows="3" style="width:100%;">{{ $msg }}</textarea>
         @if($waLink)
             <p><a id="link-whatsapp" href="{{ $waLink }}" target="_blank" rel="noopener">Avisar no WhatsApp</a></p>

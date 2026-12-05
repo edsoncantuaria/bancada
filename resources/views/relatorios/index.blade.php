@@ -6,7 +6,7 @@
 
     <section>
         <h2>OS por etapa</h2>
-        <table>
+        <div class="table-wrap"><table class="data">
             <thead><tr><th>Etapa</th><th>Quantidade</th></tr></thead>
             <tbody>
                 @foreach($porEtapa as $linha)
@@ -14,6 +14,7 @@
                 @endforeach
             </tbody>
         </table>
+    </div>
     </section>
 
     <section>
@@ -28,7 +29,7 @@
 
     <section>
         <h2>Tempo médio na bancada por técnico</h2>
-        <table>
+        <div class="table-wrap"><table class="data">
             <thead><tr><th>Técnico</th><th>OS entregues</th><th>Média (dias)</th></tr></thead>
             <tbody>
                 @forelse($tempoPorTecnico as $linha)
@@ -42,7 +43,7 @@
 
     <section>
         <h2>Peças e serviços mais usados</h2>
-        <table>
+        <div class="table-wrap"><table class="data">
             <thead><tr><th>Tipo</th><th>Descrição</th><th>Quantidade</th></tr></thead>
             <tbody>
                 @forelse($itensMaisUsados as $item)

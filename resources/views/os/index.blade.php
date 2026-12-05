@@ -30,7 +30,7 @@
         <button type="submit">Filtrar</button>
     </form>
 
-    <table>
+    <div class="table-wrap"><table class="data">
         <thead>
             <tr><th>OS</th><th>Cliente</th><th>Aparelho</th><th>Status</th><th>Prioridade</th><th>Dias</th></tr>
         </thead>
@@ -49,6 +49,7 @@
             @endforelse
         </tbody>
     </table>
+    </div>
 
     {{ $ordens->links() }}
 </div>
