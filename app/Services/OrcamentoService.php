@@ -177,7 +177,6 @@ class OrcamentoService
         }
         $query->update([
             'status' => VersaoOrcamento::STATUS_INVALIDADO,
-            'token_publico' => null,
         ]);
     }
 }

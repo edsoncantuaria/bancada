@@ -47,9 +47,10 @@ class OrcamentoPublicoTest extends TestCase
         $this->assertDatabaseHas('versoes_orcamento', ['id' => $versao->id, 'status' => VersaoOrcamento::STATUS_ENVIADO]);
     }
 
-    public function test_versao_antiga_nao_aprova(): void
+    public function test_versao_antiga_nao_aprova_e_cliente_ve_orcamento_atualizado(): void
     {
         [$loja, $dono, $os, $versao1] = $this->prepararOrcamentoEnviado();
+        $tokenAntigo = $versao1->token_publico;
 
         // cria nova versão (invalida a antiga)
         $service = app(OrcamentoService::class);
@@ -59,11 +60,17 @@ class OrcamentoPublicoTest extends TestCase
         $service->enviar($versao2, $dono);
 
         $versao1->refresh();
-        $this->assertNull($versao1->token_publico);
+        $this->assertNotNull($versao1->token_publico);
         $this->assertSame(VersaoOrcamento::STATUS_INVALIDADO, $versao1->status);
 
-        // token antigo não existe mais
-        $this->get(route('orcamento.publico', 'token-antigo-nao-existe'))->assertNotFound();
+        // link antigo continua acessível, mas mostra que foi atualizado e não aceita decisão
+        $this->get(route('orcamento.publico', $tokenAntigo))
+            ->assertOk()
+            ->assertSee('orçamento foi atualizado');
+
+        $this->post(route('orcamento.publico.decidir', $tokenAntigo), ['decisao' => 'aprovar'])
+            ->assertSessionHasErrors('link');
+        $this->assertSame(VersaoOrcamento::STATUS_INVALIDADO, $versao1->fresh()->status);
     }
 
     public function test_orcamento_ja_decidido_nao_muda(): void
