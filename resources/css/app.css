@@ -198,6 +198,23 @@ table.data th {
   font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase;
   letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 500;
 }
+.valor, .money {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+table.data td.valor, table.data th.valor { text-align: right; }
+table.data .col-desc { width: 100%; word-break: break-word; }
+.item-meta-mobile { display: none; }
+.item-tipo { font-size: 0.82rem; }
+@media (max-width: 480px) {
+  table.data th, table.data td { padding: 8px 6px; font-size: 0.88rem; }
+  table.data th { font-size: 0.66rem; }
+  .orcamento-table .col-qtd,
+  .orcamento-table .col-unit { display: none; }
+  .orcamento-table .item-meta-mobile { display: block; margin-top: 2px; font-size: 0.8rem; }
+  .orcamento-table .item-meta-mobile .valor { font-size: 0.8rem; }
+}
 
 /* Board */
 .board {
@@ -235,7 +252,9 @@ table.data th {
 
 /* Public approval */
 .approval-page { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
-.approval-total { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; }
+.approval-total { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.total-row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; align-items: baseline; }
+.total-row .valor { text-align: right; }
 
 @media (max-width: 768px) {
   .board { flex-direction: column; overflow-x: visible; }

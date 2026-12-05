@@ -4,7 +4,7 @@
     <div class="ficha ficha-pad" style="max-width: 640px; margin: 0 auto;">
         <p class="eyebrow">{{ $loja->nome }}</p>
         <h1 class="page-title" style="font-size:1.8rem;">Orçamento {{ $os->numeroFormatado() }}</h1>
-        <p class="muted" style="margin-top:8px;">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }} · {{ $os->cliente->nome }}</p>
+        <p class="muted" style="margin-top:8px;">{{ $os->aparelho?->descricaoCurta() ?: 'Aparelho' }} · {{ $os->cliente->nome }}</p>
 
         @if($versao->decidida())
             <div class="alert {{ $versao->status === \App\Models\VersaoOrcamento::STATUS_APROVADO ? 'alert-success' : '' }}" role="status" style="margin:16px 0;">
@@ -17,29 +17,37 @@
             </div>
         @elseif($versao->tokenExpirado() || $versao->status !== \App\Models\VersaoOrcamento::STATUS_ENVIADO)
             <div class="alert" role="status" style="margin:16px 0;">
-                <p style="margin:0;"><strong>Este link de orçamento não está mais válido.</strong> Peça um novo link à assistência.</p>
+                @if($versao->status === \App\Models\VersaoOrcamento::STATUS_INVALIDADO)
+                    <p style="margin:0;"><strong>Este orçamento foi atualizado.</strong> Peça o novo link à assistência para ver a versão atual.</p>
+                @else
+                    <p style="margin:0;"><strong>Este link de orçamento não está mais válido.</strong> Peça um novo link à assistência.</p>
+                @endif
             </div>
         @endif
 
         <hr class="picote">
 
         <div class="table-wrap">
-            <table class="data">
+            <table class="data orcamento-table">
                 <thead>
                     <tr>
-                        <th>Descrição</th>
-                        <th style="text-align:right;">Qtd.</th>
-                        <th style="text-align:right;">Unitário</th>
-                        <th style="text-align:right;">Total</th>
+                        <th class="col-desc">Descrição</th>
+                        <th class="valor col-qtd">Qtd.</th>
+                        <th class="valor col-unit">Unitário</th>
+                        <th class="valor">Total</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($versao->itens as $item)
                         <tr>
-                            <td>{{ $item->descricao }} <span class="muted" style="font-size:0.82rem;">({{ $item->tipo === 'peca' ? 'peça' : 'serviço' }})</span></td>
-                            <td style="text-align:right;" class="mono">{{ $item->quantidade }}</td>
-                            <td style="text-align:right;" class="mono">R$ {{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
-                            <td style="text-align:right;" class="mono">R$ {{ number_format($item->totalCentavos() / 100, 2, ',', '.') }}</td>
+                            <td class="col-desc">
+                                <span class="item-desc">{{ $item->descricao }}</span>
+                                <span class="muted item-tipo">({{ $item->tipo === 'peca' ? 'peça' : 'serviço' }})</span>
+                                <span class="muted item-meta-mobile">{{ $item->quantidade }} x <span class="valor">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</span></span>
+                            </td>
+                            <td class="valor col-qtd">{{ $item->quantidade }}</td>
+                            <td class="valor col-unit">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
+                            <td class="valor">R$&nbsp;{{ number_format($item->totalCentavos() / 100, 2, ',', '.') }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -47,18 +55,18 @@
         </div>
 
         <div style="margin-top:16px; max-width: 320px; margin-left:auto;">
-            <div style="display:flex; justify-content:space-between; gap:16px; padding:4px 0;">
+            <div class="total-row">
                 <span class="muted">Subtotal</span>
-                <span class="mono">R$ {{ number_format($versao->subtotal_centavos / 100, 2, ',', '.') }}</span>
+                <span class="valor">R$&nbsp;{{ number_format($versao->subtotal_centavos / 100, 2, ',', '.') }}</span>
             </div>
-            <div style="display:flex; justify-content:space-between; gap:16px; padding:4px 0;">
+            <div class="total-row">
                 <span class="muted">Desconto</span>
-                <span class="mono">R$ {{ number_format(max(0, $versao->subtotal_centavos - $versao->total_centavos) / 100, 2, ',', '.') }}</span>
+                <span class="valor">R$&nbsp;{{ number_format(max(0, $versao->subtotal_centavos - $versao->total_centavos) / 100, 2, ',', '.') }}</span>
             </div>
             <hr class="picote" style="margin:8px 0;">
-            <div style="display:flex; justify-content:space-between; gap:16px; padding:4px 0;">
+            <div class="total-row">
                 <span style="font-weight:600;">Total</span>
-                <span class="approval-total">R$ {{ number_format($versao->total_centavos / 100, 2, ',', '.') }}</span>
+                <span class="approval-total">R$&nbsp;{{ number_format($versao->total_centavos / 100, 2, ',', '.') }}</span>
             </div>
         </div>
 

@@ -16,7 +16,7 @@ body { font-family: DejaVu Sans, sans-serif; font-size: 9px; color: #121B17; mar
 <div class="wrap">
     <div class="qr">{!! $qrSvg !!}</div>
     <div class="numero">{{ $os->numeroFormatado() }}</div>
-    <div><strong>{{ \Illuminate\Support\Str::limit($os->aparelho->descricaoCurta() ?: 'Aparelho', 28) }}</strong></div>
+    <div><strong>{{ \Illuminate\Support\Str::limit($os->aparelho?->descricaoCurta() ?: 'Aparelho', 28) }}</strong></div>
     <div>{{ \Illuminate\Support\Str::limit($os->cliente->nome, 28) }}</div>
     <div class="small">{{ $os->created_at->format('d/m/Y') }}</div>
     <div class="small">{{ \Illuminate\Support\Str::limit($loja->nome, 30) }}</div>

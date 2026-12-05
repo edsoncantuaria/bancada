@@ -28,11 +28,11 @@
             <div style="display:flex; gap:16px; margin-top:16px; flex-wrap:wrap;">
                 <div>
                     <p class="eyebrow" style="margin-bottom:2px;">Na bancada</p>
-                    <p class="mono" style="margin:0;">2 dias</p>
+                    <p class="mono valor" style="margin:0;">2&nbsp;dias</p>
                 </div>
                 <div>
                     <p class="eyebrow" style="margin-bottom:2px;">Orçamento</p>
-                    <p class="mono" style="margin:0;">R$ 320,00</p>
+                    <p class="mono valor" style="margin:0;">R$&nbsp;320,00</p>
                 </div>
                 <div>
                     <p class="eyebrow" style="margin-bottom:2px;">Prioridade</p>

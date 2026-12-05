@@ -59,7 +59,7 @@
                         </div>
                         <p class="os-card-title">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}</p>
                         <p class="os-card-meta" style="margin:0 0 4px;">{{ $os->cliente->nome }}</p>
-                        <p class="os-card-meta" style="margin:0;"><span class="mono">{{ $os->diasNaBancada() }}</span> dia(s) na bancada</p>
+                        <p class="os-card-meta" style="margin:0;"><span class="valor">{{ $os->diasNaBancada() }}&nbsp;dia(s)</span> na bancada</p>
                         @if(!empty(\App\Domain\OS\StatusOS::transicoes()[$os->status]))
                             <hr class="picote" style="margin:10px 0;">
                             <form method="POST" action="{{ route('os.transicionar', $os) }}">
