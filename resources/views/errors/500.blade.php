@@ -1,8 +1,11 @@
 @extends('layouts.app')
 @section('content')
-<div>
-    <p>500</p>
-    <h1>{{ $exception->getMessage() ?: match(500) { 403 => 'Acesso não permitido.', 404 => 'Página não encontrada.', 419 => 'Sessão expirada.', 429 => 'Muitas tentativas.', 500 => 'Erro interno.', 503 => 'Serviço indisponível.', default => 'Erro.' } }}</h1>
-    <p><a href="{{ url('/') }}">Voltar ao início</a></p>
+<div class="container-page" style="padding:48px 0;">
+    <div class="ficha ficha-pad" style="max-width:560px;">
+        <p class="eyebrow">Erro 500</p>
+        <h1 class="page-title" style="font-size:1.8rem;">Erro interno.</h1>
+        <p class="muted" style="margin:12px 0 20px;">Algo deu errado do nosso lado. Tente novamente em instantes.</p>
+        <a class="btn btn-primary" href="{{ url('/') }}">Voltar ao início</a>
+    </div>
 </div>
 @endsection

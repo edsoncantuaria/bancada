@@ -1,34 +1,59 @@
 @extends('layouts.app')
 @section('content')
-<div>
-    <h1>Primeiros passos</h1>
-    <p>Cadastre sua assistência para começar a usar a Bancada.</p>
-    <form method="POST" action="{{ route('onboarding.store') }}">
+<div class="container-page">
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Primeiros passos</p>
+            <h1 class="page-title">Configure sua assistência</h1>
+            <p class="muted" style="margin:8px 0 0;">Cadastre sua assistência para começar a usar a Bancada.</p>
+        </div>
+    </div>
+    <form method="POST" action="{{ route('onboarding.store') }}" class="ficha ficha-pad stack">
         @csrf
-        <label for="nome">Nome da loja / assistência</label>
-        <input id="nome" name="nome" type="text" value="{{ old('nome') }}" required>
+        <div class="field" style="margin:0;">
+            <label for="nome">Nome da loja / assistência</label>
+            <input id="nome" name="nome" type="text" value="{{ old('nome') }}" required>
+        </div>
 
-        <label for="cnpj_cpf">CPF ou CNPJ (opcional)</label>
-        <input id="cnpj_cpf" name="cnpj_cpf" type="text" value="{{ old('cnpj_cpf') }}">
-        <button type="button" id="buscar-cnpj">Buscar CNPJ</button>
-        <p id="cnpj-status" role="status" aria-live="polite"></p>
+        <div class="field" style="margin:0;">
+            <label for="cnpj_cpf">CPF ou CNPJ (opcional)</label>
+            <div class="input-row">
+                <input id="cnpj_cpf" name="cnpj_cpf" type="text" value="{{ old('cnpj_cpf') }}">
+                <button type="button" id="buscar-cnpj" class="btn btn-secondary">Buscar CNPJ</button>
+            </div>
+            <p id="cnpj-status" role="status" aria-live="polite" class="field-hint"></p>
+        </div>
 
-        <label for="telefone_whatsapp">WhatsApp</label>
-        <input id="telefone_whatsapp" name="telefone_whatsapp" type="text" value="{{ old('telefone_whatsapp') }}">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+            <div class="field" style="margin:0;">
+                <label for="telefone_whatsapp">WhatsApp</label>
+                <input id="telefone_whatsapp" name="telefone_whatsapp" type="text" value="{{ old('telefone_whatsapp') }}">
+            </div>
+            <div class="field" style="margin:0;">
+                <label for="endereco">Endereço</label>
+                <input id="endereco" name="endereco" type="text" value="{{ old('endereco') }}">
+            </div>
+        </div>
 
-        <label for="endereco">Endereço</label>
-        <input id="endereco" name="endereco" type="text" value="{{ old('endereco') }}">
+        <div class="field" style="margin:0;">
+            <label for="termo_entrada_padrao">Termo de entrada padrão</label>
+            <textarea id="termo_entrada_padrao" name="termo_entrada_padrao" rows="4">{{ old('termo_entrada_padrao', 'Autorizo a avaliação técnica do aparelho descrito acima. Estou ciente de que o orçamento será informado antes do conserto.') }}</textarea>
+        </div>
 
-        <label for="termo_entrada_padrao">Termo de entrada padrão</label>
-        <textarea id="termo_entrada_padrao" name="termo_entrada_padrao" rows="4">{{ old('termo_entrada_padrao', 'Autorizo a avaliação técnica do aparelho descrito acima. Estou ciente de que o orçamento será informado antes do conserto.') }}</textarea>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+            <div class="field" style="margin:0;">
+                <label for="garantia_padrao_dias">Garantia padrão (dias)</label>
+                <input id="garantia_padrao_dias" name="garantia_padrao_dias" type="number" min="0" max="3650" value="{{ old('garantia_padrao_dias', 90) }}" required>
+            </div>
+            <div class="field" style="margin:0;">
+                <label for="validade_orcamento_dias">Validade do orçamento (dias)</label>
+                <input id="validade_orcamento_dias" name="validade_orcamento_dias" type="number" min="1" max="90" value="{{ old('validade_orcamento_dias', 7) }}" required>
+            </div>
+        </div>
 
-        <label for="garantia_padrao_dias">Garantia padrão (dias)</label>
-        <input id="garantia_padrao_dias" name="garantia_padrao_dias" type="number" min="0" max="3650" value="{{ old('garantia_padrao_dias', 90) }}" required>
-
-        <label for="validade_orcamento_dias">Validade do orçamento (dias)</label>
-        <input id="validade_orcamento_dias" name="validade_orcamento_dias" type="number" min="1" max="90" value="{{ old('validade_orcamento_dias', 7) }}" required>
-
-        <button type="submit">Criar minha loja</button>
+        <div>
+            <button type="submit" class="btn btn-primary">Criar minha loja</button>
+        </div>
     </form>
 </div>
 <script nonce="{{ app()->bound('csp_nonce') ? app('csp_nonce') : '' }}">
