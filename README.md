@@ -1,58 +1,89 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Bancada
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicação web em português (Brasil) para ordens de serviço de assistência técnica. Cobre o ciclo da ficha de bancada: entrada do aparelho, checklist, diagnóstico, orçamento aprovado por link, conserto, entrega, garantia e relatórios.
 
-## About Laravel
+Feita para assistência técnica de celular, informática, eletrodomésticos e oficinas leves.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## O que faz
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Cadastro de loja, equipe (dono, atendente, técnico) e clientes.
+- Abertura de OS com aparelho, defeito, checklist de estado de entrada e até 4 fotos.
+- Quadro por etapa com filtros e ação acessível "Mover para...".
+- Máquina de estados da OS com linha do tempo (quem, quando, de/para, nota).
+- Orçamento com itens, desconto, versionamento e link público para aprovação/recusa.
+- Aprovação pública registra data, IP, user agent e versão aprovada.
+- Documentos PDF: comprovante de entrada, orçamento, termo de entrega/garantia e etiqueta com QR.
+- Relatórios (dono): OS por etapa, tempo médio por técnico, receita, ticket médio, taxa de aprovação e itens mais usados. Exportação CSV (UTF-8 com BOM, ponto e vírgula).
+- PWA instalável (service worker só para ativos estáticos).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## O que não faz
 
-## Learning Laravel
+- Não emite nota fiscal.
+- Não cobra online.
+- Não integra com ERP.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Stack
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- PHP 8.3+ / Laravel 13
+- SQLite
+- Blade + Alpine.js + Tailwind CSS 4 (Vite)
+- DomPDF + QR Code (SVG)
+- PHPUnit, Larastan, Pint
+- Playwright + axe-core
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Como rodar
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+npm install
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Acesse `http://localhost:8000`.
 
-## Contributing
+## Dados de demonstração
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan migrate:fresh --seed
+```
 
-## Code of Conduct
+Usuários de demonstração (senha: `senha-demo-1234`):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Papel | E-mail |
+|---|---|
+| Dono | `dono@bancada.local` |
+| Atendente | `atendente@bancada.local` |
+| Técnico | `tecnico@bancada.local` |
 
-## Security Vulnerabilities
+O seed cria uma loja fictícia com ordens em várias etapas, sem fotos protegidas.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Testes e qualidade
 
-## License
+```bash
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=1G
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+E2E (Playwright, porta 18050, banco isolado `database/e2e.sqlite`):
+
+```bash
+npx playwright test
+```
+
+## Estrutura útil
+
+- `docs/ESPECIFICACAO.md` — especificação do produto.
+- `design/design-system.md` — sistema visual.
+- `docs/revisao.md` — revisão técnica honesta.
+- `docs/progresso.md` — estado do projeto.
+- `docs/screenshots/` — capturas reais.
+
+## Licença
+
+MIT. Veja `LICENSE`.
