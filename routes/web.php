@@ -11,6 +11,7 @@ use App\Http\Controllers\ConviteController;
 use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EquipeController;
 use App\Http\Controllers\FotoOSController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrcamentoController;
 use App\Http\Controllers\OrcamentoPublicoController;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome', [
     'description' => 'Bancada: a ficha de cada aparelho da entrada à entrega, com orçamento aprovado pelo cliente por link, documentos em PDF e etiqueta com QR. Para assistência técnica e oficinas.',
 ])->name('home');
+
+Route::get('/health', HealthController::class)->name('health');
 
 Route::get('/orcamento/{token}', [OrcamentoPublicoController::class, 'show'])->name('orcamento.publico');
 Route::post('/orcamento/{token}', [OrcamentoPublicoController::class, 'decidir'])

@@ -18,9 +18,15 @@ COPY database database
 COPY routes routes
 RUN composer dump-autoload --optimize --no-dev --no-interaction --no-scripts
 
-FROM php:8.4-cli-alpine
+# Runtime: Alpine com o PHP dos pacotes (modular, so as extensoes que o Laravel usa),
+# bem menor que a imagem php:*-cli-alpine, que traz o PHP compilado completo.
+FROM alpine:3.24
 WORKDIR /app
-RUN apk add --no-cache sqlite-libs \
+RUN apk add --no-cache php84 php84-ctype php84-curl php84-dom php84-fileinfo php84-iconv \
+        php84-mbstring php84-openssl php84-pdo php84-pdo_sqlite php84-session php84-simplexml \
+        php84-sodium php84-tokenizer php84-xml php84-xmlwriter php84-posix php84-opcache \
+    && ln -s /usr/bin/php84 /usr/bin/php \
+    && adduser -u 82 -D -S -G www-data www-data \
     && mkdir -p /data /tmp/storage/framework/cache /tmp/storage/framework/sessions /tmp/storage/framework/views /tmp/storage/logs /tmp/bootstrap-cache \
     && chown -R www-data:www-data /data /tmp/storage /tmp/bootstrap-cache
 
@@ -49,4 +55,6 @@ VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1
 ENTRYPOINT ["docker/entrypoint.sh"]
-CMD ["php", "-S", "0.0.0.0:3000", "-t", "public", "public/index.php"]
+# artisan serve usa o router do Laravel, que entrega os arquivos de public/ (php -S com
+# index.php como router manda /build/* pro framework e a pagina sai sem CSS).
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=3000", "--no-reload"]
