@@ -24,7 +24,7 @@ FROM alpine:3.24
 WORKDIR /app
 RUN apk add --no-cache php84 php84-ctype php84-curl php84-dom php84-fileinfo php84-iconv \
         php84-mbstring php84-openssl php84-pdo php84-pdo_sqlite php84-session php84-simplexml \
-        php84-sodium php84-tokenizer php84-xml php84-xmlwriter php84-posix php84-opcache \
+        php84-sodium php84-tokenizer php84-xml php84-xmlwriter php84-posix php84-phar php84-opcache \
     && ln -s /usr/bin/php84 /usr/bin/php \
     && adduser -u 82 -D -S -G www-data www-data \
     && mkdir -p /data /tmp/storage/framework/cache /tmp/storage/framework/sessions /tmp/storage/framework/views /tmp/storage/logs /tmp/bootstrap-cache \
