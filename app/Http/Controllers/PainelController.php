@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Domain\OS\StatusOS;
 use App\Models\OrdemServico;
+use App\Models\Pagamento;
 use App\Models\Peca;
+use App\Services\PagamentoService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PainelController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, PagamentoService $pagamentos): View
     {
         $user = $request->user();
         $this->authorize('viewAny', OrdemServico::class);
@@ -32,14 +34,18 @@ class PainelController extends Controller
         $atrasadas = $ativas->filter(fn (OrdemServico $o): bool => $o->estaAtrasada())->values();
         $prontas = $ordens->where('status', StatusOS::PRONTO)->values();
 
-        $receitaHojeCentavos = (int) $ordens
-            ->where('status', StatusOS::ENTREGUE)
-            ->filter(fn (OrdemServico $o): bool => $o->entregue_em !== null && $o->entregue_em->isToday())
-            ->sum('valor_recebido_centavos');
+        $receitaHojeCentavos = $user->ehDono()
+            ? (int) Pagamento::query()
+                ->where('loja_id', $lojaId)
+                ->whereNull('cancelado_em')
+                ->whereDate('recebido_em', now()->toDateString())
+                ->sum('valor_centavos')
+            : 0;
         $entregasHoje = $ordens
             ->where('status', StatusOS::ENTREGUE)
             ->filter(fn (OrdemServico $o): bool => $o->entregue_em !== null && $o->entregue_em->isToday())
             ->count();
+        $aReceber = $user->ehDono() || $user->ehAtendente() ? $pagamentos->resumoAReceber($lojaId) : null;
 
         $atencaoImediata = $ordens
             ->filter(fn (OrdemServico $o): bool => $o->status === StatusOS::PRONTO || ($o->prioridade === 'urgente' && ! in_array($o->status, [StatusOS::ENTREGUE, StatusOS::CANCELADO], true)) || $o->estaAtrasada())
@@ -72,6 +78,7 @@ class PainelController extends Controller
             'atencaoImediata' => $atencaoImediata,
             'porTecnico' => $porTecnico,
             'pecasAlerta' => $pecasAlerta,
+            'aReceber' => $aReceber,
         ]);
     }
 }

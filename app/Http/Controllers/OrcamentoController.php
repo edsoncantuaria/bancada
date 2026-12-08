@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Pagamento\Moeda;
 use App\Models\OrdemServico;
 use App\Models\VersaoOrcamento;
 use App\Services\OrcamentoService;
@@ -34,12 +35,12 @@ class OrcamentoController extends Controller
 
         $itens = [];
         foreach ($validated['itens'] as $item) {
-            $valor = $this->parseMoedaCentavos($item['valor_unitario']);
+            $valor = Moeda::paraCentavos($item['valor_unitario']);
             if ($valor === null || $valor < 0) {
                 return back()->withErrors(['orcamento' => 'Valor unitário inválido no orçamento.'])->withInput();
             }
             $custo = isset($item['custo']) && trim((string) $item['custo']) !== ''
-                ? $this->parseMoedaCentavos((string) $item['custo'])
+                ? Moeda::paraCentavos((string) $item['custo'])
                 : null;
             if (isset($item['custo']) && trim((string) $item['custo']) !== '' && ($custo === null || $custo < 0)) {
                 return back()->withErrors(['orcamento' => 'Custo inválido no orçamento.'])->withInput();
@@ -64,7 +65,7 @@ class OrcamentoController extends Controller
                     return back()->withErrors(['desconto_valor' => 'O desconto percentual deve ser entre 0 e 100.'])->withInput();
                 }
             } else {
-                $parsed = $this->parseMoedaCentavos($descontoValorRaw);
+                $parsed = Moeda::paraCentavos($descontoValorRaw);
                 if ($parsed === null || $parsed < 0) {
                     return back()->withErrors(['desconto_valor' => 'Valor de desconto inválido.'])->withInput();
                 }
@@ -95,26 +96,5 @@ class OrcamentoController extends Controller
         $orcamento->enviar($versao, $request->user());
 
         return redirect()->route('os.show', $ordemServico)->with('status', 'Orçamento enviado. O link público está pronto para o cliente.');
-    }
-
-    private function parseMoedaCentavos(string $valor): ?int
-    {
-        $limpo = trim(str_replace(['R$', ' '], '', $valor));
-        if ($limpo === '') {
-            return null;
-        }
-        if (preg_match('/^\d{1,3}(\.\d{3})*,\d{2}$/', $limpo) === 1) {
-            $limpo = str_replace(['.', ','], ['', '.'], $limpo);
-        } elseif (preg_match('/^\d+,\d{1,2}$/', $limpo) === 1) {
-            $limpo = str_replace(',', '.', $limpo);
-        } elseif (preg_match('/^\d+(\.\d{1,2})?$/', $limpo) === 1) {
-            // ok
-        } elseif (preg_match('/^\d+$/', $limpo) === 1) {
-            // inteiro em reais
-        } else {
-            return null;
-        }
-
-        return (int) round(((float) $limpo) * 100);
     }
 }

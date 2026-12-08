@@ -51,7 +51,7 @@ class DocumentoController extends Controller
         $pdf = Pdf::loadView('pdfs.entrega', [
             'os' => $ordemServico,
             'loja' => $ordemServico->loja,
-            'pagamento' => $ordemServico->pagamentos()->latest()->first(),
+            'verFinanceiro' => $request->user()->can('receber', $ordemServico),
         ])->setPaper('a4');
 
         return $pdf->stream("entrega-{$ordemServico->numeroFormatado()}.pdf");

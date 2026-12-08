@@ -48,3 +48,28 @@ Data da revisão: 2026-05-07 (rodada de endurecimento)
 - Padrão: README.md (EN curto) + README.pt-BR.md (completo) com switcher, quickstart com saída real, "O que valida", "Como testar"; CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates, CI (`composer check` + e2e), `docs/decisions.md`, scripts `composer check|format|lint` e `npm run test:e2e|screenshots`, kit de capturas (landing claro/escuro, hero, og 1280x640 e GIF de 7 quadros).
 - Gates rodados: `composer check` (Pint, Larastan nível 5, PHPUnit 105 testes, 336 asserções) e Playwright 12/12.
 - Limites que continuam: e2e principal ainda é um teste longo; convite de equipe e reabertura por garantia só no PHPUnit; sem SMTP real, sem Lighthouse, sem deploy.
+
+
+## Rodada de acabamento do pagamento (2026-12-08, opencode-z)
+
+### Números reais verificados
+
+- `composer check`: Pint passando, Larastan nível 5 com **0 erros**, PHPUnit **134 testes / 510 asserções** (3,0 s).
+- Playwright: **22/22 testes passando em 2 min 43 s** (1 worker, chromium), incluindo o ciclo completo e o ciclo recusado no navegador com axe (`color-contrast` ligado), claro/escuro, 360/768/1440, 0 erros de console, 0 overflow e `prefers-reduced-motion`.
+- Build de assets: passando (`vite build`, 162 ms).
+- `medir_codigo.py`: 127 arquivos de produção, 6 acima de 300 linhas, 2 acima de 500 (maior: `resources/views/os/show.blade.php`, 562), **0 escapes de tipo, 0 chamadas de depuração, 0 TODO**.
+- Capturas DEPOIS em `/tmp/bancada-pagto-depois/` (12 arquivos: painel claro/escuro, relatórios, fichas OS-0007/0008/0013/0014, mobile 390, recibo e termo PDFs) — todas inspecionadas visualmente; PDFs conferidos por magic bytes `%PDF-` no e2e.
+
+### Bugs reais achados e corrigidos nesta rodada
+
+- "A receber" listava OSs **ENTREGUEs** legadas (ex.: OS-0008 aparecia com "Falta R$ 200,00" no painel): entregue é quitada por definição (a entrega só aceita saldo zero); o serviço agora exclui ENTREGUE e teste de regressão adicionado.
+- Botões "Dar baixa" das parcelas ficavam **cortados** na borda direita da tabela em 1440 px: a ação da parcela agora empilha (forma acima, botão abaixo) e a tabela cabe sem rolagem no desktop.
+- Link dentro do alerta de garantia não era distinguível sem cor (axe `link-in-text-block`): links em `.alert` ganharam sublinhado e peso.
+- Tabelas roláveis (.table-wrap) sem acesso por teclado em telas estreitas (axe `scrollable-region-focusable`): agora ganham `tabindex="0"` via JS apenas quando realmente rolam.
+- Seed demo incoerente: OS entregue com banner "Recebido: R$ 325,00" contra total de R$ 200,00 e lista de pagamentos vazia; agora cada OS entregue do demo tem pagamento à vista com recibo e data da entrega, e o termo de entrega lista os pagamentos.
+
+### Limites honestos que continuam
+
+- Estorno e cobrança no WhatsApp têm cobertura PHPUnit e aparecem nas capturas; o clique externo (wa.me) não é navegado no e2e.
+- Convite de equipe, remoção de membro, exclusão de foto e link antigo após reenvio continuam cobertos só por PHPUnit.
+- Sem Lighthouse, sem SMTP real, Dockerfile não construído (por escopo/decisão das rodadas anteriores).

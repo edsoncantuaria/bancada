@@ -118,6 +118,7 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
   await checkA11y(page, 'nova-os-passo4');
   await page.getByRole('button', { name: 'Abrir OS' }).click();
   await page.waitForURL(/\/os\//);
+  const urlOsCriada = page.url();
   await expect(page.getByRole('heading', { name: /OS-\d+/ })).toBeVisible();
   await checkA11y(page, 'detalhe-os');
   await noHorizontalOverflow(page);
@@ -135,9 +136,13 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
   // Fluxo orçamento/aprovação
   await page.getByRole('button', { name: 'Sair' }).click();
   await login(page, 'tecnico@bancada.local', 'senha-demo-1234');
-  await page.goto('/os');
-  await page.getByRole('link', { name: 'OS-0013' }).click();
-  await expect(page.getByRole('heading', { name: /OS-0013/ })).toBeVisible();
+  await page.goto(urlOsCriada);
+  await expect(page.getByRole('heading', { name: /OS-\d+/ })).toBeVisible();
+
+  // trava v1: o orçamento só segue ao cliente com o diagnóstico técnico registrado
+  await page.getByLabel('O que foi encontrado').fill('Conector de carga com mau contato confirmado na fonte.');
+  await page.getByRole('button', { name: 'Salvar diagnóstico' }).click();
+  await expect(page.getByText('Diagnóstico salvo.')).toBeVisible();
 
   await page.getByText('Novo orçamento / nova versão').click();
   await page.locator('select[name="itens[0][tipo]"]').selectOption('servico');
@@ -213,8 +218,7 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
   // Atendente entrega
   await page.getByRole('button', { name: 'Sair' }).click();
   await login(page, 'atendente@bancada.local', 'senha-demo-1234');
-  await page.goto('/os');
-  await page.getByRole('link', { name: 'OS-0013' }).click();
+  await page.goto(urlOsCriada);
   await page.getByLabel('Forma de pagamento').selectOption('pix');
   await page.getByLabel('Valor recebido (R$)').fill('150,00');
   await page.getByRole('button', { name: 'Confirmar entrega' }).click();

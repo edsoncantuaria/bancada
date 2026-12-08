@@ -8,6 +8,7 @@ use App\Models\Peca;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EstoquePecaService
 {
@@ -24,6 +25,38 @@ class EstoquePecaService
                 'tipo' => MovimentacaoPeca::TIPO_ENTRADA,
                 'quantidade' => $quantidade,
                 'referencia' => $referencia ?: 'Entrada manual',
+            ]);
+        });
+    }
+
+    public function registrarAjuste(Peca $peca, int $delta, string $motivo, ?User $usuario): MovimentacaoPeca
+    {
+        $motivo = trim($motivo);
+        if ($delta === 0) {
+            throw ValidationException::withMessages(['quantidade' => 'Informe uma quantidade diferente de zero para o ajuste.']);
+        }
+        if ($motivo === '') {
+            throw ValidationException::withMessages(['motivo' => 'Informe o motivo do ajuste de estoque.']);
+        }
+
+        return DB::transaction(function () use ($peca, $delta, $motivo, $usuario): MovimentacaoPeca {
+            $locked = Peca::query()->lockForUpdate()->findOrFail($peca->id);
+            $novoSaldo = $locked->saldo + $delta;
+            if ($novoSaldo < 0) {
+                throw ValidationException::withMessages([
+                    'quantidade' => "Não há saldo suficiente em {$locked->sku} (saldo atual: {$locked->saldo} un.).",
+                ]);
+            }
+
+            $locked->update(['saldo' => $novoSaldo]);
+
+            return MovimentacaoPeca::query()->create([
+                'loja_id' => $locked->loja_id,
+                'peca_id' => $locked->id,
+                'usuario_id' => $usuario?->id,
+                'tipo' => MovimentacaoPeca::TIPO_AJUSTE,
+                'quantidade' => $delta,
+                'referencia' => $motivo,
             ]);
         });
     }
@@ -67,8 +100,12 @@ class EstoquePecaService
         }
     }
 
-    public function baixarAutomaticoAoPronto(OrdemServico $os, ?User $usuario = null): void
+    /**
+     * @return list<string>
+     */
+    public function baixarAutomaticoAoPronto(OrdemServico $os, ?User $usuario = null): array
     {
+        $avisos = [];
         $versao = $os->versoesOrcamento()
             ->whereIn('status', [VersaoOrcamento::STATUS_APROVADO, VersaoOrcamento::STATUS_ENVIADO])
             ->orderByDesc('numero_versao')
@@ -76,7 +113,7 @@ class EstoquePecaService
             ->first();
 
         if ($versao === null) {
-            return;
+            return $avisos;
         }
 
         foreach ($versao->itens as $item) {
@@ -104,8 +141,13 @@ class EstoquePecaService
             }
 
             $qtd = max(1, (int) $item->quantidade);
-            $novoSaldo = max(0, $peca->saldo - $qtd);
+            $saldoAnterior = (int) $peca->saldo;
+            $novoSaldo = max(0, $saldoAnterior - $qtd);
             $peca->update(['saldo' => $novoSaldo]);
+
+            if ($saldoAnterior < $qtd) {
+                $avisos[] = "Estoque insuficiente de {$peca->sku} ({$peca->nome}): saldo anterior {$saldoAnterior}, baixa de {$qtd} un. (saldo zerado; registre reposição).";
+            }
 
             MovimentacaoPeca::query()->create([
                 'loja_id' => $os->loja_id,
@@ -117,5 +159,7 @@ class EstoquePecaService
                 'referencia' => $os->numeroFormatado().' (Pronto)',
             ]);
         }
+
+        return $avisos;
     }
 }

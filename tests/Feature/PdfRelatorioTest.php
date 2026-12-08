@@ -51,6 +51,12 @@ class PdfRelatorioTest extends TestCase
             'created_at' => now()->subDays(3),
         ]);
         $entregue->aparelho()->create(['tipo' => 'Celular']);
+        $entregue->pagamentos()->create([
+            'loja_id' => $loja->id,
+            'forma' => 'pix',
+            'valor_centavos' => 10000,
+            'recebido_em' => now()->toDateString(),
+        ]);
 
         // OS recebida
         $recebida = OrdemServico::factory()->create([

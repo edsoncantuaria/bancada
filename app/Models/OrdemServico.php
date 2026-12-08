@@ -53,6 +53,7 @@ class OrdemServico extends Model
         'status',
         'prioridade',
         'defeito_relatado',
+        'diagnostico_tecnico',
         'checklist_estado',
         'checklist_saida',
         'informou_senha',
@@ -65,6 +66,8 @@ class OrdemServico extends Model
         'entregue_em',
         'forma_pagamento',
         'valor_recebido_centavos',
+        'plano_pagamento',
+        'plano_parcelas',
         'os_original_id',
     ];
 
@@ -80,6 +83,7 @@ class OrdemServico extends Model
             'garantia_dias' => 'integer',
             'entregue_em' => 'datetime',
             'valor_recebido_centavos' => 'integer',
+            'plano_parcelas' => 'integer',
         ];
     }
 
@@ -131,6 +135,26 @@ class OrdemServico extends Model
         return $this->hasMany(Pagamento::class);
     }
 
+    /**
+     * Parcelas do plano atual.
+     *
+     * @return HasMany<Parcela, $this>
+     */
+    public function parcelas(): HasMany
+    {
+        return $this->todasParcelas()->whereNull('substituida_em');
+    }
+
+    /**
+     * Inclui as de planos refeitos ou cancelados (preservadas para os recibos).
+     *
+     * @return HasMany<Parcela, $this>
+     */
+    public function todasParcelas(): HasMany
+    {
+        return $this->hasMany(Parcela::class)->orderBy('numero')->orderBy('id');
+    }
+
     /** @return BelongsTo<OrdemServico, $this> */
     public function osOriginal(): BelongsTo
     {
@@ -178,10 +202,93 @@ class OrdemServico extends Model
 
     public function ultimaVersaoOrcamento(): ?VersaoOrcamento
     {
+        if ($this->relationLoaded('versoesOrcamento')) {
+            /** @var VersaoOrcamento|null $versao */
+            $versao = $this->versoesOrcamento->sortByDesc('numero_versao')->first();
+
+            return $versao;
+        }
+
         /** @var VersaoOrcamento|null $versao */
         $versao = $this->versoesOrcamento()->orderByDesc('numero_versao')->first();
 
         return $versao;
+    }
+
+    public function orcamentoAprovado(): ?VersaoOrcamento
+    {
+        if ($this->relationLoaded('versoesOrcamento')) {
+            /** @var VersaoOrcamento|null $versao */
+            $versao = $this->versoesOrcamento
+                ->where('status', VersaoOrcamento::STATUS_APROVADO)
+                ->sortByDesc('numero_versao')
+                ->first();
+
+            return $versao;
+        }
+
+        /** @var VersaoOrcamento|null $versao */
+        $versao = $this->versoesOrcamento()
+            ->where('status', VersaoOrcamento::STATUS_APROVADO)
+            ->orderByDesc('numero_versao')
+            ->first();
+
+        return $versao;
+    }
+
+    public function totalAPagarCentavos(): int
+    {
+        if (in_array($this->status, [StatusOS::RECUSADO, StatusOS::CANCELADO], true)) {
+            return 0;
+        }
+
+        $aprovado = $this->orcamentoAprovado();
+
+        return $aprovado !== null ? (int) $aprovado->total_centavos : 0;
+    }
+
+    public function totalPagoCentavos(): int
+    {
+        if ($this->relationLoaded('pagamentos')) {
+            return (int) $this->pagamentos
+                ->filter(fn (Pagamento $p): bool => ! $p->estaCancelado())
+                ->sum('valor_centavos');
+        }
+
+        return (int) $this->pagamentos()->whereNull('cancelado_em')->sum('valor_centavos');
+    }
+
+    public function saldoRestanteCentavos(): int
+    {
+        // OS entregue é sempre quitada (a entrega só é aceita com saldo zero; legados idem).
+        if ($this->status === StatusOS::ENTREGUE) {
+            return 0;
+        }
+
+        return max(0, $this->totalAPagarCentavos() - $this->totalPagoCentavos());
+    }
+
+    public function podeEditarDados(): bool
+    {
+        return in_array($this->status, [
+            StatusOS::RECEBIDO,
+            StatusOS::EM_DIAGNOSTICO,
+            StatusOS::AGUARDANDO_APROVACAO,
+        ], true);
+    }
+
+    public function laudoTravado(): bool
+    {
+        return in_array($this->status, [StatusOS::PRONTO, StatusOS::ENTREGUE, StatusOS::CANCELADO], true);
+    }
+
+    public function podeOrcar(): bool
+    {
+        return in_array($this->status, [
+            StatusOS::RECEBIDO,
+            StatusOS::EM_DIAGNOSTICO,
+            StatusOS::AGUARDANDO_APROVACAO,
+        ], true);
     }
 
     public function checklistSaidaCompleto(): bool

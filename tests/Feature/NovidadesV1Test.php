@@ -49,6 +49,7 @@ class NovidadesV1Test extends TestCase
             'loja_id' => $loja->id,
             'cliente_id' => $cliente->id,
             'status' => StatusOS::EM_DIAGNOSTICO,
+            'diagnostico_tecnico' => 'Display com falha; troca necessária.',
         ]);
         Aparelho::factory()->create(['ordem_servico_id' => $os->id]);
 

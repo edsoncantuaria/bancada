@@ -25,7 +25,7 @@ Uma aplicação web em português para assistência técnica de celular, inform�
 ## O que não é
 
 - Não emite nota fiscal nem conversa com prefeitura ou SEFAZ.
-- Não cobra online: o pagamento é registrado à mão na entrega.
+- Não cobra online: entrada, parcelas e recibos são registrados à mão, sem gateway.
 - Não guarda a senha ou o padrão do aparelho do cliente: só registra se foi informado.
 - Não integra com ERP.
 
@@ -44,7 +44,7 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":110,"passed":110,"assertions":380,...}
+{"tool":"phpunit","result":"passed","tests":152,"passed":152,"assertions":596,...}
 ```
 
 ## Funcionalidades
@@ -53,17 +53,23 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 - Painel "Hoje na bancada" com trilho de 7 estações numeradas, alertas de urgência/atraso e estoque.
 - Quadro por etapa com filtros e ação acessível "Mover para...".
 - Máquina de estados com linha do tempo (quem, quando, de/para, nota) e trava de checklist de saída (6 testes finais) + laudo técnico antes de marcar "06 Pronto".
+- Diagnóstico técnico registrado na ficha (com selo PENDENTE/REGISTRADO e nota na linha do tempo); o orçamento só segue ao cliente com o diagnóstico preenchido.
 - Estoque de peças (`/pecas`): saldo, mínimo, alerta de falta, reserva vinculada à OS e baixa automática ao concluir o conserto.
 - Orçamento por itens, desconto e versões; link público de aprovação com registro da decisão.
+- Pagamento completo na ficha da OS: plano à vista, entrada de 50% + restante na entrega ou parcelado em 2–12x sem juros (a soma fecha exatamente com o total, com ajuste de centavos na última parcela); pagamento parcial a qualquer momento com saldo sempre visível (Total · Pago · Falta); baixa por parcela com vencimento (vencida sinalizada com palavra e selo, mais "Cobrar no WhatsApp"); entrega liberada somente com saldo zero (o restante é recebido no mesmo passo da confirmação); recibo PDF por pagamento com número, parcela x/y e saldo após o pagamento; estorno com motivo obrigatório que restaura as parcelas e marca o recibo como CANCELADO (nunca apaga); e "A receber" (pendente, vencido e a vencer em 7 dias) no painel e nos relatórios.
 - Acompanhamento público ao vivo (`/acompanhar/{token}`) sem expor notas internas.
-- PDFs: comprovante de entrada, orçamento, termo de entrega com laudo e garantia, etiqueta 60x40 com QR e lote A4.
-- Relatórios do dono: OS por etapa, tempo médio por técnico, receita, ticket médio, taxa de aprovação, peças/serviços mais usados, CSV (`UTF-8 BOM ;`).
+- PDFs: comprovante de entrada, orçamento, termo de entrega com laudo, garantia e lista de pagamentos, recibo por pagamento, etiqueta 60x40 com QR e lote A4.
+- Relatórios do dono: OS por etapa, tempo médio por técnico, receita por forma, ticket médio, taxa de aprovação, peças/serviços mais usados, a receber, CSV (`UTF-8 BOM ;`).
 - PWA instalável (o service worker só guarda ativos estáticos) e tema claro/escuro persistente.
+
+<p align="center"><img src="docs/screenshots/os-pagamentos.png" alt="Ficha da OS-0013 com a seção Pagamentos: plano entrada 50% com a entrada paga, restante pendente com baixa por parcela, recibo REC-0004 e linha do tempo auditável" width="760"></p>
 
 ## O que valida
 
 - **Máquina de estados**: toda transição válida e inválida é testada; a landing mostra a contagem de transições lida do próprio código.
+- **Ciclo completo no navegador**: OS criada → diagnóstico registrado → orçamento → aprovação pelo link público → entrada de 50% → conserto com trava de checklist/laudo → pronto → restante recebido na entrega com recibo PDF conferido → reabertura por garantia em nova OS; e o ramo recusado (orçamento recusado → pronto → entrega com R$ 0,00), em claro/escuro, 360/768/1440, com axe, sem erro de console e sem overflow.
 - **Orçamento**: total sempre calculado no servidor (itens, desconto em valor e em %); alterar um orçamento enviado invalida o link e a aprovação anteriores.
+- **Pagamento**: plano fecha com o total (centavos ajustados na última parcela), pagamento acima do saldo é bloqueado, entrega com saldo pendente é bloqueada, estorno restaura as parcelas abatidas e o recibo PDF traz parcela e saldo após o pagamento.
 - **Acesso por loja**: teste de IDOR em toda rota autenticada; fotos só por rota autenticada.
 - **Link público**: token errado, expirado, versão antiga e decisão já tomada.
 - **Interface**: axe com `color-contrast` ligado nas telas e na landing, teste de contraste calculado em todo botão e link, sem rolagem horizontal em 360, 768 e 1440, tema claro e escuro.

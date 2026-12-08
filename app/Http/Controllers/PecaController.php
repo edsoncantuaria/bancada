@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Pagamento\Moeda;
 use App\Models\MovimentacaoPeca;
 use App\Models\Peca;
 use App\Services\EstoquePecaService;
@@ -92,8 +93,8 @@ class PecaController extends Controller
             'venda' => ['required', 'string', 'max:20'],
         ]);
 
-        $custo = $this->parseMoedaCentavos((string) ($validated['custo'] ?? '0')) ?? 0;
-        $venda = $this->parseMoedaCentavos((string) $validated['venda']);
+        $custo = Moeda::paraCentavos((string) ($validated['custo'] ?? '')) ?? 0;
+        $venda = Moeda::paraCentavos((string) $validated['venda']);
         if ($venda === null || $venda < 0) {
             return back()->withErrors(['venda' => 'Informe um preço de venda válido.'])->withInput();
         }
@@ -142,20 +143,20 @@ class PecaController extends Controller
         return redirect()->route('pecas.index')->with('status', "Entrada registrada: +{$validated['quantidade']} un. em {$peca->sku}.");
     }
 
-    private function parseMoedaCentavos(string $valor): ?int
+    public function ajuste(Request $request, Peca $peca, EstoquePecaService $estoque): RedirectResponse
     {
-        $limpo = trim(str_replace(['R$', ' '], '', $valor));
-        if ($limpo === '') {
-            return 0;
-        }
-        if (preg_match('/^\d{1,3}(\.\d{3})*,\d{2}$/', $limpo) === 1) {
-            $limpo = str_replace(['.', ','], ['', '.'], $limpo);
-        } elseif (preg_match('/^\d+,\d{1,2}$/', $limpo) === 1) {
-            $limpo = str_replace(',', '.', $limpo);
-        } elseif (preg_match('/^\d+(\.\d{1,2})?$/', $limpo) !== 1) {
-            return null;
-        }
+        $this->authorize('update', $peca);
 
-        return (int) round(((float) $limpo) * 100);
+        $validated = $request->validate([
+            'quantidade' => ['required', 'integer', 'not_in:0', 'between:-99999,99999'],
+            'motivo' => ['required', 'string', 'min:3', 'max:160'],
+        ], [
+            'motivo.required' => 'Informe o motivo do ajuste (ex.: perda, quebra, contagem).',
+            'quantidade.not_in' => 'Informe uma quantidade diferente de zero (negativa para saída).',
+        ]);
+
+        $estoque->registrarAjuste($peca, (int) $validated['quantidade'], $validated['motivo'], $request->user());
+
+        return redirect()->route('pecas.index')->with('status', "Ajuste registrado em {$peca->sku}: {$validated['quantidade']} un.");
     }
 }

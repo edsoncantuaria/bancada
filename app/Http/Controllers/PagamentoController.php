@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Pagamento\CalculadoraParcelas;
+use App\Domain\Pagamento\Moeda;
+use App\Models\OrdemServico;
+use App\Models\Pagamento;
+use App\Models\Parcela;
+use App\Services\PagamentoService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class PagamentoController extends Controller
+{
+    public function definirPlano(Request $request, OrdemServico $ordemServico, PagamentoService $pagamentos): RedirectResponse
+    {
+        $this->authorize('receber', $ordemServico);
+
+        $validated = $request->validate([
+            'plano' => ['required', Rule::in(CalculadoraParcelas::planos())],
+            'num_parcelas' => ['nullable', 'integer', 'min:2', 'max:12', 'required_if:plano,'.CalculadoraParcelas::PLANO_PARCELADO],
+            'primeiro_vencimento' => ['required', 'date', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYear()->toDateString()],
+        ], [
+            'primeiro_vencimento.after_or_equal' => 'O primeiro vencimento não pode ser mais antigo que um ano.',
+            'primeiro_vencimento.before_or_equal' => 'O primeiro vencimento deve estar dentro de um ano.',
+            'num_parcelas.required_if' => 'Informe em quantas parcelas (2 a 12).',
+        ]);
+
+        $pagamentos->definirPlano(
+            $ordemServico,
+            $validated['plano'],
+            (int) ($validated['num_parcelas'] ?? 0),
+            Carbon::parse($validated['primeiro_vencimento'])->startOfDay(),
+            $request->user(),
+        );
+
+        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')->with('status', 'Plano de pagamento definido.');
+    }
+
+    /**
+     * Registra pagamento parcial/avulso ou dá baixa em uma parcela do plano.
+     */
+    public function store(Request $request, OrdemServico $ordemServico, PagamentoService $pagamentos): RedirectResponse
+    {
+        $this->authorize('receber', $ordemServico);
+
+        $validated = $request->validate([
+            'parcela_id' => ['nullable', 'integer'],
+            'forma' => ['required', Rule::in(array_keys(Pagamento::FORMAS))],
+            'valor' => ['nullable', 'string', 'max:20'],
+            'recebido_em' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.$ordemServico->created_at->toDateString()],
+            'observacao' => ['nullable', 'string', 'max:500'],
+        ], [
+            'recebido_em.before_or_equal' => 'A data do pagamento não pode ser futura.',
+            'recebido_em.after_or_equal' => 'A data do pagamento não pode ser anterior à abertura da OS.',
+        ]);
+
+        $parcela = null;
+        $centavos = 0;
+        if (! empty($validated['parcela_id'])) {
+            $parcela = Parcela::query()
+                ->where('ordem_servico_id', $ordemServico->id)
+                ->where('loja_id', $ordemServico->loja_id)
+                ->findOrFail($validated['parcela_id']);
+        } else {
+            $centavos = Moeda::paraCentavos((string) ($validated['valor'] ?? '')) ?? 0;
+            if ($centavos <= 0) {
+                throw ValidationException::withMessages(['valor' => 'Informe um valor maior que zero (ex.: 150,00).']);
+            }
+        }
+
+        $pagamento = $pagamentos->registrarPagamento(
+            $ordemServico,
+            $centavos,
+            $validated['forma'],
+            isset($validated['recebido_em']) ? Carbon::parse($validated['recebido_em']) : now(),
+            $request->user(),
+            $validated['observacao'] ?? null,
+            $parcela,
+        );
+
+        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')
+            ->with('status', "Pagamento {$pagamento->numeroReciboFormatado()} registrado: ".Moeda::formatar($pagamento->valor_centavos).'.');
+    }
+
+    public function cancelar(Request $request, OrdemServico $ordemServico, Pagamento $pagamento, PagamentoService $pagamentos): RedirectResponse
+    {
+        $this->authorize('estornar', $ordemServico);
+        $this->garantirPagamentoDaOS($ordemServico, $pagamento);
+
+        $validated = $request->validate([
+            'motivo_cancelamento' => ['required', 'string', 'min:3', 'max:500'],
+        ], [
+            'motivo_cancelamento.required' => 'Informe o motivo do estorno.',
+        ]);
+
+        $pagamentos->cancelarPagamento($ordemServico, $pagamento, $validated['motivo_cancelamento'], $request->user());
+
+        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')->with('status', 'Pagamento estornado. O valor voltou ao saldo.');
+    }
+
+    public function recibo(Request $request, OrdemServico $ordemServico, Pagamento $pagamento, PagamentoService $pagamentos): Response
+    {
+        $this->authorize('receber', $ordemServico);
+        $this->garantirPagamentoDaOS($ordemServico, $pagamento);
+
+        $ordemServico->load(['cliente', 'aparelho', 'loja']);
+        $pagamento->load(['criador', 'canceladoPor']);
+
+        $pdf = Pdf::loadView('pdfs.recibo', [
+            'os' => $ordemServico,
+            'loja' => $ordemServico->loja,
+            'pagamento' => $pagamento,
+            'saldo' => $pagamentos->saldoNoRecibo($pagamento),
+        ])->setPaper('a4');
+
+        return $pdf->stream("recibo-{$pagamento->numeroReciboFormatado()}.pdf");
+    }
+
+    private function garantirPagamentoDaOS(OrdemServico $os, Pagamento $pagamento): void
+    {
+        abort_unless((int) $pagamento->ordem_servico_id === (int) $os->id, 404);
+    }
+}

@@ -96,6 +96,7 @@
 
         @if($podeDecidir)
             <hr class="picote">
+            <p class="muted" style="font-size:13.5px;margin:0">A forma de pagamento e a entrada são combinadas com a oficina. Não há cobrança neste link.</p>
             <div class="stack" style="margin-top:8px">
                 <form method="POST" action="{{ route('orcamento.publico.decidir', $versao->token_publico) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Aprovar conserto" data-confirm-message="Confirma a aprovação deste orçamento? A assistência será avisada." data-confirm-label="Aprovar">
                     @csrf

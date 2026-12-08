@@ -95,6 +95,12 @@
             </div>
         </div>
 
+        @if(filled($os->diagnostico_tecnico))
+            <hr class="picote">
+            <h2 style="font-size:18px;margin-bottom:8px">Diagnóstico do técnico</h2>
+            <p style="white-space:pre-line">{{ $os->diagnostico_tecnico }}</p>
+        @endif
+
         <hr class="picote">
 
         <h2 style="font-size:18px;margin-bottom:14px">Linha do tempo pública</h2>

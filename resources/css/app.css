@@ -998,6 +998,12 @@ button.estacao { min-height: 44px; }
   background: var(--accent-soft);
   color: var(--ink);
 }
+.alert a:not(.btn) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
 .field-error {
   color: var(--accent);
   font-size: 13px;
@@ -1783,3 +1789,15 @@ table.data td.valor, table.data th.valor { text-align: right; }
   }
   .js .lp-reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* ---------- Pagamentos (ficha da OS) ---------- */
+.pagto-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border: 1px solid var(--line); border-radius: var(--r-card, 4px); padding: 12px 14px; background: var(--bg); }
+.pagto-resumo > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pagto-resumo .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pagto-resumo strong { font-size: 18px; }
+.pagto-resumo strong.accent { color: var(--accent); }
+.pagto-acoes { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.pagto-acoes details[open] > summary { margin-bottom: 0; }
+tr.pag-cancelado td { color: var(--muted); }
+tr.pag-cancelado td.num { text-decoration: line-through; }
+@media (max-width: 560px) { .pagto-resumo { grid-template-columns: 1fr; } }

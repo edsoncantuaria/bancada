@@ -17,6 +17,10 @@
     $wa = $os->cliente->whatsappSomenteDigitos();
     $waBase = $wa ? 'https://wa.me/55'.$wa : null;
     $waLink = $waBase ? $waBase.'?text='.urlencode($msg) : null;
+    // Técnico não vê dinheiro: seção, recibos, valores e registros de pagamento na linha do tempo.
+    $verFinanceiro = auth()->user()->can('receber', $os);
+    $eventos = $os->eventos->reject(fn ($ev) => ! $verFinanceiro && \Illuminate\Support\Str::startsWith((string) $ev->nota, ['Pagamento ', 'Plano de pagamento']));
+    $versaoEnviada = $os->status === StatusOS::AGUARDANDO_APROVACAO ? $os->versoesOrcamento->firstWhere('status', VersaoOrcamento::STATUS_ENVIADO) : null;
 @endphp
 
 <div class="page-head">
@@ -89,9 +93,12 @@
     @if($os->status === StatusOS::ENTREGUE)
         <div class="decisao-banner" style="margin-top:16px;margin-bottom:0">
             <strong>Entregue em {{ $os->entregue_em?->format('d/m/Y H:i') }}</strong>
-            @if($os->valor_recebido_centavos !== null)
-                · Pagamento: {{ ucfirst(str_replace('_', ' ', (string) $os->forma_pagamento)) }}
-                (<span class="mono">R$ {{ number_format($os->valor_recebido_centavos / 100, 2, ',', '.') }}</span>)
+            @if($verFinanceiro && $os->valor_recebido_centavos !== null)
+                @if($os->valor_recebido_centavos > 0)
+                    · Recebido: <span class="mono">{{ \App\Domain\Pagamento\Moeda::formatar($os->valor_recebido_centavos) }}</span>
+                @else
+                    · Sem cobrança (<span class="mono">R$ 0,00</span>)
+                @endif
             @endif
             @if($os->entregue_em && $os->garantia_dias)
                 · Garantia até <span class="mono">{{ $os->entregue_em->copy()->addDays($os->garantia_dias)->format('d/m/Y') }}</span>
@@ -133,6 +140,8 @@
 
 <div class="grid-os" style="margin-top:20px">
     <div class="stack">
+        @include('os._diagnostico')
+
         {{-- Orçamento versionado --}}
         <section class="ficha" aria-labelledby="sec-orcamento">
             <div class="sec-title">
@@ -283,6 +292,11 @@
             @endcan
         </section>
 
+        {{-- Havendo pagamento registrado, a seção aparece mesmo em OS cancelada: o dinheiro não some da tela. --}}
+        @if($verFinanceiro && ($os->status !== StatusOS::CANCELADO || $os->pagamentos->isNotEmpty()))
+            @include('os._pagamentos')
+        @endif
+
         {{-- Laudo e checklist de saída (NOVO v1) --}}
         <section id="secao-saida" class="ficha" aria-labelledby="sec-saida">
             <div class="sec-title">
@@ -306,7 +320,7 @@
                     @foreach($checklistSaidaOpcoes as $chave => $label)
                         @php $marcado = ! empty($os->checklist_saida[$chave]); @endphp
                         <label class="check-item {{ $marcado ? 'checked' : '' }}">
-                            <input type="checkbox" name="checklist_saida[{{ $chave }}]" value="1" @checked($marcado)>
+                            <input type="checkbox" name="checklist_saida[{{ $chave }}]" value="1" @checked($marcado) @disabled($os->laudoTravado())>
                             <span>{{ $label }}</span>
                         </label>
                     @endforeach
@@ -316,7 +330,7 @@
 
                 <div class="campo" style="margin:0">
                     <label for="laudo_tecnico">Laudo técnico (sai no termo de entrega)</label>
-                    <textarea id="laudo_tecnico" name="laudo_tecnico" class="textarea" rows="2">{{ old('laudo_tecnico', $os->laudo_tecnico) }}</textarea>
+                    <textarea id="laudo_tecnico" name="laudo_tecnico" class="textarea" rows="2" @readonly($os->laudoTravado())>{{ old('laudo_tecnico', $os->laudo_tecnico) }}</textarea>
                 </div>
 
                 <div class="grid-2">
@@ -331,7 +345,7 @@
                 </div>
 
                 <div style="display:flex;justify-content:flex-end">
-                    <button type="submit" class="btn btn-ink btn-sm">Salvar laudo e checklist</button>
+                    <button type="submit" class="btn btn-ink btn-sm">{{ $os->laudoTravado() ? 'Salvar observações' : 'Salvar laudo e checklist' }}</button>
                 </div>
             </form>
         </section>
@@ -388,6 +402,12 @@
 
     {{-- Coluna lateral: Status, Entrega/Garantia, Documentos, Avisar cliente, Linha do tempo --}}
     <div class="stack">
+        @if($os->podeEditarDados())
+            @can('update', $os)
+                @include('os._editar')
+            @endcan
+        @endif
+
         <section class="ficha" aria-labelledby="sec-status">
             <div class="sec-title">
                 <h2 id="sec-status">Status</h2>
@@ -397,6 +417,17 @@
                     <div class="alert alert-error" style="font-size:13.5px;margin-bottom:12px">
                         Trava ativa: conclua os {{ $saidaTotal }} testes do <strong>checklist de saída</strong> ({{ $saidaFeitos }}/{{ $saidaTotal }}) antes de mover para <strong>06 Pronto</strong>.
                     </div>
+                @endif
+                @if($os->status === StatusOS::AGUARDANDO_APROVACAO)
+                    <p class="muted" style="font-size:13.5px;margin-bottom:12px">
+                        @cannot('decidirOrcamento', $os)
+                            A aprovação ou recusa do orçamento é registrada pelo dono ou atendente.
+                        @elseif($versaoEnviada)
+                            Cliente respondeu por telefone ou WhatsApp? Mover para <strong>Aprovado</strong> registra a aprovação do orçamento v{{ $versaoEnviada->numero_versao }} em seu nome.
+                        @else
+                            Para aprovar, envie antes o orçamento (pode ser de R$ 0,00).
+                        @endcannot
+                    </p>
                 @endif
                 <form method="POST" action="{{ route('os.transicionar', $os) }}" class="stack">
                     @csrf
@@ -426,32 +457,46 @@
         </section>
 
         @if($os->status === StatusOS::PRONTO)
+            @php $faltaEntrega = $os->saldoRestanteCentavos(); @endphp
             <section class="ficha" style="border-left:4px solid var(--ink)" aria-labelledby="sec-entrega">
                 <div class="sec-title">
                     <h2 id="sec-entrega">Registrar entrega</h2>
+                    @if($verFinanceiro)
+                        <span class="selo {{ $faltaEntrega === 0 ? 'st-pronto' : 'st-alerta' }}">{{ $faltaEntrega === 0 ? 'QUITADA' : 'FALTA '.\App\Domain\Pagamento\Moeda::formatar($faltaEntrega) }}</span>
+                    @endif
                 </div>
+                @can('entregar', $os)
                 <form method="POST" action="{{ route('os.entregar', $os) }}" class="stack">
                     @csrf
-                    <div class="campo" style="margin:0">
-                        <label for="forma_pagamento">Forma de pagamento</label>
-                        <select id="forma_pagamento" name="forma_pagamento" class="select" required>
-                            <option value="pix">Pix</option>
-                            <option value="dinheiro">Dinheiro</option>
-                            <option value="cartao_debito">Cartão de débito</option>
-                            <option value="cartao_credito">Cartão de crédito</option>
-                            <option value="outro">Outro</option>
-                        </select>
-                    </div>
-                    <div class="campo" style="margin:0">
-                        <label for="valor_recebido">Valor recebido (R$)</label>
-                        <input id="valor_recebido" name="valor_recebido" type="text" class="input mono" required placeholder="0,00" value="{{ $ultima ? number_format($ultima->total_centavos / 100, 2, ',', '.') : '' }}" inputmode="decimal">
-                    </div>
-                    <div class="campo" style="margin:0">
-                        <label for="observacao">Observação</label>
-                        <input id="observacao" name="observacao" type="text" class="input">
-                    </div>
-                    <button type="submit" class="btn btn-block">Confirmar entrega</button>
+                    @if($faltaEntrega > 0)
+                        <p class="muted" style="font-size:13.5px;margin:0">Receba o restante e confirme a entrega num só passo.</p>
+                        <div class="campo" style="margin:0">
+                            <label for="forma_pagamento">Forma de pagamento do restante</label>
+                            <select id="forma_pagamento" name="forma_pagamento" class="select" required>
+                                @foreach($formasPagamento as $k => $rot)<option value="{{ $k }}">{{ $rot }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="campo" style="margin:0">
+                            <label for="valor_recebido">Valor recebido (R$)</label>
+                            <input id="valor_recebido" name="valor_recebido" type="text" class="input mono" required value="{{ \App\Domain\Pagamento\Moeda::formatarInput($faltaEntrega) }}" inputmode="decimal">
+                        </div>
+                        <div class="campo" style="margin:0">
+                            <label for="observacao">Observação</label>
+                            <input id="observacao" name="observacao" type="text" class="input" maxlength="500">
+                        </div>
+                        <button type="submit" class="btn btn-block">Receber restante e confirmar entrega</button>
+                    @else
+                        <p class="muted" style="font-size:13.5px;margin:0">
+                            @if($os->totalAPagarCentavos() === 0) Sem valor a cobrar: a entrega é registrada com R$ 0,00.
+                            @else Nada a receber: a OS está quitada.
+                            @endif
+                        </p>
+                        <button type="submit" class="btn btn-block">Confirmar entrega</button>
+                    @endif
                 </form>
+                @else
+                    <p class="muted" style="font-size:13.5px">A entrega é registrada pelo dono ou atendente.</p>
+                @endcan
             </section>
         @endif
 
@@ -504,14 +549,18 @@
                 <span class="mono muted" style="font-size:11.5px">AUDITÁVEL</span>
             </div>
             <ul class="timeline">
-                @foreach($os->eventos->sortByDesc('created_at')->values() as $i => $evento)
+                @foreach($eventos->sortByDesc('created_at')->values() as $i => $evento)
                     <li class="{{ $i === 0 ? 'atual' : '' }}">
                         <div class="tl-head">
                             <span>
-                                @if($evento->de_status)
-                                    {{ StatusOS::labelCurta($evento->de_status) }} &rarr;
+                                @if($evento->de_status && $evento->de_status === $evento->para_status)
+                                    Registro · {{ StatusOS::label($evento->para_status) }}
+                                @else
+                                    @if($evento->de_status)
+                                        {{ StatusOS::labelCurta($evento->de_status) }} &rarr;
+                                    @endif
+                                    {{ StatusOS::label($evento->para_status) }}
                                 @endif
-                                {{ StatusOS::label($evento->para_status) }}
                             </span>
                         </div>
                         <div class="tl-meta">

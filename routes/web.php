@@ -16,6 +16,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrcamentoController;
 use App\Http\Controllers\OrcamentoPublicoController;
 use App\Http\Controllers\OrdemServicoController;
+use App\Http\Controllers\PagamentoController;
 use App\Http\Controllers\PainelController;
 use App\Http\Controllers\PecaController;
 use App\Http\Controllers\RelatorioController;
@@ -72,6 +73,14 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/os/{ordemServico}/status', [OrdemServicoController::class, 'transicionar'])->name('os.transicionar');
         Route::post('/os/{ordemServico}/laudo', [OrdemServicoController::class, 'salvarLaudo'])->name('os.laudo.salvar');
         Route::post('/os/{ordemServico}/entregar', [OrdemServicoController::class, 'entregar'])->name('os.entregar');
+        Route::put('/os/{ordemServico}', [OrdemServicoController::class, 'atualizar'])->name('os.atualizar');
+        Route::post('/os/{ordemServico}/diagnostico', [OrdemServicoController::class, 'salvarDiagnostico'])->name('os.diagnostico.salvar');
+
+        Route::post('/os/{ordemServico}/pagamentos/plano', [PagamentoController::class, 'definirPlano'])->name('os.pagamentos.plano');
+        Route::post('/os/{ordemServico}/pagamentos', [PagamentoController::class, 'store'])->name('os.pagamentos.store');
+        Route::post('/os/{ordemServico}/pagamentos/{pagamento}/cancelar', [PagamentoController::class, 'cancelar'])->name('os.pagamentos.cancelar');
+        Route::get('/os/{ordemServico}/pagamentos/{pagamento}/recibo.pdf', [PagamentoController::class, 'recibo'])->name('os.pagamentos.recibo');
+
         Route::post('/os/{ordemServico}/garantia', [OrdemServicoController::class, 'reabrirGarantia'])->name('os.garantia');
 
         Route::post('/os/{ordemServico}/fotos', [FotoOSController::class, 'store'])->name('os.fotos.store');
@@ -95,6 +104,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/pecas', [PecaController::class, 'index'])->name('pecas.index');
         Route::post('/pecas', [PecaController::class, 'store'])->name('pecas.store');
         Route::post('/pecas/{peca}/entrada', [PecaController::class, 'entrada'])->name('pecas.entrada');
+        Route::post('/pecas/{peca}/ajuste', [PecaController::class, 'ajuste'])->name('pecas.ajuste');
 
         Route::get('/equipe', [EquipeController::class, 'index'])->name('equipe.index');
         Route::post('/equipe/convites', [ConviteController::class, 'store'])->name('convites.store');

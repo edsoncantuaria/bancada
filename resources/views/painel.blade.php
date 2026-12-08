@@ -92,7 +92,7 @@
                 <span class="info dir">
                     <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre a receita do dia"><span aria-hidden="true">i</span></button>
                     <span class="popover" hidden>
-                        Soma dos pagamentos registrados à mão nas entregas de hoje. Visível somente para o perfil Dono.
+                        Soma dos pagamentos recebidos hoje (entrada, parcelas e restante), sem os estornados. Visível somente para o perfil Dono.
                     </span>
                 </span>
             </div>
@@ -107,6 +107,51 @@
         </div>
     @endif
 </section>
+
+@if($aReceber)
+<section class="ficha" style="margin-top:22px" aria-labelledby="sec-areceber">
+    <div class="sec-title">
+        <h2 id="sec-areceber">
+            A receber
+            <span class="info">
+                <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o a receber"><span aria-hidden="true">i</span></button>
+                <span class="popover" hidden>
+                    Saldo das OS aprovadas ainda não pagas. <strong>Vencido</strong> são parcelas pendentes com a data passada; <strong>a vencer</strong> são as dos próximos 7 dias.
+                </span>
+            </span>
+        </h2>
+        <span class="mono muted" style="font-size:12.5px">{{ $aReceber['ordens_pendentes']->count() }} OS com saldo</span>
+    </div>
+    <div class="pagto-resumo" role="group" aria-label="Resumo a receber">
+        <div><span class="k">Pendente</span><strong class="mono">R$&nbsp;{{ number_format($aReceber['total_pendente_centavos'] / 100, 2, ',', '.') }}</strong></div>
+        <div><span class="k">Vencido ({{ $aReceber['parcelas_vencidas_count'] }})</span><strong class="mono {{ $aReceber['total_vencido_centavos'] > 0 ? 'accent' : '' }}">R$&nbsp;{{ number_format($aReceber['total_vencido_centavos'] / 100, 2, ',', '.') }}</strong></div>
+        <div><span class="k">A vencer em 7 dias ({{ $aReceber['parcelas_7_dias_count'] }})</span><strong class="mono">R$&nbsp;{{ number_format($aReceber['vencer_7_dias_centavos'] / 100, 2, ',', '.') }}</strong></div>
+    </div>
+    @if($aReceber['ordens_pendentes']->isNotEmpty())
+        <div class="table-wrap" style="border:none;margin-top:12px">
+            <table class="tbl">
+                <thead><tr><th>OS</th><th>Cliente</th><th>Próx. vencimento</th><th class="num">Pago</th><th class="num">Falta</th></tr></thead>
+                <tbody>
+                    @foreach($aReceber['ordens_pendentes']->take(6) as $linha)
+                        <tr>
+                            <td class="mono"><a href="{{ route('os.show', $linha['os']) }}#pagamentos"><strong>{{ $linha['os']->numeroFormatado() }}</strong></a></td>
+                            <td>{{ $linha['os']->cliente->nome }}</td>
+                            <td class="mono">
+                                {{ $linha['proximo_vencimento']?->format('d/m/Y') ?? '—' }}
+                                @if($linha['tem_vencida'])<span class="selo st-atrasado">VENCIDA</span>@endif
+                            </td>
+                            <td class="num mono">R$&nbsp;{{ number_format($linha['pago_centavos'] / 100, 2, ',', '.') }}</td>
+                            <td class="num mono"><strong>R$&nbsp;{{ number_format($linha['saldo_centavos'] / 100, 2, ',', '.') }}</strong></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <p class="muted" style="font-size:14px;margin-top:12px">Nenhum saldo pendente.</p>
+    @endif
+</section>
+@endif
 
 <section class="grid-os" style="margin-top:22px">
     <div class="ficha">

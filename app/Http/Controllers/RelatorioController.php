@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Domain\OS\StatusOS;
+use App\Domain\Pagamento\Moeda;
 use App\Models\ItemOrcamento;
 use App\Models\MovimentacaoPeca;
 use App\Models\OrdemServico;
+use App\Models\Pagamento;
 use App\Models\VersaoOrcamento;
+use App\Services\PagamentoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -14,22 +17,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RelatorioController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, PagamentoService $pagamentos): View
     {
         $loja = $request->user()->loja;
         $this->authorize('verRelatorios', $loja);
 
-        $dados = $this->calcular($loja->id);
+        $dados = $this->calcular($loja->id, $pagamentos);
 
         return view('relatorios.index', $dados + ['loja' => $loja]);
     }
 
-    public function csv(Request $request): StreamedResponse
+    public function csv(Request $request, PagamentoService $pagamentos): StreamedResponse
     {
         $loja = $request->user()->loja;
         $this->authorize('verRelatorios', $loja);
 
-        $dados = $this->calcular($loja->id);
+        $dados = $this->calcular($loja->id, $pagamentos);
         $nome = 'relatorio-bancada-'.now()->format('Y-m-d').'.csv';
 
         return response()->streamDownload(function () use ($dados): void {
@@ -49,10 +52,32 @@ class RelatorioController extends Controller
             fputcsv($out, [], ';');
 
             fputcsv($out, ['Resumo financeiro'], ';');
-            fputcsv($out, ['Receita do mês', $this->moeda($dados['receitaMes'])], ';');
-            fputcsv($out, ['Receita do ano', $this->moeda($dados['receitaAno'])], ';');
-            fputcsv($out, ['Ticket médio (entregues)', $this->moeda($dados['ticketMedio'])], ';');
+            fputcsv($out, ['Receita do mês', Moeda::formatar($dados['receitaMes'])], ';');
+            fputcsv($out, ['Receita do ano', Moeda::formatar($dados['receitaAno'])], ';');
+            fputcsv($out, ['Ticket médio (entregues)', Moeda::formatar($dados['ticketMedio'])], ';');
             fputcsv($out, ['Taxa de aprovação de orçamento', $dados['taxaAprovacao'].'%'], ';');
+            fputcsv($out, [], ';');
+
+            fputcsv($out, ['A receber'], ';');
+            fputcsv($out, ['Pendente', Moeda::formatar($dados['aReceber']['total_pendente_centavos'])], ';');
+            fputcsv($out, ['Vencido', Moeda::formatar($dados['aReceber']['total_vencido_centavos'])], ';');
+            fputcsv($out, ['A vencer em 7 dias', Moeda::formatar($dados['aReceber']['vencer_7_dias_centavos'])], ';');
+            fputcsv($out, [], ';');
+
+            fputcsv($out, ['Pagamentos do mês'], ';');
+            fputcsv($out, ['Recibo', 'Data', 'OS', 'Tipo', 'Parcela', 'Forma', 'Valor', 'Situação'], ';');
+            foreach ($dados['pagamentosMes'] as $pg) {
+                fputcsv($out, [
+                    $pg->numeroReciboFormatado(),
+                    $pg->recebido_em->format('d/m/Y'),
+                    $pg->ordemServico->numeroFormatado(),
+                    $pg->tipoLabel(),
+                    $pg->rotulo_parcela ?? '',
+                    $pg->formaLabel(),
+                    Moeda::formatar($pg->valor_centavos),
+                    $pg->estaCancelado() ? 'Cancelado' : 'Recebido',
+                ], ';');
+            }
             fputcsv($out, [], ';');
 
             fputcsv($out, ['Tempo médio na bancada por técnico (dias)'], ';');
@@ -77,7 +102,7 @@ class RelatorioController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function calcular(int $lojaId): array
+    private function calcular(int $lojaId, PagamentoService $pagamentos): array
     {
         $porEtapa = [];
         $contagens = OrdemServico::query()
@@ -97,17 +122,36 @@ class RelatorioController extends Controller
         $inicioMes = now()->startOfMonth();
         $inicioAno = now()->startOfYear();
 
-        $receitaMes = (int) OrdemServico::query()
+        $recebido = fn ($desde) => (int) Pagamento::query()
             ->where('loja_id', $lojaId)
-            ->where('status', StatusOS::ENTREGUE)
-            ->where('entregue_em', '>=', $inicioMes)
-            ->sum('valor_recebido_centavos');
+            ->whereNull('cancelado_em')
+            ->where('recebido_em', '>=', $desde->toDateString())
+            ->sum('valor_centavos');
+        $receitaMes = $recebido($inicioMes);
+        $receitaAno = $recebido($inicioAno);
 
-        $receitaAno = (int) OrdemServico::query()
+        $recebidoPorForma = DB::table('pagamentos')
             ->where('loja_id', $lojaId)
-            ->where('status', StatusOS::ENTREGUE)
-            ->where('entregue_em', '>=', $inicioAno)
-            ->sum('valor_recebido_centavos');
+            ->whereNull('cancelado_em')
+            ->where('recebido_em', '>=', $inicioMes->toDateString())
+            ->select('forma', DB::raw('SUM(valor_centavos) as total'), DB::raw('COUNT(*) as quantidade'))
+            ->groupBy('forma')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn (object $r): array => [
+                'forma' => Pagamento::FORMAS[$r->forma] ?? (string) $r->forma,
+                'total' => (int) $r->total,
+                'quantidade' => (int) $r->quantidade,
+            ])
+            ->all();
+
+        $pagamentosMes = Pagamento::query()
+            ->where('loja_id', $lojaId)
+            ->where('recebido_em', '>=', $inicioMes->toDateString())
+            ->with(['ordemServico'])
+            ->orderBy('recebido_em')
+            ->orderBy('id')
+            ->get();
 
         $entregues = OrdemServico::query()
             ->where('loja_id', $lojaId)
@@ -171,16 +215,14 @@ class RelatorioController extends Controller
             'porEtapa' => $porEtapa,
             'receitaMes' => $receitaMes,
             'receitaAno' => $receitaAno,
+            'recebidoPorForma' => $recebidoPorForma,
+            'pagamentosMes' => $pagamentosMes,
+            'aReceber' => $pagamentos->resumoAReceber($lojaId),
             'ticketMedio' => $ticketMedio,
             'taxaAprovacao' => $taxaAprovacao,
             'tempoPorTecnico' => $tempoPorTecnico,
             'itensMaisUsados' => $itensMaisUsados,
             'pecasMaisUsadas' => $pecasMaisUsadas,
         ];
-    }
-
-    private function moeda(int $centavos): string
-    {
-        return 'R$ '.number_format($centavos / 100, 2, ',', '.');
     }
 }

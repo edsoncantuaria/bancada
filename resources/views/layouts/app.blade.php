@@ -120,6 +120,9 @@
                 @if (session('status'))
                     <div class="alert alert-success" role="status" aria-live="polite">{{ session('status') }}</div>
                 @endif
+                @if (session('aviso'))
+                    <div class="alert alert-error" role="status" aria-live="polite"><strong>Atenção:</strong> {{ session('aviso') }}</div>
+                @endif
                 @if (isset($errors) && $errors->any() && !isset($hideGlobalErrors))
                     <div class="alert alert-error" role="alert" aria-live="assertive">
                         <p style="font-weight:600; margin:0 0 4px;">Revise os campos abaixo.</p>

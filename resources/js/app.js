@@ -59,6 +59,21 @@ document.addEventListener('alpine:init', () => {
     });
 });
 
+// Regiões roláveis (tabelas com rolagem horizontal em telas estreitas) precisam
+// ser alcançáveis por teclado — e só viram tab-stop quando realmente rolam.
+function atualizarRolaveis() {
+    document.querySelectorAll('.table-wrap').forEach((el) => {
+        const rola = el.scrollWidth > el.clientWidth + 1;
+        if (rola) {
+            el.setAttribute('tabindex', '0');
+        } else {
+            el.removeAttribute('tabindex');
+        }
+    });
+}
+document.addEventListener('DOMContentLoaded', atualizarRolaveis);
+window.addEventListener('resize', atualizarRolaveis);
+
 Alpine.data('confirmAction', () => ({
     submitWithConfirm(event) {
         const form = event.target.closest('form');
@@ -238,8 +253,29 @@ function initInteracoes() {
         const form = ev.target;
         if (!(form instanceof HTMLFormElement)) return;
         if (ev.defaultPrevented || form.hasAttribute('data-confirm-title')) return;
+        // Segundo envio do mesmo formulário (clique duplo ou Enter repetido) é descartado.
+        if (form.dataset.enviando) {
+            ev.preventDefault();
+            return;
+        }
         const btn = form.querySelector('button[type="submit"]:not(:disabled)');
-        if (btn) btn.classList.add('is-loading');
+        if (!btn) return;
+        form.dataset.enviando = '1';
+        btn.classList.add('is-loading');
+        // Desabilita depois que o navegador montou os dados do envio.
+        setTimeout(() => { btn.disabled = true; }, 0);
+    });
+
+    // Voltar pelo histórico restaura a página do cache: libera o formulário de novo.
+    window.addEventListener('pageshow', (ev) => {
+        if (!ev.persisted) return;
+        document.querySelectorAll('form[data-enviando]').forEach((form) => {
+            delete form.dataset.enviando;
+            form.querySelectorAll('button.is-loading').forEach((btn) => {
+                btn.classList.remove('is-loading');
+                btn.disabled = false;
+            });
+        });
     });
 
     const msgWpp = document.getElementById('msg-whatsapp');

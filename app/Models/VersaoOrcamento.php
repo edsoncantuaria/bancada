@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $token_expira_em
  * @property Carbon|null $enviado_em
  * @property Carbon|null $decidido_em
+ * @property int|null $decidido_por
  * @property string|null $decidido_ip
  * @property string|null $decidido_user_agent
  */
@@ -59,6 +60,7 @@ class VersaoOrcamento extends Model
         'token_expira_em',
         'enviado_em',
         'decidido_em',
+        'decidido_por',
         'decidido_ip',
         'decidido_user_agent',
     ];

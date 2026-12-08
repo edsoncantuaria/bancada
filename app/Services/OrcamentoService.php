@@ -27,8 +27,10 @@ class OrcamentoService
         ?int $prazoEntregaDias,
         ?string $observacoes,
     ): VersaoOrcamento {
-        if ($os->status === StatusOS::ENTREGUE || $os->status === StatusOS::CANCELADO) {
-            throw ValidationException::withMessages(['orcamento' => 'Não é possível alterar o orçamento de uma OS encerrada.']);
+        if (! $os->podeOrcar()) {
+            throw ValidationException::withMessages([
+                'orcamento' => 'O orçamento só pode ser criado ou alterado enquanto a OS estiver em Recebido, Em diagnóstico ou Aguardando aprovação.',
+            ]);
         }
 
         return DB::transaction(function () use ($os, $itens, $descontoTipo, $descontoValor, $garantiaDias, $prazoEntregaDias, $observacoes): VersaoOrcamento {
@@ -165,10 +167,6 @@ class OrcamentoService
                 : 'Orçamento recusado pelo cliente pelo link público.';
 
             $os = $this->transicao->transicionar($os, $statusOS, null, $nota);
-
-            if ($decisao === 'aprovar') {
-                app(EstoquePecaService::class)->reservarParaOS($os);
-            }
 
             return ['versao' => $versao->refresh(), 'os' => $os];
         });

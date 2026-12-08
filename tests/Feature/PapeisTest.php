@@ -7,6 +7,7 @@ use App\Models\Cliente;
 use App\Models\Loja;
 use App\Models\OrdemServico;
 use App\Models\User;
+use App\Models\VersaoOrcamento;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -65,5 +66,39 @@ class PapeisTest extends TestCase
 
         $this->actingAs($atendente)->post(route('os.orcamento.salvar', $os), $payload)->assertForbidden();
         $this->actingAs($tecnico)->post(route('os.orcamento.salvar', $os), $payload)->assertRedirect();
+    }
+
+    public function test_so_dono_e_atendente_aprovam_ou_recusam_orcamento_no_balcao(): void
+    {
+        $loja = Loja::factory()->create();
+        $cliente = Cliente::factory()->create(['loja_id' => $loja->id]);
+        $decisoes = [
+            StatusOS::APROVADO => VersaoOrcamento::STATUS_APROVADO,
+            StatusOS::RECUSADO => VersaoOrcamento::STATUS_RECUSADO,
+        ];
+
+        foreach ($decisoes as $destino => $statusVersao) {
+            foreach ([User::PAPEL_TECNICO, User::PAPEL_DONO, User::PAPEL_ATENDENTE] as $papel) {
+                $usuario = User::factory()->create(['loja_id' => $loja->id, 'papel' => $papel]);
+                $os = OrdemServico::factory()->create([
+                    'loja_id' => $loja->id,
+                    'cliente_id' => $cliente->id,
+                    'status' => StatusOS::AGUARDANDO_APROVACAO,
+                ]);
+                $versao = VersaoOrcamento::factory()->create(['ordem_servico_id' => $os->id, 'status' => VersaoOrcamento::STATUS_ENVIADO]);
+
+                $resposta = $this->actingAs($usuario)->post(route('os.transicionar', $os), ['status' => $destino]);
+
+                if ($papel === User::PAPEL_TECNICO) {
+                    $resposta->assertForbidden();
+                    $this->assertSame(StatusOS::AGUARDANDO_APROVACAO, $os->fresh()->status);
+                    $this->assertSame(VersaoOrcamento::STATUS_ENVIADO, $versao->fresh()->status);
+                } else {
+                    $resposta->assertRedirect()->assertSessionHasNoErrors();
+                    $this->assertSame($destino, $os->fresh()->status);
+                    $this->assertSame($statusVersao, $versao->fresh()->status);
+                }
+            }
+        }
     }
 }

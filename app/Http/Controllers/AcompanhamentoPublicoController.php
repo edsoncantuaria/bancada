@@ -21,7 +21,9 @@ class AcompanhamentoPublicoController extends Controller
         $versaoVigente = $os->versaoVigente();
         $ultimaVersao = $os->ultimaVersaoOrcamento();
 
+        // Só mudanças de status são públicas; registros internos (pagamento, diagnóstico, edição) não.
         $eventosPublicos = $os->eventos
+            ->filter(fn ($ev): bool => $ev->de_status !== $ev->para_status)
             ->sortByDesc('created_at')
             ->values()
             ->map(fn ($ev): array => [

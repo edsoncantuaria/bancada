@@ -20,7 +20,7 @@
     <div class="kpi destaque">
         <div class="kpi-rot">Receita do mês</div>
         <div class="kpi-num tnum">R$&nbsp;{{ number_format($receitaMes / 100, 2, ',', '.') }}</div>
-        <div class="kpi-sub">Pagamentos registrados no mês</div>
+        <div class="kpi-sub">Pagamentos recebidos no mês (sem estornos)</div>
     </div>
     <div class="kpi">
         <div class="kpi-rot">Receita do ano</div>
@@ -36,6 +36,38 @@
         <div class="kpi-rot">Taxa de aprovação</div>
         <div class="kpi-num tnum">{{ $taxaAprovacao }}%</div>
         <div class="kpi-sub">Orçamentos aprovados vs. decididos</div>
+    </div>
+</section>
+
+<section class="ficha" style="margin-top:22px" aria-labelledby="sec-receber">
+    <div class="sec-title">
+        <h2 id="sec-receber">Recebido e a receber</h2>
+        <span class="mono muted" style="font-size:12.5px">MÊS DE {{ strtoupper(now()->translatedFormat('F/Y')) }}</span>
+    </div>
+    <div class="grid-2">
+        <div>
+            <h3 style="font-size:14px;margin-bottom:8px">Recebido por forma</h3>
+            @if(!empty($recebidoPorForma))
+                <table class="tbl">
+                    <thead><tr><th>Forma</th><th class="num">Pagamentos</th><th class="num">Total</th></tr></thead>
+                    <tbody>
+                        @foreach($recebidoPorForma as $f)
+                            <tr><td>{{ $f['forma'] }}</td><td class="num mono">{{ $f['quantidade'] }}</td><td class="num mono"><strong>R$&nbsp;{{ number_format($f['total'] / 100, 2, ',', '.') }}</strong></td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @else
+                <p class="muted" style="font-size:14px">Nenhum pagamento recebido neste mês.</p>
+            @endif
+        </div>
+        <div>
+            <h3 style="font-size:14px;margin-bottom:8px">A receber</h3>
+            <div class="kv-list">
+                <div class="kv"><span class="k">Pendente</span><span class="v mono">R$&nbsp;{{ number_format($aReceber['total_pendente_centavos'] / 100, 2, ',', '.') }}</span></div>
+                <div class="kv"><span class="k">Vencido ({{ $aReceber['parcelas_vencidas_count'] }} parcela(s))</span><span class="v mono" style="{{ $aReceber['total_vencido_centavos'] > 0 ? 'color:var(--accent)' : '' }}">R$&nbsp;{{ number_format($aReceber['total_vencido_centavos'] / 100, 2, ',', '.') }}</span></div>
+                <div class="kv"><span class="k">A vencer em 7 dias</span><span class="v mono">R$&nbsp;{{ number_format($aReceber['vencer_7_dias_centavos'] / 100, 2, ',', '.') }}</span></div>
+            </div>
+        </div>
     </div>
 </section>
 

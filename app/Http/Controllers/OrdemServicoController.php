@@ -3,16 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Domain\OS\StatusOS;
+use App\Domain\Pagamento\Moeda;
 use App\Models\Cliente;
 use App\Models\OrdemServico;
+use App\Models\Pagamento;
 use App\Models\Peca;
 use App\Models\User;
 use App\Services\NumeroOSService;
+use App\Services\PagamentoService;
 use App\Services\TransicaoOSService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -190,20 +194,100 @@ class OrdemServicoController extends Controller
     public function show(Request $request, OrdemServico $ordemServico): View
     {
         $this->authorize('view', $ordemServico);
-        $ordemServico->load(['cliente', 'aparelho', 'tecnico', 'fotos', 'eventos.usuario', 'versoesOrcamento.itens.peca', 'pagamentos']);
+        $ordemServico->load(['cliente', 'aparelho', 'tecnico', 'fotos', 'eventos.usuario', 'versoesOrcamento.itens.peca', 'pagamentos.parcela', 'pagamentos.criador', 'pagamentos.canceladoPor', 'parcelas.alocacoes.pagamento']);
 
         $user = $request->user();
         $tecnicos = User::query()->where('loja_id', $user->loja_id)->where('ativo', true)->orderBy('name')->get();
         $pecas = Peca::query()->where('loja_id', $user->loja_id)->orderBy('nome')->get();
 
+        // A entrega tem formulário próprio (recebe o restante e exige saldo zero).
+        $ocultas = [StatusOS::ENTREGUE];
+        if ($ordemServico->status === StatusOS::AGUARDANDO_APROVACAO && Gate::denies('decidirOrcamento', $ordemServico)) {
+            array_push($ocultas, StatusOS::APROVADO, StatusOS::RECUSADO);
+        }
+
         return view('os.show', [
             'os' => $ordemServico,
             'tecnicos' => $tecnicos,
             'pecas' => $pecas,
-            'transicoes' => StatusOS::transicoes()[$ordemServico->status] ?? [],
+            'transicoes' => array_values(array_diff(StatusOS::transicoes()[$ordemServico->status] ?? [], $ocultas)),
             'checklistOpcoes' => $this->checklistOpcoes(),
             'checklistSaidaOpcoes' => OrdemServico::CHECKLIST_SAIDA_OPCOES,
+            'formasPagamento' => Pagamento::FORMAS,
         ]);
+    }
+
+    public function atualizar(Request $request, OrdemServico $ordemServico): RedirectResponse
+    {
+        $this->authorize('update', $ordemServico);
+
+        if (! $ordemServico->podeEditarDados()) {
+            throw ValidationException::withMessages(['os' => 'A OS só pode ser editada em Recebido, Em diagnóstico ou Aguardando aprovação.']);
+        }
+
+        $user = $request->user();
+        $validated = $request->validate([
+            'defeito_relatado' => ['required', 'string', 'max:3000'],
+            'prazo_estimado' => ['nullable', 'date'],
+            'prioridade' => ['required', Rule::in(['normal', 'urgente'])],
+            'tecnico_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('loja_id', $user->loja_id)->where('ativo', true)],
+            'tipo' => ['required', 'string', 'max:60'],
+            'marca' => ['nullable', 'string', 'max:80'],
+            'modelo' => ['nullable', 'string', 'max:120'],
+            'serie_imei' => ['nullable', 'string', 'max:120'],
+            'acessorios' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($ordemServico, $validated, $user): void {
+            $ordemServico->update([
+                'defeito_relatado' => $validated['defeito_relatado'],
+                'prazo_estimado' => $validated['prazo_estimado'] ?? null,
+                'prioridade' => $validated['prioridade'],
+                'tecnico_id' => $validated['tecnico_id'] ?? null,
+            ]);
+            $ordemServico->aparelho()->update([
+                'tipo' => $validated['tipo'],
+                'marca' => $validated['marca'] ?? null,
+                'modelo' => $validated['modelo'] ?? null,
+                'serie_imei' => $validated['serie_imei'] ?? null,
+                'acessorios' => $validated['acessorios'] ?? null,
+            ]);
+            $ordemServico->eventos()->create([
+                'usuario_id' => $user->id,
+                'de_status' => $ordemServico->status,
+                'para_status' => $ordemServico->status,
+                'nota' => 'Dados da OS editados (defeito, aparelho, prazo ou técnico).',
+            ]);
+        });
+
+        return redirect()->route('os.show', $ordemServico)->with('status', 'Dados da OS atualizados.');
+    }
+
+    public function salvarDiagnostico(Request $request, OrdemServico $ordemServico): RedirectResponse
+    {
+        $this->authorize('diagnosticar', $ordemServico);
+
+        if (! $ordemServico->podeEditarDados()) {
+            throw ValidationException::withMessages(['diagnostico_tecnico' => 'O diagnóstico só pode ser registrado até o envio do orçamento.']);
+        }
+
+        $validated = $request->validate([
+            'diagnostico_tecnico' => ['required', 'string', 'min:5', 'max:3000'],
+        ], [
+            'diagnostico_tecnico.required' => 'Descreva o que foi encontrado na bancada.',
+        ]);
+
+        $diagnostico = trim($validated['diagnostico_tecnico']);
+        $primeira = blank($ordemServico->diagnostico_tecnico);
+        $ordemServico->update(['diagnostico_tecnico' => $diagnostico]);
+        $ordemServico->eventos()->create([
+            'usuario_id' => $request->user()->id,
+            'de_status' => $ordemServico->status,
+            'para_status' => $ordemServico->status,
+            'nota' => ($primeira ? 'Diagnóstico registrado: ' : 'Diagnóstico atualizado: ').mb_strimwidth($diagnostico, 0, 220, '…'),
+        ]);
+
+        return redirect()->route('os.show', $ordemServico)->withFragment('diagnostico')->with('status', 'Diagnóstico salvo.');
     }
 
     public function salvarLaudo(Request $request, OrdemServico $ordemServico): RedirectResponse
@@ -218,17 +302,26 @@ class OrdemServicoController extends Controller
             'mensagem_ao_cliente' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $checklistSaida = [];
-        foreach (array_keys(OrdemServico::CHECKLIST_SAIDA_OPCOES) as $chave) {
-            $checklistSaida[$chave] = (bool) ($validated['checklist_saida'][$chave] ?? false);
-        }
-
-        $ordemServico->update([
-            'checklist_saida' => $checklistSaida,
-            'laudo_tecnico' => $validated['laudo_tecnico'] ?? $ordemServico->laudo_tecnico,
+        $dados = [
             'observacoes_internas' => $validated['observacoes_internas'] ?? $ordemServico->observacoes_internas,
             'mensagem_ao_cliente' => $validated['mensagem_ao_cliente'] ?? $ordemServico->mensagem_ao_cliente,
-        ]);
+        ];
+
+        // Depois de Pronto o checklist e o laudo são o registro do que foi conferido.
+        if ($ordemServico->laudoTravado()) {
+            if (isset($validated['checklist_saida']) || (isset($validated['laudo_tecnico']) && $validated['laudo_tecnico'] !== $ordemServico->laudo_tecnico)) {
+                throw ValidationException::withMessages(['checklist_saida' => 'O checklist de saída e o laudo não podem mudar depois de Pronto.']);
+            }
+        } else {
+            $checklistSaida = [];
+            foreach (array_keys(OrdemServico::CHECKLIST_SAIDA_OPCOES) as $chave) {
+                $checklistSaida[$chave] = (bool) ($validated['checklist_saida'][$chave] ?? false);
+            }
+            $dados['checklist_saida'] = $checklistSaida;
+            $dados['laudo_tecnico'] = $validated['laudo_tecnico'] ?? $ordemServico->laudo_tecnico;
+        }
+
+        $ordemServico->update($dados);
 
         return redirect()->route('os.show', $ordemServico)->with('status', 'Laudo e checklist de saída salvos.');
     }
@@ -244,43 +337,62 @@ class OrdemServicoController extends Controller
         ]);
 
         $para = $validated['status'];
+
+        // A entrega tem rota própria (permissão, recebimento do saldo e garantia).
+        if ($para === StatusOS::ENTREGUE) {
+            throw ValidationException::withMessages(['status' => 'Use "Registrar entrega" para entregar a OS.']);
+        }
         $nota = $para === StatusOS::CANCELADO
             ? ($validated['motivo'] ?? $validated['nota'] ?? null)
             : ($validated['nota'] ?? null);
 
         $transicao->transicionar($ordemServico, $para, $request->user(), $nota);
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Status atualizado.');
+        $redirect = redirect()->route('os.show', $ordemServico)->with('status', 'Status atualizado.');
+        $avisos = $transicao->ultimosAvisosEstoque();
+
+        return $avisos === [] ? $redirect : $redirect->with('aviso', implode(' ', $avisos));
     }
 
-    public function entregar(Request $request, OrdemServico $ordemServico, TransicaoOSService $transicao): RedirectResponse
+    public function entregar(Request $request, OrdemServico $ordemServico, TransicaoOSService $transicao, PagamentoService $pagamentos): RedirectResponse
     {
         $this->authorize('entregar', $ordemServico);
 
         $validated = $request->validate([
-            'forma_pagamento' => ['required', 'string', 'max:30'],
-            'valor_recebido' => ['required', 'string', 'max:20'],
+            'forma_pagamento' => ['nullable', Rule::in(array_keys(Pagamento::FORMAS))],
+            'valor_recebido' => ['nullable', 'string', 'max:20'],
             'observacao' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $centavos = $this->parseMoedaCentavos($validated['valor_recebido']);
-        if ($centavos === null || $centavos < 0) {
-            throw ValidationException::withMessages(['valor_recebido' => 'Informe um valor válido.']);
-        }
+        DB::transaction(function () use ($ordemServico, $transicao, $pagamentos, $request, $validated): void {
+            $os = OrdemServico::query()->lockForUpdate()->findOrFail($ordemServico->id);
+            $saldo = $os->saldoRestanteCentavos();
 
-        DB::transaction(function () use ($ordemServico, $transicao, $request, $validated, $centavos): void {
-            $ordemServico->pagamentos()->create([
-                'forma' => $validated['forma_pagamento'],
-                'valor_centavos' => $centavos,
-                'recebido_em' => now()->toDateString(),
-                'observacao' => $validated['observacao'] ?? null,
-                'created_by' => $request->user()->id,
-            ]);
+            if ($saldo > 0) {
+                if (empty($validated['forma_pagamento'])) {
+                    throw ValidationException::withMessages(['forma_pagamento' => 'Informe a forma de pagamento do restante.']);
+                }
+                $informado = blank($validated['valor_recebido'] ?? null) ? $saldo : Moeda::paraCentavos((string) $validated['valor_recebido']);
+                if ($informado !== $saldo) {
+                    throw ValidationException::withMessages([
+                        'valor_recebido' => 'A entrega exige a OS quitada: faltam '.Moeda::formatar($saldo).'. Para receber só uma parte, use "Registrar pagamento" na seção Pagamentos.',
+                    ]);
+                }
+                $pagamentos->registrarPagamento(
+                    $os,
+                    $saldo,
+                    $validated['forma_pagamento'],
+                    now(),
+                    $request->user(),
+                    $validated['observacao'] ?? null,
+                );
+                $os->refresh();
+            }
 
-            $transicao->transicionar($ordemServico, StatusOS::ENTREGUE, $request->user(), 'Aparelho entregue ao cliente.', [
-                'forma_pagamento' => $validated['forma_pagamento'],
-                'valor_recebido_centavos' => $centavos,
-                'garantia_dias' => $ordemServico->garantia_dias ?? $ordemServico->loja->garantia_padrao_dias,
+            $transicao->transicionar($os, StatusOS::ENTREGUE, $request->user(), 'Aparelho entregue ao cliente.', [
+                'forma_pagamento' => $os->pagamentos()->whereNull('cancelado_em')->latest('id')->value('forma'),
+                'valor_recebido_centavos' => $os->totalPagoCentavos(),
+                'garantia_dias' => $os->garantia_dias ?? $os->loja->garantia_padrao_dias,
             ]);
         });
 
@@ -289,6 +401,7 @@ class OrdemServicoController extends Controller
 
     public function reabrirGarantia(Request $request, OrdemServico $ordemServico, NumeroOSService $numeroOS): RedirectResponse
     {
+        $this->authorize('view', $ordemServico);
         $this->authorize('create', OrdemServico::class);
 
         if ($ordemServico->status !== StatusOS::ENTREGUE) {
@@ -300,7 +413,7 @@ class OrdemServicoController extends Controller
         $nova = $numeroOS->reservar((int) $user->loja_id, function (int $numero) use ($user, $ordemServico): OrdemServico {
             return DB::transaction(function () use ($user, $ordemServico, $numero): OrdemServico {
                 $nova = $ordemServico->replicate([
-                    'numero', 'token_acompanhamento', 'checklist_saida', 'laudo_tecnico', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'created_at', 'updated_at',
+                    'numero', 'token_acompanhamento', 'checklist_saida', 'laudo_tecnico', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'plano_pagamento', 'plano_parcelas', 'diagnostico_tecnico', 'created_at', 'updated_at',
                 ]);
                 $nova->loja_id = $user->loja_id;
                 $nova->cliente_id = $ordemServico->cliente_id;
@@ -396,23 +509,5 @@ class OrdemServicoController extends Controller
             'mime_type' => $mime,
             'tamanho_bytes' => $foto->getSize() ?: strlen($conteudo),
         ]);
-    }
-
-    private function parseMoedaCentavos(string $valor): ?int
-    {
-        $limpo = trim(str_replace(['R$', ' '], '', $valor));
-        if ($limpo === '') {
-            return null;
-        }
-        // aceita 1.234,56 ou 1234.56 ou 1234,56
-        if (preg_match('/^\d{1,3}(\.\d{3})*,\d{2}$/', $limpo) === 1) {
-            $limpo = str_replace(['.', ','], ['', '.'], $limpo);
-        } elseif (preg_match('/^\d+,\d{1,2}$/', $limpo) === 1) {
-            $limpo = str_replace(',', '.', $limpo);
-        } elseif (preg_match('/^\d+(\.\d{1,2})?$/', $limpo) !== 1) {
-            return null;
-        }
-
-        return (int) round(((float) $limpo) * 100);
     }
 }

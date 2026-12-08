@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\OS\StatusOS;
+use App\Domain\Pagamento\CalculadoraParcelas;
 use App\Models\Aparelho;
 use App\Models\Cliente;
 use App\Models\EventoOS;
@@ -10,6 +11,8 @@ use App\Models\ItemOrcamento;
 use App\Models\Loja;
 use App\Models\MovimentacaoPeca;
 use App\Models\OrdemServico;
+use App\Models\Pagamento;
+use App\Models\Parcela;
 use App\Models\Peca;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
@@ -131,6 +134,8 @@ class DemoSeeder extends Seeder
             [StatusOS::RECUSADO, 'Tablet', 'Samsung', 'Tab A8', 'Não carrega', 'R9WT401928', null, 'Placa-mãe com curto; cliente recusou reparo.'],
             [StatusOS::CANCELADO, 'Celular', 'Apple', 'iPhone 11', 'Oxidação por líquido', '352819044120987', null, 'Cliente desistiu antes da desoxidação.'],
             [StatusOS::ENTREGUE, 'Notebook', 'Acer', 'Aspire 5', 'Formatação e limpeza', 'NXA7MAL002', null, 'Sistema reinstalado, drivers atualizados e cooler higienizado.'],
+            [StatusOS::EM_CONSERTO, 'Celular', 'Motorola', 'Edge 40', 'Conector de carga solto', '359104822109988', 'PEC-004', null],
+            [StatusOS::EM_CONSERTO, 'Celular', 'Samsung', 'Galaxy S21', 'Bateria descarrega em poucas horas', '356789104599210', 'PEC-007', null],
         ];
 
         foreach ($defs as $i => [$status, $tipo, $marca, $modelo, $defeito, $serieImei, $pecaSku, $laudo]) {
@@ -225,6 +230,141 @@ class DemoSeeder extends Seeder
         MovimentacaoPeca::query()->firstOrCreate(
             ['loja_id' => $loja->id, 'peca_id' => $pecasMap['PEC-002']->id, 'tipo' => MovimentacaoPeca::TIPO_ENTRADA, 'referencia' => 'NF 4821 · Distribuidora Sul'],
             ['usuario_id' => $dono->id, 'quantidade' => 5]
+        );
+
+        // ── Demonstração do pagamento completo ─────────────────────────────
+        // OSs entregues do demo ganham pagamento à vista coerente (recibo + data da entrega),
+        // para o termo de entrega, recebido por forma e lista de pagamentos fecharem.
+        $alocarRecibo = function () use ($loja): string {
+            $seq = 1;
+            while (Pagamento::query()->where('loja_id', $loja->id)->where('numero_recibo', 'REC-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT))->exists()) {
+                $seq++;
+            }
+
+            return 'REC-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        };
+
+        foreach ([[8, 'pix'], [9, 'pix'], [12, 'pix']] as [$numeroEntregue, $formaEntregue]) {
+            $osEntregue = OrdemServico::query()->where('loja_id', $loja->id)->where('numero', $numeroEntregue)->firstOrFail();
+            if ($osEntregue->status !== StatusOS::ENTREGUE || $osEntregue->totalAPagarCentavos() <= 0) {
+                continue;
+            }
+            $reciboEntregue = $alocarRecibo();
+            Pagamento::query()->updateOrCreate(
+                ['ordem_servico_id' => $osEntregue->id, 'parcela_id' => null],
+                [
+                    'loja_id' => $loja->id,
+                    'tipo' => Pagamento::TIPO_A_VISTA,
+                    'numero_recibo' => $reciboEntregue,
+                    'forma' => $formaEntregue,
+                    'valor_centavos' => $osEntregue->totalAPagarCentavos(),
+                    'recibo_total_centavos' => $osEntregue->totalAPagarCentavos(),
+                    'recibo_pago_centavos' => $osEntregue->totalAPagarCentavos(),
+                    'recibo_saldo_centavos' => 0,
+                    'recebido_em' => $osEntregue->entregue_em?->toDateString() ?? now()->toDateString(),
+                    'created_by' => $dono->id,
+                ]
+            );
+            $osEntregue->update([
+                'valor_recebido_centavos' => $osEntregue->totalAPagarCentavos(),
+                'forma_pagamento' => $formaEntregue,
+            ]);
+            EventoOS::query()->firstOrCreate(
+                ['ordem_servico_id' => $osEntregue->id, 'de_status' => StatusOS::ENTREGUE, 'para_status' => StatusOS::ENTREGUE, 'nota' => 'Pagamento '.$reciboEntregue.' registrado: R$ 200,00 via Pix · À vista.'],
+                ['usuario_id' => $dono->id]
+            );
+        }
+
+        // OS-0013: plano entrada 50% com a entrada paga e o restante pendente.
+        // OS-0014: plano parcelado 3x com a primeira parcela VENCIDA (alimenta "A receber").
+        $osPlano = OrdemServico::query()->where('loja_id', $loja->id)->where('numero', 13)->firstOrFail();
+        $osVencida = OrdemServico::query()->where('loja_id', $loja->id)->where('numero', 14)->firstOrFail();
+
+        $osPlano->update([
+            'diagnostico_tecnico' => 'Conector de carga com pinos oxidados; placa íntegra. Substituição aprovada.',
+            'prazo_estimado' => now()->addDays(3)->toDateString(),
+            'plano_pagamento' => CalculadoraParcelas::PLANO_ENTRADA_50,
+            'plano_parcelas' => 2,
+            'valor_recebido_centavos' => 10000,
+            'forma_pagamento' => 'pix',
+        ]);
+        $osVencida->update([
+            'diagnostico_tecnico' => 'Bateria levemente estufada; substituição imediata recomendada.',
+            'prazo_estimado' => now()->addDays(2)->toDateString(),
+            'plano_pagamento' => CalculadoraParcelas::PLANO_PARCELADO,
+            'plano_parcelas' => 3,
+        ]);
+
+        foreach ([
+            [1, $osPlano, Parcela::TIPO_ENTRADA, 10000, now()->startOfDay(), Parcela::STATUS_PAGA, now()->startOfDay()],
+            [2, $osPlano, Parcela::TIPO_RESTANTE, 10000, now()->addDays(7)->startOfDay(), Parcela::STATUS_PENDENTE, null],
+        ] as [$numero, $os, $tipo, $valor, $vencimento, $status, $pagoEm]) {
+            Parcela::query()->updateOrCreate(
+                ['ordem_servico_id' => $os->id, 'numero' => $numero],
+                [
+                    'loja_id' => $loja->id,
+                    'total_parcelas' => 2,
+                    'tipo' => $tipo,
+                    'valor_centavos' => $valor,
+                    'vencimento' => $vencimento,
+                    'status' => $status,
+                    'pago_em' => $pagoEm,
+                ]
+            );
+        }
+
+        foreach ([
+            [1, now()->subDays(10)->startOfDay(), 6666],
+            [2, now()->addDays(20)->startOfDay(), 6666],
+            [3, now()->addDays(50)->startOfDay(), 6668],
+        ] as [$numero, $vencimento, $valor]) {
+            Parcela::query()->updateOrCreate(
+                ['ordem_servico_id' => $osVencida->id, 'numero' => $numero],
+                [
+                    'loja_id' => $loja->id,
+                    'total_parcelas' => 3,
+                    'tipo' => Parcela::TIPO_PARCELA,
+                    'valor_centavos' => $valor,
+                    'vencimento' => $vencimento,
+                    'status' => Parcela::STATUS_PENDENTE,
+                    'pago_em' => null,
+                ]
+            );
+        }
+
+        $parcelaEntrada = Parcela::query()->where('ordem_servico_id', $osPlano->id)->where('numero', 1)->firstOrFail();
+        $reciboEntrada = $alocarRecibo();
+
+        $pgEntrada = Pagamento::query()->updateOrCreate(
+            ['ordem_servico_id' => $osPlano->id, 'parcela_id' => $parcelaEntrada->id],
+            [
+                'loja_id' => $loja->id,
+                'tipo' => Pagamento::TIPO_ENTRADA,
+                'numero_recibo' => $reciboEntrada,
+                'forma' => 'pix',
+                'valor_centavos' => 10000,
+                'recibo_total_centavos' => 20000,
+                'recibo_pago_centavos' => 10000,
+                'recibo_saldo_centavos' => 10000,
+                'rotulo_parcela' => '1/2',
+                'recebido_em' => now()->startOfDay()->toDateString(),
+                'created_by' => $dono->id,
+            ]
+        );
+
+        $pgEntrada->alocacoes()->updateOrCreate(['parcela_id' => $parcelaEntrada->id], ['valor_centavos' => 10000]);
+
+        EventoOS::query()->firstOrCreate(
+            ['ordem_servico_id' => $osPlano->id, 'de_status' => StatusOS::EM_CONSERTO, 'para_status' => StatusOS::EM_CONSERTO, 'nota' => 'Plano de pagamento definido: Entrada 50% + restante na entrega (R$ 200,00).'],
+            ['usuario_id' => $dono->id]
+        );
+        EventoOS::query()->firstOrCreate(
+            ['ordem_servico_id' => $osPlano->id, 'de_status' => StatusOS::EM_CONSERTO, 'para_status' => StatusOS::EM_CONSERTO, 'nota' => 'Pagamento '.$pgEntrada->numeroReciboFormatado().' registrado: R$ 100,00 via Pix · Entrada (50%) (parcela 1/2).'],
+            ['usuario_id' => $dono->id]
+        );
+        EventoOS::query()->firstOrCreate(
+            ['ordem_servico_id' => $osVencida->id, 'de_status' => StatusOS::EM_CONSERTO, 'para_status' => StatusOS::EM_CONSERTO, 'nota' => 'Plano de pagamento definido: Parcelado em 3x sem juros (R$ 200,00).'],
+            ['usuario_id' => $dono->id]
         );
     }
 }

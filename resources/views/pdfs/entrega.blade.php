@@ -46,16 +46,30 @@ h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #C9C1B6; pad
         @endif
     </div>
 
+    @if($verFinanceiro ?? false)
     <h2>Pagamento</h2>
     <div class="box">
-        <table class="grid">
-            <tr>
-                <td><span class="label">Forma</span><br>{{ $pagamento->forma ?? ($os->forma_pagamento ?? '—') }}</td>
-                <td><span class="label">Valor recebido</span><br>R$ {{ number_format((($pagamento->valor_centavos ?? $os->valor_recebido_centavos ?? 0)) / 100, 2, ',', '.') }}</td>
-                <td><span class="label">Data</span><br>{{ optional($pagamento->recebido_em ?? $os->entregue_em)->format('d/m/Y') }}</td>
-            </tr>
-        </table>
+        @php $ativos = $os->pagamentos->whereNull('cancelado_em')->sortBy('id'); @endphp
+        @if($ativos->isEmpty())
+            <span class="muted">Sem cobrança nesta OS (R$ 0,00).</span>
+        @else
+            <table class="grid">
+                <tr><td class="label">Recibo</td><td class="label">Data</td><td class="label">Tipo</td><td class="label">Forma</td><td class="label" style="text-align:right">Valor</td></tr>
+                @foreach($ativos as $pg)
+                    <tr>
+                        <td>{{ $pg->numeroReciboFormatado() }}</td>
+                        <td>{{ $pg->recebido_em->format('d/m/Y') }}</td>
+                        <td>{{ $pg->tipoLabel() }}@if($pg->rotulo_parcela) {{ $pg->rotulo_parcela }}@endif</td>
+                        <td>{{ $pg->formaLabel() }}</td>
+                        <td style="text-align:right">{{ \App\Domain\Pagamento\Moeda::formatar($pg->valor_centavos) }}</td>
+                    </tr>
+                @endforeach
+                <tr><td colspan="4"><strong>Total pago</strong></td><td style="text-align:right"><strong>{{ \App\Domain\Pagamento\Moeda::formatar((int) $ativos->sum('valor_centavos')) }}</strong></td></tr>
+            </table>
+        @endif
     </div>
+
+    @endif
 
     <h2>Garantia</h2>
     <div class="box">

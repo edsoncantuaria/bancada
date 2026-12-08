@@ -35,6 +35,12 @@ class OrdemServicoPolicy
         return $this->mesmaLoja($user, $ordemServico);
     }
 
+    /** Aprovar ou recusar o orçamento no balcão é decisão comercial do cliente, não trabalho do técnico. */
+    public function decidirOrcamento(User $user, OrdemServico $ordemServico): bool
+    {
+        return $this->entregar($user, $ordemServico);
+    }
+
     public function orcar(User $user, OrdemServico $ordemServico): bool
     {
         return $this->mesmaLoja($user, $ordemServico) && in_array($user->papel, [User::PAPEL_DONO, User::PAPEL_TECNICO], true);
@@ -43,5 +49,20 @@ class OrdemServicoPolicy
     public function entregar(User $user, OrdemServico $ordemServico): bool
     {
         return $this->mesmaLoja($user, $ordemServico) && in_array($user->papel, [User::PAPEL_DONO, User::PAPEL_ATENDENTE], true);
+    }
+
+    public function receber(User $user, OrdemServico $ordemServico): bool
+    {
+        return $this->entregar($user, $ordemServico);
+    }
+
+    public function estornar(User $user, OrdemServico $ordemServico): bool
+    {
+        return $this->mesmaLoja($user, $ordemServico) && $user->papel === User::PAPEL_DONO;
+    }
+
+    public function diagnosticar(User $user, OrdemServico $ordemServico): bool
+    {
+        return $this->mesmaLoja($user, $ordemServico);
     }
 }

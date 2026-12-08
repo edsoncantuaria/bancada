@@ -88,6 +88,11 @@ class OrdemServicoTest extends TestCase
 
         $os = OrdemServico::query()->firstOrFail();
 
+        // técnico registra o diagnóstico (obrigatório para enviar o orçamento)
+        $this->actingAs($tecnico)->post(route('os.diagnostico.salvar', $os), [
+            'diagnostico_tecnico' => 'Bateria inchada; substituição necessária.',
+        ])->assertRedirect();
+
         // técnico salva e envia orçamento
         $this->actingAs($tecnico)->post(route('os.orcamento.salvar', $os), [
             'itens' => [

@@ -20,7 +20,7 @@ class OrcamentoPublicoTest extends TestCase
     {
         $loja = Loja::factory()->create();
         $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
-        $os = OrdemServico::factory()->create(['loja_id' => $loja->id, 'status' => StatusOS::EM_DIAGNOSTICO, 'cliente_id' => Cliente::factory()->create(['loja_id' => $loja->id])->id]);
+        $os = OrdemServico::factory()->create(['loja_id' => $loja->id, 'status' => StatusOS::EM_DIAGNOSTICO, 'diagnostico_tecnico' => 'Conector com mau contato.', 'cliente_id' => Cliente::factory()->create(['loja_id' => $loja->id])->id]);
         $os->aparelho()->create(['tipo' => 'Celular', 'marca' => 'Samsung', 'modelo' => 'A54']);
 
         $service = app(OrcamentoService::class);
