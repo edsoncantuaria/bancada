@@ -50,7 +50,7 @@ Data da revisão: 2026-05-07 (rodada de endurecimento)
 - Limites que continuam: e2e principal ainda é um teste longo; convite de equipe e reabertura por garantia só no PHPUnit; sem SMTP real, sem Lighthouse, sem deploy.
 
 
-## Rodada de acabamento do pagamento (2026-12-08, opencode-z)
+## Rodada de acabamento do pagamento (2026-12-08)
 
 ### Números reais verificados
 
