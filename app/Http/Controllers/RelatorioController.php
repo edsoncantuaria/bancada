@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\OS\StatusOS;
 use App\Models\ItemOrcamento;
+use App\Models\MovimentacaoPeca;
 use App\Models\OrdemServico;
 use App\Models\VersaoOrcamento;
 use Illuminate\Http\Request;
@@ -156,6 +157,16 @@ class RelatorioController extends Controller
             ->limit(10)
             ->get();
 
+        $pecasMaisUsadas = MovimentacaoPeca::query()
+            ->where('movimentacoes_peca.loja_id', $lojaId)
+            ->where('movimentacoes_peca.tipo', MovimentacaoPeca::TIPO_BAIXA_AUTOMATICA)
+            ->join('pecas', 'pecas.id', '=', 'movimentacoes_peca.peca_id')
+            ->select('pecas.sku', 'pecas.nome', DB::raw('SUM(ABS(movimentacoes_peca.quantidade)) as quantidade_total'))
+            ->groupBy('pecas.id', 'pecas.sku', 'pecas.nome')
+            ->orderByDesc('quantidade_total')
+            ->limit(8)
+            ->get();
+
         return [
             'porEtapa' => $porEtapa,
             'receitaMes' => $receitaMes,
@@ -164,6 +175,7 @@ class RelatorioController extends Controller
             'taxaAprovacao' => $taxaAprovacao,
             'tempoPorTecnico' => $tempoPorTecnico,
             'itensMaisUsados' => $itensMaisUsados,
+            'pecasMaisUsadas' => $pecasMaisUsadas,
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\OS\StatusOS;
 use App\Models\Cliente;
 use App\Models\OrdemServico;
+use App\Models\Peca;
 use App\Models\User;
 use App\Services\NumeroOSService;
 use App\Services\TransicaoOSService;
@@ -31,9 +32,13 @@ class OrdemServicoController extends Controller
 
         $ordens = OrdemServico::query()
             ->where('loja_id', $user->loja_id)
-            ->with(['cliente', 'aparelho', 'tecnico'])
+            ->with(['cliente', 'aparelho', 'tecnico', 'versoesOrcamento'])
             ->when($status !== '', fn ($q) => $q->where('status', $status))
-            ->when($prioridade !== '', fn ($q) => $q->where('prioridade', $prioridade))
+            ->when($prioridade === 'urgente', fn ($q) => $q->where('prioridade', 'urgente'))
+            ->when($prioridade === 'normal', fn ($q) => $q->where('prioridade', 'normal'))
+            ->when($prioridade === 'atrasada', fn ($q) => $q->whereNotNull('prazo_estimado')
+                ->whereDate('prazo_estimado', '<', now()->toDateString())
+                ->whereNotIn('status', [StatusOS::ENTREGUE, StatusOS::CANCELADO, StatusOS::RECUSADO]))
             ->when($tecnicoId, fn ($q) => $q->where('tecnico_id', $tecnicoId))
             ->when($busca !== '', function ($q) use ($busca): void {
                 $q->where(function ($qq) use ($busca): void {
@@ -48,8 +53,14 @@ class OrdemServicoController extends Controller
                 });
             })
             ->latest()
-            ->paginate(30)
-            ->withQueryString();
+            ->get();
+
+        $mostrarEncerradas = $request->boolean('encerradas');
+        $colunas = StatusOS::colunasQuadro();
+        if ($mostrarEncerradas) {
+            $colunas[] = StatusOS::RECUSADO;
+            $colunas[] = StatusOS::CANCELADO;
+        }
 
         $tecnicos = User::query()
             ->where('loja_id', $user->loja_id)
@@ -59,6 +70,9 @@ class OrdemServicoController extends Controller
 
         return view('os.index', [
             'ordens' => $ordens,
+            'ordensPorStatus' => $ordens->groupBy('status'),
+            'colunas' => $colunas,
+            'mostrarEncerradas' => $mostrarEncerradas,
             'tecnicos' => $tecnicos,
             'filtros' => [
                 'status' => $status,
@@ -176,17 +190,47 @@ class OrdemServicoController extends Controller
     public function show(Request $request, OrdemServico $ordemServico): View
     {
         $this->authorize('view', $ordemServico);
-        $ordemServico->load(['cliente', 'aparelho', 'tecnico', 'fotos', 'eventos.usuario', 'versoesOrcamento.itens', 'pagamentos']);
+        $ordemServico->load(['cliente', 'aparelho', 'tecnico', 'fotos', 'eventos.usuario', 'versoesOrcamento.itens.peca', 'pagamentos']);
 
         $user = $request->user();
         $tecnicos = User::query()->where('loja_id', $user->loja_id)->where('ativo', true)->orderBy('name')->get();
+        $pecas = Peca::query()->where('loja_id', $user->loja_id)->orderBy('nome')->get();
 
         return view('os.show', [
             'os' => $ordemServico,
             'tecnicos' => $tecnicos,
+            'pecas' => $pecas,
             'transicoes' => StatusOS::transicoes()[$ordemServico->status] ?? [],
             'checklistOpcoes' => $this->checklistOpcoes(),
+            'checklistSaidaOpcoes' => OrdemServico::CHECKLIST_SAIDA_OPCOES,
         ]);
+    }
+
+    public function salvarLaudo(Request $request, OrdemServico $ordemServico): RedirectResponse
+    {
+        $this->authorize('transicionar', $ordemServico);
+
+        $validated = $request->validate([
+            'checklist_saida' => ['nullable', 'array'],
+            'checklist_saida.*' => ['boolean'],
+            'laudo_tecnico' => ['nullable', 'string', 'max:3000'],
+            'observacoes_internas' => ['nullable', 'string', 'max:3000'],
+            'mensagem_ao_cliente' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $checklistSaida = [];
+        foreach (array_keys(OrdemServico::CHECKLIST_SAIDA_OPCOES) as $chave) {
+            $checklistSaida[$chave] = (bool) ($validated['checklist_saida'][$chave] ?? false);
+        }
+
+        $ordemServico->update([
+            'checklist_saida' => $checklistSaida,
+            'laudo_tecnico' => $validated['laudo_tecnico'] ?? $ordemServico->laudo_tecnico,
+            'observacoes_internas' => $validated['observacoes_internas'] ?? $ordemServico->observacoes_internas,
+            'mensagem_ao_cliente' => $validated['mensagem_ao_cliente'] ?? $ordemServico->mensagem_ao_cliente,
+        ]);
+
+        return redirect()->route('os.show', $ordemServico)->with('status', 'Laudo e checklist de saída salvos.');
     }
 
     public function transicionar(Request $request, OrdemServico $ordemServico, TransicaoOSService $transicao): RedirectResponse
@@ -256,7 +300,7 @@ class OrdemServicoController extends Controller
         $nova = $numeroOS->reservar((int) $user->loja_id, function (int $numero) use ($user, $ordemServico): OrdemServico {
             return DB::transaction(function () use ($user, $ordemServico, $numero): OrdemServico {
                 $nova = $ordemServico->replicate([
-                    'numero', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'created_at', 'updated_at',
+                    'numero', 'token_acompanhamento', 'checklist_saida', 'laudo_tecnico', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'created_at', 'updated_at',
                 ]);
                 $nova->loja_id = $user->loja_id;
                 $nova->cliente_id = $ordemServico->cliente_id;

@@ -15,8 +15,11 @@ class OrcamentoController extends Controller
     {
         $this->authorize('orcar', $ordemServico);
 
+        $lojaId = (int) $request->user()->loja_id;
+
         $validated = $request->validate([
             'itens' => ['required', 'array', 'min:1'],
+            'itens.*.peca_id' => ['nullable', 'integer', Rule::exists('pecas', 'id')->where('loja_id', $lojaId)],
             'itens.*.tipo' => ['required', Rule::in(['peca', 'servico'])],
             'itens.*.descricao' => ['required', 'string', 'max:160'],
             'itens.*.quantidade' => ['required', 'integer', 'min:1', 'max:9999'],
@@ -42,6 +45,7 @@ class OrcamentoController extends Controller
                 return back()->withErrors(['orcamento' => 'Custo inválido no orçamento.'])->withInput();
             }
             $itens[] = [
+                'peca_id' => isset($item['peca_id']) && $item['peca_id'] !== '' ? (int) $item['peca_id'] : null,
                 'tipo' => $item['tipo'],
                 'descricao' => $item['descricao'],
                 'quantidade' => (int) $item['quantidade'],

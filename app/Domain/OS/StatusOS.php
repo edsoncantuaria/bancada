@@ -110,18 +110,64 @@ final class StatusOS
         ];
     }
 
+    public static function labelCurta(string $status): string
+    {
+        return match ($status) {
+            self::RECEBIDO => 'Recebido',
+            self::EM_DIAGNOSTICO => 'Diagnóstico',
+            self::AGUARDANDO_APROVACAO => 'Aprovação',
+            self::APROVADO => 'Aprovado',
+            self::EM_CONSERTO => 'Conserto',
+            self::PRONTO => 'Pronto',
+            self::ENTREGUE => 'Entregue',
+            self::RECUSADO => 'Recusado',
+            self::CANCELADO => 'Cancelado',
+            default => throw new InvalidArgumentException("Status de OS inválido: {$status}"),
+        };
+    }
+
+    public static function numero(string $status): string
+    {
+        return match ($status) {
+            self::RECEBIDO => '01',
+            self::EM_DIAGNOSTICO => '02',
+            self::AGUARDANDO_APROVACAO => '03',
+            self::APROVADO => '04',
+            self::EM_CONSERTO => '05',
+            self::PRONTO => '06',
+            self::ENTREGUE => '07',
+            default => 'XX',
+        };
+    }
+
+    public static function descricaoPublica(string $status): string
+    {
+        return match ($status) {
+            self::RECEBIDO => 'Aparelho conferido no balcão com checklist de entrada.',
+            self::EM_DIAGNOSTICO => 'Técnico avaliando o defeito na bancada.',
+            self::AGUARDANDO_APROVACAO => 'Orçamento pronto, aguardando sua aprovação.',
+            self::APROVADO => 'Orçamento aprovado; preparando início do conserto.',
+            self::EM_CONSERTO => 'Reparo em execução na bancada técnica.',
+            self::PRONTO => 'Testes finais concluídos; aparelho pronto para retirada.',
+            self::ENTREGUE => 'Aparelho entregue com termo de garantia.',
+            self::RECUSADO => 'Orçamento recusado; aguardando retirada do aparelho.',
+            self::CANCELADO => 'Ordem de serviço cancelada.',
+            default => '',
+        };
+    }
+
     public static function cor(string $status): string
     {
         return match ($status) {
-            self::RECEBIDO => '#4A5A53',
-            self::EM_DIAGNOSTICO => '#1D4F5C',
-            self::AGUARDANDO_APROVACAO => '#9A6700',
-            self::APROVADO => '#5B3F8C',
-            self::EM_CONSERTO => '#B4390A',
-            self::PRONTO => '#1F7A4C',
-            self::ENTREGUE => '#121B17',
-            self::RECUSADO, self::CANCELADO => '#6B7A73',
-            default => '#4A5A53',
+            self::RECEBIDO => '#6B6560',
+            self::EM_DIAGNOSTICO => '#5B6470',
+            self::AGUARDANDO_APROVACAO => '#B42318',
+            self::APROVADO => '#3D3935',
+            self::EM_CONSERTO => '#B42318',
+            self::PRONTO => '#1B1A18',
+            self::ENTREGUE => '#6B6560',
+            self::RECUSADO, self::CANCELADO => '#6B6560',
+            default => '#6B6560',
         };
     }
 

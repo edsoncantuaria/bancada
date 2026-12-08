@@ -11,6 +11,11 @@ use Illuminate\Validation\ValidationException;
 
 class TransicaoOSService
 {
+    public function __construct(private readonly ?EstoquePecaService $estoque = null) {}
+
+    /**
+     * @param  array<string, mixed>  $atributosExtras
+     */
     public function transicionar(OrdemServico $os, string $para, ?User $usuario, ?string $nota = null, array $atributosExtras = []): OrdemServico
     {
         $de = $os->status;
@@ -24,6 +29,13 @@ class TransicaoOSService
         if (StatusOS::exigeMotivo($para) && blank($nota)) {
             throw ValidationException::withMessages([
                 'motivo' => 'Informe o motivo do cancelamento.',
+            ]);
+        }
+
+        // Trava v1: para marcar como 06 Pronto após conserto, os 6 testes finais do checklist de saída são obrigatórios.
+        if ($para === StatusOS::PRONTO && $de === StatusOS::EM_CONSERTO && ! $os->checklistSaidaCompleto()) {
+            throw ValidationException::withMessages([
+                'checklist_saida' => 'Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.',
             ]);
         }
 
@@ -47,6 +59,10 @@ class TransicaoOSService
                 'para_status' => $para,
                 'nota' => $nota,
             ]);
+
+            if ($para === StatusOS::PRONTO && $de === StatusOS::EM_CONSERTO) {
+                ($this->estoque ?? app(EstoquePecaService::class))->baixarAutomaticoAoPronto($os, $usuario);
+            }
 
             return $os->refresh();
         });

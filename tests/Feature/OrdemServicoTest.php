@@ -117,8 +117,12 @@ class OrdemServicoTest extends TestCase
         $os->refresh();
         $this->assertSame(StatusOS::APROVADO, $os->status);
 
-        // técnico conserta e marca pronto
+        // técnico conserta, confere checklist de saída (6/6) e marca pronto
         $this->actingAs($tecnico)->post(route('os.transicionar', $os), ['status' => StatusOS::EM_CONSERTO])->assertRedirect();
+        $this->actingAs($tecnico)->post(route('os.laudo.salvar', $os), [
+            'checklist_saida' => array_fill_keys(array_keys(OrdemServico::CHECKLIST_SAIDA_OPCOES), '1'),
+            'laudo_tecnico' => 'Conector substituído e aparelho testado.',
+        ])->assertRedirect();
         $this->actingAs($tecnico)->post(route('os.transicionar', $os), ['status' => StatusOS::PRONTO])->assertRedirect();
 
         // atendente entrega

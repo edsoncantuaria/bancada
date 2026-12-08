@@ -8,7 +8,9 @@ use App\Models\Cliente;
 use App\Models\EventoOS;
 use App\Models\ItemOrcamento;
 use App\Models\Loja;
+use App\Models\MovimentacaoPeca;
 use App\Models\OrdemServico;
+use App\Models\Peca;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
 use Illuminate\Database\Seeder;
@@ -80,47 +82,93 @@ class DemoSeeder extends Seeder
             ['whatsapp' => $c['whatsapp']]
         ));
 
-        $defs = [
-            [StatusOS::RECEBIDO, 'Celular', 'Samsung', 'Galaxy A54', 'Tela não acende'],
-            [StatusOS::RECEBIDO, 'Notebook', 'Lenovo', 'Ideapad 3', 'Não liga'],
-            [StatusOS::EM_DIAGNOSTICO, 'Celular', 'Apple', 'iPhone 12', 'Bateria descarrega rápido'],
-            [StatusOS::AGUARDANDO_APROVACAO, 'TV', 'LG', '50UN7310', 'Sem imagem'],
-            [StatusOS::APROVADO, 'Celular', 'Motorola', 'Moto G84', 'Conector de carga com defeito'],
-            [StatusOS::EM_CONSERTO, 'Notebook', 'Dell', 'Inspiron 15', 'Superaquecendo'],
-            [StatusOS::PRONTO, 'Celular', 'Xiaomi', 'Redmi Note 12', 'Troca de tela'],
-            [StatusOS::ENTREGUE, 'Console', 'Sony', 'PlayStation 4', 'Não lê disco'],
-            [StatusOS::ENTREGUE, 'Celular', 'Samsung', 'Galaxy S21', 'Troca de bateria'],
-            [StatusOS::RECUSADO, 'Tablet', 'Samsung', 'Tab A8', 'Não carrega'],
-            [StatusOS::CANCELADO, 'Celular', 'Apple', 'iPhone 11', 'Oxidação por líquido'],
-            [StatusOS::ENTREGUE, 'Notebook', 'Acer', 'Aspire 5', 'Formatação e limpeza'],
+        // Estoque de peças demo (inclui peças abaixo do mínimo e 1 zerada)
+        $pecasSeed = [
+            ['PEC-001', 'Módulo OLED Samsung Galaxy A54', 'Tela', 2, 3, 21000, 32000],
+            ['PEC-002', 'Bateria Apple iPhone 12', 'Bateria', 5, 3, 9200, 17000],
+            ['PEC-003', 'Kit barras LED TV LG 50UN7310', 'Backlight', 1, 2, 11500, 21000],
+            ['PEC-004', 'Conector USB-C Moto G84', 'Conector', 9, 5, 1600, 5000],
+            ['PEC-005', 'Tela LCD Xiaomi Redmi Note 12', 'Tela', 4, 3, 12800, 21000],
+            ['PEC-006', 'Pasta térmica prata 4g', 'Insumo', 0, 2, 2200, 4500],
+            ['PEC-007', 'Bateria Samsung Galaxy S21', 'Bateria', 3, 2, 8800, 15000],
+            ['PEC-008', 'Leitor óptico Sony PS4', 'Drive', 2, 2, 11000, 18500],
+        ];
+        $pecasMap = [];
+        foreach ($pecasSeed as [$sku, $nome, $cat, $saldo, $min, $custo, $venda]) {
+            $pecasMap[$sku] = Peca::query()->updateOrCreate(
+                ['loja_id' => $loja->id, 'sku' => $sku],
+                [
+                    'nome' => $nome,
+                    'categoria' => $cat,
+                    'saldo' => $saldo,
+                    'minimo' => $min,
+                    'custo_centavos' => $custo,
+                    'venda_centavos' => $venda,
+                ]
+            );
+        }
+
+        $checklistSaidaCompleto = array_fill_keys(array_keys(OrdemServico::CHECKLIST_SAIDA_OPCOES), true);
+        $checklistSaidaParcial = [
+            'liga_normal' => true,
+            'tela_touch' => true,
+            'carga_ok' => true,
+            'audio_mic' => false,
+            'sensores_camera' => false,
+            'limpeza_lacre' => false,
         ];
 
-        foreach ($defs as $i => [$status, $tipo, $marca, $modelo, $defeito]) {
+        $defs = [
+            [StatusOS::RECEBIDO, 'Celular', 'Samsung', 'Galaxy A54', 'Tela não acende', '358421098412301', 'PEC-001', null],
+            [StatusOS::RECEBIDO, 'Notebook', 'Lenovo', 'Ideapad 3', 'Não liga', 'PF3X982K', null, null],
+            [StatusOS::EM_DIAGNOSTICO, 'Celular', 'Apple', 'iPhone 12', 'Bateria descarrega rápido', '356789104523819', 'PEC-002', null],
+            [StatusOS::AGUARDANDO_APROVACAO, 'TV', 'LG', '50UN7310', 'Sem imagem', '104AZRW99120', 'PEC-003', 'Kit de barras LED queimado; fonte estabilizada.'],
+            [StatusOS::APROVADO, 'Celular', 'Motorola', 'Moto G84', 'Conector de carga com defeito', '359104822104912', 'PEC-004', 'Conector USB-C oxidado, substituição aprovada.'],
+            [StatusOS::EM_CONSERTO, 'Notebook', 'Dell', 'Inspiron 15', 'Superaquecendo', 'BR-DL98123', 'PEC-006', 'Cooler obstruído e pasta térmica ressecada.'],
+            [StatusOS::PRONTO, 'Celular', 'Xiaomi', 'Redmi Note 12', 'Troca de tela', '864219053104822', 'PEC-005', 'Display substituído e todos os 6 testes finais aprovados.'],
+            [StatusOS::ENTREGUE, 'Console', 'Sony', 'PlayStation 4', 'Não lê disco', 'MC918402194', 'PEC-008', 'Unidade óptica substituída e calibrada.'],
+            [StatusOS::ENTREGUE, 'Celular', 'Samsung', 'Galaxy A54', 'Limpeza de conector USB-C', '358421098412301', null, 'Limpeza ultrassônica do conector realizada com sucesso.'],
+            [StatusOS::RECUSADO, 'Tablet', 'Samsung', 'Tab A8', 'Não carrega', 'R9WT401928', null, 'Placa-mãe com curto; cliente recusou reparo.'],
+            [StatusOS::CANCELADO, 'Celular', 'Apple', 'iPhone 11', 'Oxidação por líquido', '352819044120987', null, 'Cliente desistiu antes da desoxidação.'],
+            [StatusOS::ENTREGUE, 'Notebook', 'Acer', 'Aspire 5', 'Formatação e limpeza', 'NXA7MAL002', null, 'Sistema reinstalado, drivers atualizados e cooler higienizado.'],
+        ];
+
+        foreach ($defs as $i => [$status, $tipo, $marca, $modelo, $defeito, $serieImei, $pecaSku, $laudo]) {
             $numero = $i + 1;
+            // Ana Souza (índice 0) recebe OS-0001 e OS-0009 (mesmo IMEI para histórico agrupado)
+            $clienteIdx = $i === 8 ? 0 : ($i % $clientes->count());
+            $saidaCheck = in_array($status, [StatusOS::PRONTO, StatusOS::ENTREGUE], true)
+                ? $checklistSaidaCompleto
+                : ($status === StatusOS::EM_CONSERTO ? $checklistSaidaParcial : null);
+
             $os = OrdemServico::query()->updateOrCreate(
                 ['loja_id' => $loja->id, 'numero' => $numero],
                 [
-                    'cliente_id' => $clientes[$i % $clientes->count()]->id,
+                    'token_acompanhamento' => 'demo-acomp-'.$numero,
+                    'cliente_id' => $clientes[$clienteIdx]->id,
                     'tecnico_id' => $tecnico->id,
                     'status' => $status,
                     'prioridade' => $i === 0 ? 'urgente' : 'normal',
                     'defeito_relatado' => $defeito,
                     'checklist_estado' => ['tela_trincada' => $i === 6, 'riscos' => false, 'oxidacao' => $i === 10, 'nao_liga' => in_array($i, [1, 3], true)],
+                    'checklist_saida' => $saidaCheck,
                     'informou_senha' => false,
+                    'prazo_estimado' => in_array($status, [StatusOS::EM_CONSERTO, StatusOS::AGUARDANDO_APROVACAO], true) ? now()->subDay()->toDateString() : now()->addDays(2)->toDateString(),
+                    'laudo_tecnico' => $laudo,
+                    'mensagem_ao_cliente' => $status === StatusOS::PRONTO ? 'Aparelho pronto para retirada com garantia de 90 dias.' : null,
                     'garantia_dias' => 90,
-                    'entregue_em' => $status === StatusOS::ENTREGUE ? now()->subDays(5 - $i % 3)->subHours(2) : null,
+                    'entregue_em' => $status === StatusOS::ENTREGUE ? ($i === 11 ? now()->subHours(2) : now()->subDays(5 - $i % 3)->subHours(2)) : null,
                     'forma_pagamento' => $status === StatusOS::ENTREGUE ? 'pix' : null,
                     'valor_recebido_centavos' => $status === StatusOS::ENTREGUE ? (15000 + $i * 2500) : null,
                     'motivo_cancelamento' => $status === StatusOS::CANCELADO ? 'Cliente desistiu do reparo.' : null,
                 ]
             );
 
-            // Datas coerentes: a OS entra antes de ser entregue (senão o tempo médio na bancada fica negativo).
             $os->forceFill(['created_at' => now()->subDays(9 - $i % 4)])->saveQuietly();
 
             Aparelho::query()->updateOrCreate(
                 ['ordem_servico_id' => $os->id],
-                ['tipo' => $tipo, 'marca' => $marca, 'modelo' => $modelo, 'cor' => 'Preto']
+                ['tipo' => $tipo, 'marca' => $marca, 'modelo' => $modelo, 'serie_imei' => $serieImei, 'cor' => 'Preto']
             );
 
             EventoOS::query()->firstOrCreate(
@@ -128,7 +176,6 @@ class DemoSeeder extends Seeder
                 ['usuario_id' => $dono->id, 'nota' => 'OS aberta.']
             );
 
-            // Cria orçamento para OS que já passaram por orçamento.
             if (in_array($status, [StatusOS::AGUARDANDO_APROVACAO, StatusOS::APROVADO, StatusOS::EM_CONSERTO, StatusOS::PRONTO, StatusOS::ENTREGUE, StatusOS::RECUSADO], true)) {
                 $versao = VersaoOrcamento::query()->updateOrCreate(
                     ['ordem_servico_id' => $os->id, 'numero_versao' => 1],
@@ -154,11 +201,30 @@ class DemoSeeder extends Seeder
                     ['versao_orcamento_id' => $versao->id, 'descricao' => 'Mão de obra'],
                     ['tipo' => 'servico', 'quantidade' => 1, 'valor_unitario_centavos' => 12000, 'custo_centavos' => null]
                 );
+                $pecaModel = $pecaSku !== null ? ($pecasMap[$pecaSku] ?? null) : null;
                 ItemOrcamento::query()->updateOrCreate(
-                    ['versao_orcamento_id' => $versao->id, 'descricao' => 'Peça de reposição'],
-                    ['tipo' => 'peca', 'quantidade' => 1, 'valor_unitario_centavos' => 8000, 'custo_centavos' => 4000]
+                    ['versao_orcamento_id' => $versao->id, 'descricao' => $pecaModel ? $pecaModel->nome : 'Peça de reposição'],
+                    ['peca_id' => $pecaModel?->id, 'tipo' => 'peca', 'quantidade' => 1, 'valor_unitario_centavos' => 8000, 'custo_centavos' => 4000]
                 );
+
+                if ($pecaModel !== null && in_array($status, [StatusOS::PRONTO, StatusOS::ENTREGUE], true)) {
+                    MovimentacaoPeca::query()->firstOrCreate(
+                        ['loja_id' => $loja->id, 'peca_id' => $pecaModel->id, 'ordem_servico_id' => $os->id, 'tipo' => MovimentacaoPeca::TIPO_BAIXA_AUTOMATICA],
+                        ['usuario_id' => $tecnico->id, 'quantidade' => -1, 'referencia' => $os->numeroFormatado().' (Pronto)']
+                    );
+                } elseif ($pecaModel !== null && in_array($status, [StatusOS::APROVADO, StatusOS::EM_CONSERTO], true)) {
+                    MovimentacaoPeca::query()->firstOrCreate(
+                        ['loja_id' => $loja->id, 'peca_id' => $pecaModel->id, 'ordem_servico_id' => $os->id, 'tipo' => MovimentacaoPeca::TIPO_RESERVA],
+                        ['usuario_id' => $tecnico->id, 'quantidade' => 0, 'referencia' => $os->numeroFormatado().' (Reservada)']
+                    );
+                }
             }
         }
+
+        // Movimentação inicial de fornecedor para histórico de peças
+        MovimentacaoPeca::query()->firstOrCreate(
+            ['loja_id' => $loja->id, 'peca_id' => $pecasMap['PEC-002']->id, 'tipo' => MovimentacaoPeca::TIPO_ENTRADA, 'referencia' => 'NF 4821 · Distribuidora Sul'],
+            ['usuario_id' => $dono->id, 'quantidade' => 5]
+        );
     }
 }

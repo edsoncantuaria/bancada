@@ -15,6 +15,7 @@ class ItemOrcamento extends Model
     /** @var list<string> */
     protected $fillable = [
         'versao_orcamento_id',
+        'peca_id',
         'tipo',
         'descricao',
         'quantidade',
@@ -36,6 +37,12 @@ class ItemOrcamento extends Model
     public function versaoOrcamento(): BelongsTo
     {
         return $this->belongsTo(VersaoOrcamento::class);
+    }
+
+    /** @return BelongsTo<Peca, $this> */
+    public function peca(): BelongsTo
+    {
+        return $this->belongsTo(Peca::class);
     }
 
     public function totalCentavos(): int

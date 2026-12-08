@@ -9,12 +9,39 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
+/**
+ * @property array<string, bool>|null $checklist_estado
+ * @property array<string, bool>|null $checklist_saida
+ * @property Carbon|null $prazo_estimado
+ * @property Carbon|null $entregue_em
+ */
 class OrdemServico extends Model
 {
     use HasFactory;
 
+    /** @var array<string, string> */
+    public const CHECKLIST_SAIDA_OPCOES = [
+        'liga_normal' => 'Liga e inicializa sem falhas',
+        'tela_touch' => 'Display, brilho e toque conferidos',
+        'carga_ok' => 'Carga e consumo na fonte estáveis',
+        'audio_mic' => 'Áudio, alto-falante e microfone ok',
+        'sensores_camera' => 'Câmeras, Wi-Fi e sensores ok',
+        'limpeza_lacre' => 'Limpeza final e lacre de garantia',
+    ];
+
     protected $table = 'ordens_servico';
+
+    protected static function booted(): void
+    {
+        static::creating(function (OrdemServico $os): void {
+            if (empty($os->token_acompanhamento)) {
+                $os->token_acompanhamento = Str::random(32);
+            }
+        });
+    }
 
     /** @var list<string> */
     protected $fillable = [
@@ -22,13 +49,16 @@ class OrdemServico extends Model
         'cliente_id',
         'tecnico_id',
         'numero',
+        'token_acompanhamento',
         'status',
         'prioridade',
         'defeito_relatado',
         'checklist_estado',
+        'checklist_saida',
         'informou_senha',
         'prazo_estimado',
         'observacoes_internas',
+        'laudo_tecnico',
         'mensagem_ao_cliente',
         'garantia_dias',
         'motivo_cancelamento',
@@ -44,6 +74,7 @@ class OrdemServico extends Model
         return [
             'numero' => 'integer',
             'checklist_estado' => 'array',
+            'checklist_saida' => 'array',
             'informou_senha' => 'boolean',
             'prazo_estimado' => 'date',
             'garantia_dias' => 'integer',
@@ -151,5 +182,42 @@ class OrdemServico extends Model
         $versao = $this->versoesOrcamento()->orderByDesc('numero_versao')->first();
 
         return $versao;
+    }
+
+    public function checklistSaidaCompleto(): bool
+    {
+        $estado = $this->checklist_saida ?? [];
+        foreach (array_keys(self::CHECKLIST_SAIDA_OPCOES) as $chave) {
+            if (empty($estado[$chave])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function checklistSaidaContagem(): int
+    {
+        $estado = $this->checklist_saida ?? [];
+        $count = 0;
+        foreach (array_keys(self::CHECKLIST_SAIDA_OPCOES) as $chave) {
+            if (! empty($estado[$chave])) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    public function estaAtrasada(): bool
+    {
+        if ($this->prazo_estimado === null) {
+            return false;
+        }
+        if (in_array($this->status, [StatusOS::ENTREGUE, StatusOS::CANCELADO, StatusOS::RECUSADO], true)) {
+            return false;
+        }
+
+        return $this->prazo_estimado->isPast() && ! $this->prazo_estimado->isToday();
     }
 }

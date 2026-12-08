@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\OrdemServico;
+use App\Models\Peca;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,6 +47,16 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('aprovacao-publica', function (Request $request) use ($perMinute) {
             return Limit::perMinute($perMinute)->by($request->ip());
+        });
+
+        ViewFacade::composer('layouts.app', function (View $view): void {
+            $user = auth()->user();
+            if ($user !== null && $user->loja_id !== null) {
+                $view->with([
+                    'sidebarOsCount' => OrdemServico::query()->where('loja_id', $user->loja_id)->count(),
+                    'sidebarPecasAlertaCount' => Peca::query()->where('loja_id', $user->loja_id)->whereColumn('saldo', '<', 'minimo')->count(),
+                ]);
+            }
         });
     }
 }

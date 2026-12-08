@@ -16,7 +16,7 @@ class OrcamentoService
     public function __construct(private readonly TransicaoOSService $transicao) {}
 
     /**
-     * @param  list<array{tipo: string, descricao: string, quantidade: int, valor_unitario_centavos: int, custo_centavos: int|null}>  $itens
+     * @param  list<array{tipo: string, descricao: string, quantidade: int, valor_unitario_centavos: int, custo_centavos: int|null, peca_id?: int|null}>  $itens
      */
     public function salvarRascunho(
         OrdemServico $os,
@@ -52,6 +52,7 @@ class OrcamentoService
 
             foreach ($itens as $item) {
                 $versao->itens()->create([
+                    'peca_id' => $item['peca_id'] ?? null,
                     'tipo' => $item['tipo'],
                     'descricao' => $item['descricao'],
                     'quantidade' => (int) $item['quantidade'],
@@ -164,6 +165,10 @@ class OrcamentoService
                 : 'Orçamento recusado pelo cliente pelo link público.';
 
             $os = $this->transicao->transicionar($os, $statusOS, null, $nota);
+
+            if ($decisao === 'aprovar') {
+                app(EstoquePecaService::class)->reservarParaOS($os);
+            }
 
             return ['versao' => $versao->refresh(), 'os' => $os];
         });

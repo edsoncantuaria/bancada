@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcompanhamentoPublicoController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\OrcamentoController;
 use App\Http\Controllers\OrcamentoPublicoController;
 use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\PainelController;
+use App\Http\Controllers\PecaController;
 use App\Http\Controllers\RelatorioController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +29,7 @@ Route::get('/orcamento/{token}', [OrcamentoPublicoController::class, 'show'])->n
 Route::post('/orcamento/{token}', [OrcamentoPublicoController::class, 'decidir'])
     ->middleware('throttle:aprovacao-publica')
     ->name('orcamento.publico.decidir');
+Route::get('/acompanhar/{token}', [AcompanhamentoPublicoController::class, 'show'])->name('acompanhamento.publico');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/cadastro', [RegisteredUserController::class, 'create'])->name('register');
@@ -67,6 +70,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/os', [OrdemServicoController::class, 'store'])->name('os.store');
         Route::get('/os/{ordemServico}', [OrdemServicoController::class, 'show'])->name('os.show');
         Route::post('/os/{ordemServico}/status', [OrdemServicoController::class, 'transicionar'])->name('os.transicionar');
+        Route::post('/os/{ordemServico}/laudo', [OrdemServicoController::class, 'salvarLaudo'])->name('os.laudo.salvar');
         Route::post('/os/{ordemServico}/entregar', [OrdemServicoController::class, 'entregar'])->name('os.entregar');
         Route::post('/os/{ordemServico}/garantia', [OrdemServicoController::class, 'reabrirGarantia'])->name('os.garantia');
 
@@ -87,6 +91,10 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/clientes', [ClienteController::class, 'store'])->name('clientes.store');
         Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
         Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
+
+        Route::get('/pecas', [PecaController::class, 'index'])->name('pecas.index');
+        Route::post('/pecas', [PecaController::class, 'store'])->name('pecas.store');
+        Route::post('/pecas/{peca}/entrada', [PecaController::class, 'entrada'])->name('pecas.entrada');
 
         Route::get('/equipe', [EquipeController::class, 'index'])->name('equipe.index');
         Route::post('/equipe/convites', [ConviteController::class, 'store'])->name('convites.store');

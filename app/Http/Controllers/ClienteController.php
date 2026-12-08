@@ -23,7 +23,12 @@ class ClienteController extends Controller
                 $query->where(function ($q) use ($busca): void {
                     $q->where('nome', 'like', "%{$busca}%")
                         ->orWhere('whatsapp', 'like', "%{$busca}%")
-                        ->orWhere('cpf_cnpj', 'like', "%{$busca}%");
+                        ->orWhere('cpf_cnpj', 'like', "%{$busca}%")
+                        ->orWhereHas('ordensServico.aparelho', function ($a) use ($busca): void {
+                            $a->where('serie_imei', 'like', "%{$busca}%")
+                                ->orWhere('marca', 'like', "%{$busca}%")
+                                ->orWhere('modelo', 'like', "%{$busca}%");
+                        });
                 });
             })
             ->withCount('ordensServico')
@@ -54,9 +59,36 @@ class ClienteController extends Controller
     {
         $this->authorize('view', $cliente);
 
-        $cliente->load(['ordensServico' => fn ($q) => $q->with('aparelho')->latest()]);
+        $cliente->load(['ordensServico' => fn ($q) => $q->with(['aparelho', 'versoesOrcamento'])->latest()]);
 
-        return view('clientes.show', ['cliente' => $cliente]);
+        $aparelhosAgrupados = $cliente->ordensServico
+            ->groupBy(function ($os): string {
+                $serie = trim((string) ($os->aparelho->serie_imei ?? ''));
+                if ($serie !== '') {
+                    return 'serie:'.mb_strtoupper($serie);
+                }
+
+                return 'sem-serie:'.mb_strtolower(trim(($os->aparelho->marca ?? '').'|'.($os->aparelho->modelo ?? '').'|'.($os->aparelho->tipo ?? 'aparelho')));
+            })
+            ->map(function ($grupo) {
+                $maisRecente = $grupo->first();
+                $aparelho = $maisRecente->aparelho;
+
+                return [
+                    'serie_imei' => $aparelho->serie_imei ?: null,
+                    'tipo' => $aparelho->tipo ?? 'Aparelho',
+                    'marca' => $aparelho->marca ?? '',
+                    'modelo' => $aparelho->modelo ?? '',
+                    'cor' => $aparelho->cor ?? null,
+                    'ordens' => $grupo->values(),
+                ];
+            })
+            ->values();
+
+        return view('clientes.show', [
+            'cliente' => $cliente,
+            'aparelhosAgrupados' => $aparelhosAgrupados,
+        ]);
     }
 
     public function update(Request $request, Cliente $cliente): RedirectResponse
