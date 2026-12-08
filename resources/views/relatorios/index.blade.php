@@ -1,87 +1,149 @@
 @extends('layouts.app')
+
 @section('content')
-<div class="container-page">
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Gestão</p>
-            <h1 class="page-title">Relatórios</h1>
-        </div>
-        <a class="btn btn-secondary" href="{{ route('relatorios.csv') }}">Exportar CSV</a>
+@php
+    use App\Domain\OS\StatusOS;
+@endphp
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Exclusivo do dono</div>
+        <h1>Relatórios</h1>
+        <p class="page-lead">Receita registrada, ticket médio, taxa de aprovação, tempo por técnico e peças mais usadas.</p>
     </div>
+    <div class="head-actions">
+        <a href="{{ route('relatorios.csv') }}" class="btn btn-sec">Exportar CSV (UTF-8)</a>
+    </div>
+</div>
+
+<section class="kpi-grid" aria-label="Resumo financeiro">
+    <div class="kpi destaque">
+        <div class="kpi-rot">Receita do mês</div>
+        <div class="kpi-num tnum">R$&nbsp;{{ number_format($receitaMes / 100, 2, ',', '.') }}</div>
+        <div class="kpi-sub">Pagamentos registrados no mês</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-rot">Receita do ano</div>
+        <div class="kpi-num tnum">R$&nbsp;{{ number_format($receitaAno / 100, 2, ',', '.') }}</div>
+        <div class="kpi-sub">Acumulado em {{ now()->year }}</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-rot">Ticket médio</div>
+        <div class="kpi-num tnum">R$&nbsp;{{ number_format($ticketMedio / 100, 2, ',', '.') }}</div>
+        <div class="kpi-sub">Média nas OS entregues</div>
+    </div>
+    <div class="kpi pronto-box">
+        <div class="kpi-rot">Taxa de aprovação</div>
+        <div class="kpi-num tnum">{{ $taxaAprovacao }}%</div>
+        <div class="kpi-sub">Orçamentos aprovados vs. decididos</div>
+    </div>
+</section>
+
+<div class="grid-2" style="margin-top:22px">
+    <section class="ficha" aria-labelledby="sec-etapas">
+        <div class="sec-title">
+            <h2 id="sec-etapas">OS por etapa</h2>
+        </div>
+        @php $maxEtapa = max(1, (int) collect($porEtapa)->max('total')); @endphp
+        @foreach($porEtapa as $linha)
+            <div class="bar-row">
+                <div class="bar-meta">
+                    <span>
+                        @if(StatusOS::numero($linha['status']) !== 'XX')
+                            <span class="mono muted">{{ StatusOS::numero($linha['status']) }}</span>
+                        @endif
+                        {{ $linha['label'] }}
+                    </span>
+                    <strong class="mono">{{ $linha['total'] }}</strong>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill {{ $linha['status'] === StatusOS::EM_CONSERTO ? 'accent' : '' }}" style="width:{{ round(($linha['total'] / $maxEtapa) * 100) }}%"></div>
+                </div>
+            </div>
+        @endforeach
+    </section>
 
     <div class="stack">
-        <section class="ficha ficha-pad" aria-labelledby="sec-etapas">
-            <h2 id="sec-etapas" class="section-title">OS por etapa</h2>
-            @php $maxEtapa = max(1, collect($porEtapa)->max('total')); @endphp
-            <div style="display:grid; gap:10px; margin-bottom:16px;" aria-hidden="true">
-                @foreach($porEtapa as $linha)
-                    <div style="display:grid; grid-template-columns: minmax(120px, 220px) 1fr auto; gap:10px; align-items:center;">
-                        <span style="font-size:0.9rem;">{{ $linha['label'] }}</span>
-                        <div style="background:var(--canvas); border:1px solid var(--hairline); border-radius:2px; height:18px; overflow:hidden;">
-                            <div style="height:100%; width: {{ ($linha['total'] / $maxEtapa) * 100 }}%; background: var(--info); min-width: {{ $linha['total'] > 0 ? '2px' : '0' }};"></div>
-                        </div>
-                        <span class="mono" style="font-size:0.85rem; min-width:24px; text-align:right;">{{ $linha['total'] }}</span>
-                    </div>
-                @endforeach
+        <section class="ficha" aria-labelledby="sec-tecnicos">
+            <div class="sec-title">
+                <h2 id="sec-tecnicos">Tempo médio por técnico</h2>
             </div>
-            <div class="table-wrap">
-                <table class="data">
-                    <caption class="sr-only" style="position:absolute;left:-9999px;">Ordens de serviço por etapa</caption>
-                    <thead><tr><th>Etapa</th><th class="valor">Quantidade</th></tr></thead>
-                    <tbody>
-                        @foreach($porEtapa as $linha)
-                            <tr><td>{{ $linha['label'] }}</td><td class="valor">{{ $linha['total'] }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-financeiro">
-            <h2 id="sec-financeiro" class="section-title">Resumo financeiro</h2>
-            <ul style="list-style:none; padding:0; margin:0; display:grid; gap:8px;">
-                <li>Receita do mês: <span class="valor">R$&nbsp;{{ number_format($receitaMes / 100, 2, ',', '.') }}</span></li>
-                <li>Receita do ano: <span class="valor">R$&nbsp;{{ number_format($receitaAno / 100, 2, ',', '.') }}</span></li>
-                <li>Ticket médio (entregues): <span class="valor">R$&nbsp;{{ number_format($ticketMedio / 100, 2, ',', '.') }}</span></li>
-                <li>Taxa de aprovação de orçamento: <span class="valor">{{ $taxaAprovacao }}%</span></li>
-            </ul>
-        </section>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-tempo">
-            <h2 id="sec-tempo" class="section-title">Tempo médio na bancada por técnico</h2>
-            @if(count($tempoPorTecnico) === 0)
-                <p class="muted" style="margin:0;">Sem dados ainda. Quando houver entregas, o tempo médio aparece aqui.</p>
-            @else
-                <div class="table-wrap">
-                    <table class="data">
-                        <thead><tr><th>Técnico</th><th class="valor">OS entregues</th><th class="valor">Média (dias)</th></tr></thead>
+            @if(!empty($tempoPorTecnico))
+                <div class="table-wrap" style="border:none">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>Técnico</th>
+                                <th class="num">Entregues</th>
+                                <th class="num">Média (dias)</th>
+                            </tr>
+                        </thead>
                         <tbody>
-                            @foreach($tempoPorTecnico as $linha)
-                                <tr><td>{{ $linha['nome'] }}</td><td class="valor">{{ $linha['quantidade'] }}</td><td class="valor">{{ $linha['media_dias'] }}</td></tr>
+                            @foreach($tempoPorTecnico as $t)
+                                <tr>
+                                    <td><strong>{{ $t['nome'] }}</strong></td>
+                                    <td class="num mono">{{ $t['quantidade'] }}</td>
+                                    <td class="num mono">{{ number_format($t['media_dias'], 1, ',', '.') }} d</td>
+                                </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
+            @else
+                <p class="muted" style="font-size:14px">Nenhuma OS entregue com técnico atribuído ainda.</p>
             @endif
         </section>
 
-        <section class="ficha ficha-pad" aria-labelledby="sec-itens">
-            <h2 id="sec-itens" class="section-title">Peças e serviços mais usados</h2>
-            @if(count($itensMaisUsados) === 0)
-                <p class="muted" style="margin:0;">Sem dados ainda. Os itens dos orçamentos aprovados aparecem aqui.</p>
-            @else
-                <div class="table-wrap">
-                    <table class="data">
-                        <thead><tr><th>Tipo</th><th class="col-desc">Descrição</th><th class="valor">Quantidade</th></tr></thead>
+        <section class="ficha" aria-labelledby="sec-itens">
+            <div class="sec-title">
+                <h2 id="sec-itens">Peças e serviços mais usados</h2>
+            </div>
+            @if($itensMaisUsados->isNotEmpty())
+                <div class="table-wrap" style="border:none">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th class="num">Qtd.</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             @foreach($itensMaisUsados as $item)
-                                <tr><td>{{ $item->tipo === 'peca' ? 'Peça' : 'Serviço' }}</td><td class="col-desc">{{ $item->descricao }}</td><td class="valor">{{ $item->quantidade_total }}</td></tr>
+                                <tr>
+                                    <td><span class="selo st-aberto">{{ $item->tipo === 'peca' ? 'PEÇA' : 'SERVIÇO' }}</span></td>
+                                    <td>{{ $item->descricao }}</td>
+                                    <td class="num mono"><strong>{{ $item->quantidade_total }}</strong></td>
+                                </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
+            @else
+                <p class="muted" style="font-size:14px">Nenhum item orçado ainda.</p>
             @endif
         </section>
+
+        @if(isset($pecasMaisUsadas) && $pecasMaisUsadas->isNotEmpty())
+            <section class="ficha" aria-labelledby="sec-pecas-baixas">
+                <div class="sec-title">
+                    <h2 id="sec-pecas-baixas">Peças mais baixadas do estoque</h2>
+                    <a href="{{ route('pecas.index') }}" class="mono" style="font-size:12px">VER ESTOQUE &rarr;</a>
+                </div>
+                @php $maxP = max(1, (int) ($pecasMaisUsadas->max('quantidade_total') ?? 1)); @endphp
+                @foreach($pecasMaisUsadas as $i => $pm)
+                    <div class="bar-row">
+                        <div class="bar-meta">
+                            <span><span class="mono muted">{{ $pm->sku }}</span> {{ $pm->nome }}</span>
+                            <span class="mono">{{ $pm->quantidade_total }} un.</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill {{ $i === 0 ? 'accent' : '' }}" style="width:{{ round(($pm->quantidade_total / $maxP) * 100) }}%"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
     </div>
 </div>
 @endsection

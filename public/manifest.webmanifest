@@ -1,16 +1,27 @@
 {
-  "name": "Bancada",
+  "name": "Bancada — Ordens de serviço",
   "short_name": "Bancada",
-  "description": "Ordens de serviço para assistência técnica. Da entrada à entrega.",
-  "lang": "pt-BR",
+  "description": "A ficha de cada aparelho, do balcão à entrega com garantia.",
   "start_url": "/painel",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#E8EDEA",
-  "theme_color": "#121B17",
+  "background_color": "#F6F3EE",
+  "theme_color": "#F6F3EE",
+  "lang": "pt-BR",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

@@ -1,59 +1,97 @@
 @extends('layouts.app')
-@section('content')
-<div class="container-page">
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Cadastro</p>
-            <h1 class="page-title">Clientes</h1>
-        </div>
-    </div>
 
-    <div class="stack">
-        <form method="GET" action="{{ route('clientes.index') }}" class="ficha ficha-pad">
-            <div class="field" style="margin:0; max-width:420px;">
-                <label for="q">Buscar</label>
-                <div class="input-row">
-                    <input id="q" name="q" type="search" value="{{ $busca }}" placeholder="Nome, WhatsApp ou e-mail">
-                    <button type="submit" class="btn btn-secondary">Buscar</button>
+@section('content')
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Cadastro e histórico</div>
+        <h1>Clientes</h1>
+        <p class="page-lead">Busque por nome, WhatsApp, CPF/CNPJ ou IMEI/série do aparelho.</p>
+    </div>
+    <div class="head-actions">
+        <button type="button" class="btn" data-modal-open="modal-novo-cliente">+ Novo cliente</button>
+    </div>
+</div>
+
+<form method="GET" action="{{ route('clientes.index') }}" class="filtros-bar" aria-label="Buscar clientes">
+    <label for="q" class="sr-only">Buscar cliente</label>
+    <input id="q" name="q" type="search" class="input" value="{{ $busca }}" placeholder="Nome, WhatsApp, CPF ou IMEI/série...">
+    <button type="submit" class="btn btn-sec">Buscar</button>
+    @if($busca)
+        <a href="{{ route('clientes.index') }}" class="btn btn-ghost btn-sm">Limpar</a>
+    @endif
+</form>
+
+<div class="table-wrap">
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>WhatsApp</th>
+                <th>CPF / CNPJ</th>
+                <th class="num">OS</th>
+                <th class="num">Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($clientes as $cliente)
+                <tr>
+                    <td>
+                        <strong><a href="{{ route('clientes.show', $cliente) }}">{{ $cliente->nome }}</a></strong>
+                        @if($cliente->email)
+                            <div class="muted" style="font-size:12.5px">{{ $cliente->email }}</div>
+                        @endif
+                    </td>
+                    <td class="mono">{{ $cliente->whatsapp ?: '—' }}</td>
+                    <td class="mono muted">{{ $cliente->cpf_cnpj ?: '—' }}</td>
+                    <td class="num mono">{{ $cliente->ordens_servico_count }}</td>
+                    <td class="num">
+                        <a href="{{ route('clientes.show', $cliente) }}" class="btn btn-sec btn-sm">Ver ficha</a>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" class="muted" style="text-align:center;padding:24px">Nenhum cliente encontrado.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+@if($clientes->hasPages())
+    <div style="margin-top:16px">{{ $clientes->links() }}</div>
+@endif
+
+<div id="modal-novo-cliente" class="modal-backdrop" data-modal-dialog role="dialog" aria-modal="true" aria-labelledby="t-ncli" hidden>
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2 id="t-ncli">Novo cliente</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+        <form method="POST" action="{{ route('clientes.store') }}">
+            @csrf
+            <div class="campo">
+                <label for="nc-nome">Nome completo</label>
+                <input id="nc-nome" name="nome" type="text" class="input" required>
+            </div>
+            <div class="grid-2">
+                <div class="campo">
+                    <label for="nc-wpp">WhatsApp</label>
+                    <input id="nc-wpp" name="whatsapp" type="text" class="input mono" placeholder="(11) 99999-9999" inputmode="tel">
                 </div>
+                <div class="campo">
+                    <label for="nc-cpf">CPF ou CNPJ (opcional)</label>
+                    <input id="nc-cpf" name="cpf_cnpj" type="text" class="input mono">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="nc-email">E-mail (opcional)</label>
+                <input id="nc-email" name="email" type="email" class="input">
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-sec" data-modal-close>Cancelar</button>
+                <button type="submit" class="btn">Cadastrar cliente</button>
             </div>
         </form>
-
-        <details class="ficha ficha-pad">
-            <summary class="btn btn-secondary" style="display:inline-flex; cursor:pointer;">Novo cliente</summary>
-            <form method="POST" action="{{ route('clientes.store') }}" class="stack" style="margin-top:16px;">
-                @csrf
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
-                    <div class="field" style="margin:0;"><label for="nome">Nome</label><input id="nome" name="nome" type="text" required value="{{ old('nome') }}"></div>
-                    <div class="field" style="margin:0;"><label for="cpf_cnpj">CPF/CNPJ</label><input id="cpf_cnpj" name="cpf_cnpj" type="text" value="{{ old('cpf_cnpj') }}"></div>
-                    <div class="field" style="margin:0;"><label for="whatsapp">WhatsApp</label><input id="whatsapp" name="whatsapp" type="text" value="{{ old('whatsapp') }}"></div>
-                    <div class="field" style="margin:0;"><label for="email">E-mail</label><input id="email" name="email" type="email" value="{{ old('email') }}"></div>
-                </div>
-                <div><button type="submit" class="btn btn-primary">Salvar cliente</button></div>
-            </form>
-        </details>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-lista-clientes">
-            <h2 id="sec-lista-clientes" class="section-title">Lista</h2>
-            <div class="table-wrap">
-                <table class="data">
-                    <thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th class="valor">OS</th></tr></thead>
-                    <tbody>
-                        @forelse($clientes as $cliente)
-                            <tr>
-                                <td><a href="{{ route('clientes.show', $cliente) }}">{{ $cliente->nome }}</a></td>
-                                <td>{{ $cliente->whatsapp ?: '—' }}</td>
-                                <td>{{ $cliente->email ?: '—' }}</td>
-                                <td class="valor">{{ $cliente->ordens_servico_count }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="muted">Nenhum cliente cadastrado.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div style="margin-top:12px;">{{ $clientes->links() }}</div>
-        </section>
     </div>
 </div>
 @endsection

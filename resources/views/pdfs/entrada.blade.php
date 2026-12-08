@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #121B17; margin: 24px; }
-h1 { font-size: 18px; margin: 0 0 4px; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px solid #CFD8D3; padding-bottom: 4px; }
-.muted { color: #4A5A53; }
-.box { border: 1px solid #CFD8D3; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1B1A18; margin: 24px; }
+h1 { font-size: 18px; margin: 0 0 4px; color: #1B1A18; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #C9C1B6; padding-bottom: 4px; }
+.muted { color: #6B6560; }
+.box { border: 1px solid #E3DED6; border-left: 3px solid #B42318; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
 .grid { width: 100%; border-collapse: collapse; }
 .grid td { padding: 4px 6px; vertical-align: top; }
-.label { color: #4A5A53; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.label { color: #5B6470; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
 .mono { font-family: DejaVu Sans Mono, monospace; }
 .check { margin: 2px 0; }
-.assinatura { margin-top: 40px; border-top: 1px solid #121B17; padding-top: 6px; width: 70%; }
-.small { font-size: 10px; color: #4A5A53; }
+.assinatura { margin-top: 40px; border-top: 1px solid #1B1A18; padding-top: 6px; width: 70%; }
+.small { font-size: 10px; color: #6B6560; }
 </style>
 </head>
 <body>

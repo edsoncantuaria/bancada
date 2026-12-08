@@ -1,315 +1,529 @@
 @extends('layouts.app')
-@section('content')
-<div class="container-page">
-    <p style="margin:16px 0 0;"><a class="nav-link" href="{{ route('painel') }}" style="padding-left:0;">&larr; Voltar ao painel</a></p>
 
-    <div class="page-header" style="align-items:flex-start;">
-        <div>
-            <p class="eyebrow">Ordem de serviço</p>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <h1 class="page-title">{{ $os->numeroFormatado() }}</h1>
-                <span class="stamp stamp-{{ $os->status }}">{{ $os->statusLabel() }}</span>
-                @if($os->prioridade === 'urgente')
-                    <span class="stamp" style="color:#121B17; border-color:#E5B80B; background: rgba(229,184,11,0.18);">Urgente</span>
-                @endif
-            </div>
-            <p class="muted" style="margin:8px 0 0;">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }} · <span class="valor">{{ $os->diasNaBancada() }}&nbsp;dia(s) na bancada</span></p>
+@section('content')
+@php
+    use App\Domain\OS\StatusOS;
+    use App\Models\VersaoOrcamento;
+
+    $estacoes = StatusOS::colunasQuadro();
+    $idxAtual = array_search($os->status, $estacoes, true);
+    $pctTrilho = $idxAtual !== false ? (int) round((($idxAtual + 1) / count($estacoes)) * 100) : 0;
+    $ultima = $os->ultimaVersaoOrcamento();
+    $saidaFeitos = $os->checklistSaidaContagem();
+    $saidaTotal = count($checklistSaidaOpcoes);
+    $saidaCompleto = $os->checklistSaidaCompleto();
+    $linkAcomp = $os->token_acompanhamento ? route('acompanhamento.publico', $os->token_acompanhamento) : null;
+    $msg = $os->mensagem_ao_cliente ?: "Olá, {$os->cliente->nome}! Aqui é da {$os->loja->nome}. Sua OS {$os->numeroFormatado()} está na etapa: {$os->statusLabel()}.".($linkAcomp ? " Acompanhe ao vivo: {$linkAcomp}" : '');
+    $wa = $os->cliente->whatsappSomenteDigitos();
+    $waBase = $wa ? 'https://wa.me/55'.$wa : null;
+    $waLink = $waBase ? $waBase.'?text='.urlencode($msg) : null;
+@endphp
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow"><a href="{{ route('os.index') }}" style="color:inherit">Quadro</a> / Ficha da ordem de serviço</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
+            <h1>{{ $os->numeroFormatado() }}</h1>
+            <span class="selo st-{{ $os->status }}">
+                @if(StatusOS::numero($os->status) !== 'XX')<span class="st-num">{{ StatusOS::numero($os->status) }}</span>@endif
+                {{ StatusOS::labelCurta($os->status) }}
+            </span>
+            @if($os->prioridade === 'urgente')
+                <span class="flag-urgente">URGENTE</span>
+            @endif
+            @if($os->estaAtrasada())
+                <span class="selo st-atrasado">ATRASADO</span>
+            @endif
+        </div>
+        <p class="page-lead">
+            {{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }} ·
+            <span class="mono {{ $os->estaAtrasada() ? 'os-tempo atrasada' : '' }}">{{ $os->diasNaBancada() }}&nbsp;dia(s) na bancada</span>
+        </p>
+    </div>
+    <div class="head-actions">
+        @if($linkAcomp)
+            <a href="{{ $linkAcomp }}" target="_blank" rel="noopener" class="btn btn-sec btn-sm">Acompanhamento público &rarr;</a>
+        @endif
+        <a href="{{ route('os.index') }}" class="btn btn-sec btn-sm">&larr; Voltar ao quadro</a>
+    </div>
+</div>
+
+@if($os->os_original_id)
+    <div class="alert" role="status">
+        Reabertura por garantia da <a href="{{ route('os.show', $os->os_original_id) }}">OS original #{{ $os->os_original_id }}</a>.
+    </div>
+@endif
+
+{{-- Ficha principal com trilho de 7 estações --}}
+<section class="ficha ficha-os" data-stage="{{ $os->status }}" aria-labelledby="sec-resumo">
+    <div class="ficha-topo">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <h2 id="sec-resumo" style="font-size:18px;">Resumo</h2>
+            <span class="mono muted" style="font-size:12px">Aberta em {{ $os->created_at->format('d/m/Y H:i') }}</span>
+        </div>
+        @if($ultima && $ultima->token_publico)
+            <a href="{{ route('orcamento.publico', $ultima->token_publico) }}" class="mono" style="font-size:12px">LINK DE APROVAÇÃO &rarr;</a>
+        @endif
+    </div>
+
+    <div class="trilho-wrap" style="margin-top:14px">
+        <div class="trilho-progresso" aria-hidden="true">
+            <div class="trilho-progresso-fill" style="--trilho-pct: {{ $pctTrilho }}%"></div>
+        </div>
+        <div class="trilho" aria-label="Progresso no trilho da bancada">
+            @foreach($estacoes as $idx => $estacao)
+                @php
+                    $cls = $idxAtual !== false ? ($idx < $idxAtual ? 'feita' : ($idx === $idxAtual ? 'atual' : '')) : '';
+                @endphp
+                <div class="estacao {{ $cls }}" aria-current="{{ $idx === $idxAtual ? 'step' : 'false' }}">
+                    <span class="estacao-head">
+                        <span class="estacao-num">{{ StatusOS::numero($estacao) }}</span>
+                        <span class="estacao-dot" aria-hidden="true"></span>
+                    </span>
+                    <span class="estacao-nome">{{ StatusOS::labelCurta($estacao) }}</span>
+                </div>
+            @endforeach
         </div>
     </div>
 
-    @if($os->os_original_id)
-        <div class="alert" role="status">Reabertura por garantia da <a href="{{ route('os.show', $os->os_original_id) }}">OS original #{{ $os->os_original_id }}</a>.</div>
+    @if($os->status === StatusOS::ENTREGUE)
+        <div class="decisao-banner" style="margin-top:16px;margin-bottom:0">
+            <strong>Entregue em {{ $os->entregue_em?->format('d/m/Y H:i') }}</strong>
+            @if($os->valor_recebido_centavos !== null)
+                · Pagamento: {{ ucfirst(str_replace('_', ' ', (string) $os->forma_pagamento)) }}
+                (<span class="mono">R$ {{ number_format($os->valor_recebido_centavos / 100, 2, ',', '.') }}</span>)
+            @endif
+            @if($os->entregue_em && $os->garantia_dias)
+                · Garantia até <span class="mono">{{ $os->entregue_em->copy()->addDays($os->garantia_dias)->format('d/m/Y') }}</span>
+            @endif
+        </div>
     @endif
 
+    <hr class="picote">
+
+    <div class="grid-3">
+        <div class="kv-list">
+            <div class="kv"><span class="k">Cliente</span><span class="v"><a href="{{ route('clientes.show', $os->cliente) }}">{{ $os->cliente->nome }}</a></span></div>
+            <div class="kv"><span class="k">WhatsApp</span><span class="v mono">{{ $os->cliente->whatsapp ?: '—' }}</span></div>
+        </div>
+        <div class="kv-list">
+            <div class="kv"><span class="k">Série / IMEI</span><span class="v mono">{{ $os->aparelho->serie_imei ?: '—' }}</span></div>
+            <div class="kv"><span class="k">Acessórios</span><span class="v">{{ $os->aparelho->acessorios ?: 'Nenhum' }}</span></div>
+        </div>
+        <div class="kv-list">
+            <div class="kv"><span class="k">Técnico / Prazo</span><span class="v">{{ $os->tecnico->name ?? 'Sem técnico' }} · <span class="mono">{{ $os->prazo_estimado?->format('d/m/Y') ?: '—' }}</span></span></div>
+            <div class="kv">
+                <span class="k">
+                    Senha/padrão
+                    <span class="info dir">
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre senha do aparelho"><span aria-hidden="true">i</span></button>
+                        <span class="popover" hidden>
+                            A Bancada <strong>nunca armazena</strong> a senha ou padrão do aparelho — registra apenas se foi informado no balcão.
+                        </span>
+                    </span>
+                </span>
+                <span class="v">{{ $os->informou_senha ? 'Sim (não armazenada)' : 'Não informada' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <hr class="picote">
+    <p><strong>Defeito relatado:</strong> {{ $os->defeito_relatado }}</p>
+</section>
+
+<div class="grid-os" style="margin-top:20px">
     <div class="stack">
-        <section class="ficha ficha-pad faixa-status faixa-{{ $os->status }}" aria-labelledby="sec-resumo">
-            <h2 id="sec-resumo" class="section-title">Resumo</h2>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
-                <div>
-                    <p class="eyebrow">Cliente</p>
-                    <p style="margin:0 0 4px; font-weight:500;">{{ $os->cliente->nome }}</p>
-                    <p class="muted" style="margin:0; font-size:0.9rem;">WhatsApp: {{ $os->cliente->whatsapp ?: '—' }} @if($os->cliente->email) · {{ $os->cliente->email }} @endif</p>
-                </div>
-                <div>
-                    <p class="eyebrow">Aparelho</p>
-                    <p style="margin:0 0 4px;">{{ $os->aparelho->tipo }} {{ $os->aparelho->marca }} {{ $os->aparelho->modelo }}</p>
-                    <p class="muted" style="margin:0; font-size:0.9rem;">
-                        @if($os->aparelho->serie_imei) Série/IMEI: <span class="mono">{{ $os->aparelho->serie_imei }}</span> @endif
-                        @if($os->aparelho->cor) · Cor: {{ $os->aparelho->cor }} @endif
-                    </p>
-                </div>
-                <div>
-                    <p class="eyebrow">Acompanhamento</p>
-                    <p style="margin:0 0 4px;">Técnico: {{ $os->tecnico->name ?? 'Não definido' }}</p>
-                    <p class="muted" style="margin:0; font-size:0.9rem;">Prazo estimado: {{ $os->prazo_estimado?->format('d/m/Y') ?: '—' }}</p>
-                </div>
-            </div>
-            <hr class="picote">
-            <p style="margin:0 0 8px;"><strong>Defeito relatado:</strong> {{ $os->defeito_relatado }}</p>
-            <p style="margin:0 0 8px;"><strong>Acessórios:</strong> {{ $os->aparelho->acessorios ?: 'Nenhum informado.' }}</p>
-            <p style="margin:0 0 8px;"><strong>Informou senha/padrão:</strong> {{ $os->informou_senha ? 'Sim (não registrada)' : 'Não' }}</p>
-            @if($os->observacoes_internas)
-                <p style="margin:0 0 8px;"><strong>Observações internas:</strong> {{ $os->observacoes_internas }}</p>
-            @endif
-            @if($os->mensagem_ao_cliente)
-                <p style="margin:0;"><strong>Mensagem ao cliente:</strong> {{ $os->mensagem_ao_cliente }}</p>
-            @endif
-        </section>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-checklist">
-            <h2 id="sec-checklist" class="section-title">Checklist de entrada</h2>
-            <ul style="list-style:none; padding:0; margin:0; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;">
-                @foreach($checklistOpcoes as $chave => $label)
-                    @php $marcado = ! empty($os->checklist_estado[$chave]); @endphp
-                    <li style="display:flex; gap:10px; align-items:center;">
-                        <span aria-hidden="true" style="width:16px; height:16px; flex:none; border:1.5px solid {{ $marcado ? 'var(--copper)' : 'var(--hairline)' }}; background: {{ $marcado ? 'var(--copper)' : 'transparent' }}; border-radius:2px; display:inline-block;"></span>
-                        <span style="{{ $marcado ? 'font-weight:600;' : 'color:var(--ink-muted);' }}">{{ $label }}<span class="sr-only">{{ $marcado ? ' (marcado)' : ' (não marcado)' }}</span></span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-status">
-            <h2 id="sec-status" class="section-title">Status</h2>
-            @if(!empty($transicoes))
-                <form method="POST" action="{{ route('os.transicionar', $os) }}" class="stack" style="max-width: 480px;">
-                    @csrf
-                    <div class="field" style="margin:0;">
-                        <label for="status">Mover para</label>
-                        <select id="status" name="status">
-                            @foreach($transicoes as $destino)
-                                <option value="{{ $destino }}">{{ \App\Domain\OS\StatusOS::label($destino) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="field" style="margin:0;">
-                        <label for="nota">Nota (opcional)</label>
-                        <input id="nota" name="nota" type="text" maxlength="1000">
-                    </div>
-                    <div class="field" style="margin:0;">
-                        <label for="motivo">Motivo do cancelamento (se cancelar)</label>
-                        <input id="motivo" name="motivo" type="text" maxlength="1000">
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-primary">Atualizar status</button>
-                    </div>
-                </form>
-            @else
-                <p class="muted" style="margin:0;">Esta OS está encerrada.</p>
-            @endif
-        </section>
-
-        @if($os->status === \App\Domain\OS\StatusOS::PRONTO)
-        <section class="ficha ficha-pad" aria-labelledby="sec-entrega">
-            <h2 id="sec-entrega" class="section-title">Registrar entrega</h2>
-            <form method="POST" action="{{ route('os.entregar', $os) }}" class="stack" style="max-width: 480px;">
-                @csrf
-                <div class="field" style="margin:0;">
-                    <label for="forma_pagamento">Forma de pagamento</label>
-                    <select id="forma_pagamento" name="forma_pagamento" required>
-                        <option value="pix">Pix</option>
-                        <option value="dinheiro">Dinheiro</option>
-                        <option value="cartao_debito">Cartão de débito</option>
-                        <option value="cartao_credito">Cartão de crédito</option>
-                        <option value="outro">Outro</option>
-                    </select>
-                </div>
-                <div class="field" style="margin:0;">
-                    <label for="valor_recebido">Valor recebido (R$)</label>
-                    <input id="valor_recebido" name="valor_recebido" type="text" required placeholder="0,00" inputmode="decimal">
-                </div>
-                <div class="field" style="margin:0;">
-                    <label for="observacao">Observação</label>
-                    <input id="observacao" name="observacao" type="text">
-                </div>
-                <div>
-                    <button type="submit" class="btn btn-primary">Confirmar entrega</button>
-                </div>
-            </form>
-        </section>
-        @endif
-
-        @if($os->status === \App\Domain\OS\StatusOS::ENTREGUE)
-        <section class="ficha ficha-pad" aria-labelledby="sec-garantia">
-            <h2 id="sec-garantia" class="section-title">Garantia</h2>
-            <p class="muted" style="margin-top:0;">A reabertura cria uma nova OS vinculada a esta, com o histórico preservado.</p>
-            <form method="POST" action="{{ route('os.garantia', $os) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Reabrir por garantia" data-confirm-message="Isso vai criar uma nova OS vinculada. Confirmar?" data-confirm-label="Reabrir">
-                @csrf
-                <button type="submit" class="btn btn-secondary">Reabrir por garantia</button>
-            </form>
-        </section>
-        @endif
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-fotos">
-            <h2 id="sec-fotos" class="section-title">Fotos</h2>
-            <div style="display:flex;gap:12px;flex-wrap:wrap; margin-bottom:16px;">
-                @forelse($os->fotos as $foto)
-                    <figure style="margin:0; width:160px;">
-                        <img src="{{ route('fotos.show', $foto) }}" alt="Foto da OS {{ $os->numeroFormatado() }}" width="160" height="160" style="width:160px; height:160px; object-fit:cover; border-radius:4px; border:1px solid var(--hairline); background:var(--canvas);">
-                        <form method="POST" action="{{ route('fotos.destroy', $foto) }}" style="margin-top:6px;" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Remover foto" data-confirm-message="A foto será removida desta OS." data-confirm-label="Remover">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Remover</button>
-                        </form>
-                    </figure>
-                @empty
-                    <p class="muted" style="margin:0;">Nenhuma foto.</p>
-                @endforelse
-            </div>
-            <form method="POST" action="{{ route('os.fotos.store', $os) }}" enctype="multipart/form-data" class="cluster" style="align-items:flex-end;">
-                @csrf
-                <div class="field" style="margin:0; min-width:240px; flex:1;">
-                    <label for="foto">Adicionar foto</label>
-                    <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp">
-                    <p class="field-hint">JPG, PNG ou WEBP. Até 2 MB.</p>
-                </div>
-                <button type="submit" class="btn btn-secondary">Enviar foto</button>
-            </form>
-        </section>
-
-        <section class="ficha ficha-pad" aria-labelledby="sec-orcamento">
-            <h2 id="sec-orcamento" class="section-title">Orçamento</h2>
-            @php $ultima = $os->ultimaVersaoOrcamento(); @endphp
-            @if($ultima)
-                <p style="margin-top:0;">Versão atual: <span class="mono">{{ $ultima->numero_versao }}</span> — {{ $ultima->status }} — Total: <span class="valor">R$&nbsp;{{ number_format($ultima->total_centavos / 100, 2, ',', '.') }}</span></p>
-                @if($ultima->token_publico)
-                    <p>Link público: <a href="{{ route('orcamento.publico', $ultima->token_publico) }}" style="word-break:break-all;">{{ route('orcamento.publico', $ultima->token_publico) }}</a></p>
+        {{-- Orçamento versionado --}}
+        <section class="ficha" aria-labelledby="sec-orcamento">
+            <div class="sec-title">
+                <h2 id="sec-orcamento">
+                    Orçamento
+                    <span class="info">
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Como funciona o versionamento"><span aria-hidden="true">i</span></button>
+                        <span class="popover" hidden>
+                            Alterar itens depois de enviar ou aprovar cria automaticamente uma <strong>nova versão</strong> e invalida o link e a aprovação anteriores.
+                        </span>
+                    </span>
+                </h2>
+                @if($ultima)
+                    <span class="selo st-{{ $ultima->status === VersaoOrcamento::STATUS_APROVADO ? 'aprovado' : ($ultima->status === VersaoOrcamento::STATUS_ENVIADO ? 'aguardando_aprovacao' : 'aberto') }}">
+                        v{{ $ultima->numero_versao }} · {{ strtoupper($ultima->status) }}
+                    </span>
                 @endif
-                @if($ultima->status === \App\Models\VersaoOrcamento::STATUS_RASCUNHO)
-                    <form method="POST" action="{{ route('os.orcamento.enviar', [$os, $ultima]) }}" style="margin-bottom:16px;">
+            </div>
+
+            @if($ultima)
+                <p style="margin-bottom:10px">
+                    Total: <strong class="mono" style="font-size:18px">R$&nbsp;{{ number_format($ultima->total_centavos / 100, 2, ',', '.') }}</strong>
+                    @if($ultima->garantia_dias)
+                        <span class="muted" style="font-size:13px"> · Garantia {{ $ultima->garantia_dias }} dias</span>
+                    @endif
+                </p>
+                @if($ultima->token_publico)
+                    <p style="margin-bottom:12px;font-size:13.5px">
+                        Link público: <a href="{{ route('orcamento.publico', $ultima->token_publico) }}" style="word-break:break-all">{{ route('orcamento.publico', $ultima->token_publico) }}</a>
+                    </p>
+                @endif
+                @if($ultima->status === VersaoOrcamento::STATUS_RASCUNHO)
+                    <form method="POST" action="{{ route('os.orcamento.enviar', [$os, $ultima]) }}" style="margin-bottom:14px">
                         @csrf
-                        <button type="submit" class="btn btn-primary">Enviar orçamento ao cliente</button>
+                        <button type="submit" class="btn">Enviar orçamento ao cliente</button>
                     </form>
                 @endif
-                <div class="table-wrap"><table class="data orcamento-table">
-                    <thead><tr><th>Tipo</th><th class="col-desc">Descrição</th><th class="valor col-qtd">Qtd.</th><th class="valor col-unit">Unitário</th><th class="valor">Total</th></tr></thead>
-                    <tbody>
-                    @foreach($ultima->itens as $item)
-                        <tr>
-                            <td>{{ $item->tipo === 'peca' ? 'Peça' : 'Serviço' }}</td>
-                            <td class="col-desc">
-                                <span class="item-desc">{{ $item->descricao }}</span>
-                                <span class="muted item-meta-mobile">{{ $item->quantidade }} x <span class="valor">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</span></span>
-                            </td>
-                            <td class="valor col-qtd">{{ $item->quantidade }}</td>
-                            <td class="valor col-unit">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
-                            <td class="valor">R$&nbsp;{{ number_format($item->totalCentavos() / 100, 2, ',', '.') }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+
+                <div class="table-wrap" style="border:none">
+                    <table class="tbl orcamento-table">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th class="col-desc">Descrição</th>
+                                <th class="num col-qtd">Qtd.</th>
+                                <th class="num col-unit">Unitário</th>
+                                <th class="num">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($ultima->itens as $item)
+                                <tr>
+                                    <td><span class="selo st-aberto">{{ $item->tipo === 'peca' ? 'PEÇA' : 'SERVIÇO' }}</span></td>
+                                    <td class="col-desc">
+                                        {{ $item->descricao }}
+                                        @if($item->peca)
+                                            <span class="mono muted" style="font-size:11.5px">({{ $item->peca->sku }})</span>
+                                        @endif
+                                        <span class="muted item-meta-mobile">{{ $item->quantidade }} &times; R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</span>
+                                    </td>
+                                    <td class="num mono col-qtd">{{ $item->quantidade }}</td>
+                                    <td class="num mono col-unit">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
+                                    <td class="num mono"><strong>R$&nbsp;{{ number_format($item->totalCentavos() / 100, 2, ',', '.') }}</strong></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             @else
-                <p class="muted">Nenhum orçamento ainda.</p>
+                <p class="muted">Nenhum orçamento lançado ainda.</p>
             @endif
 
             @can('orcar', $os)
-            <details style="margin-top:16px;">
-                <summary class="btn btn-secondary" style="display:inline-flex; cursor:pointer;">Novo orçamento / nova versão</summary>
-                <form method="POST" action="{{ route('os.orcamento.salvar', $os) }}" class="stack" style="margin-top:16px;">
-                    @csrf
-                    <div id="itens-orcamento" class="stack">
-                        <div class="item-orcamento ficha ficha-pad" style="background:var(--canvas);">
-                            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
-                                <div class="field" style="margin:0;">
-                                    <label>Tipo
-                                        <select name="itens[0][tipo]">
-                                            <option value="servico">Serviço</option>
-                                            <option value="peca">Peça</option>
-                                        </select>
-                                    </label>
+                <details style="margin-top:16px">
+                    <summary class="btn btn-sec" style="display:inline-flex;cursor:pointer">Novo orçamento / nova versão</summary>
+                    <form method="POST" action="{{ route('os.orcamento.salvar', $os) }}" class="stack" style="margin-top:16px">
+                        @csrf
+                        <div class="ficha" style="background:var(--bg);padding:14px">
+                            <div class="grid-2">
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-tipo">Tipo</label>
+                                    <select id="item-0-tipo" name="itens[0][tipo]" class="select">
+                                        <option value="servico">Serviço</option>
+                                        <option value="peca">Peça</option>
+                                    </select>
                                 </div>
-                                <div class="field" style="margin:0;">
-                                    <label>Descrição <input name="itens[0][descricao]" type="text" required></label>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-peca">Peça do estoque (opcional)</label>
+                                    <select id="item-0-peca" name="itens[0][peca_id]" class="select">
+                                        <option value="">Sem vínculo com estoque</option>
+                                        @foreach($pecas as $peca)
+                                            <option value="{{ $peca->id }}">{{ $peca->sku }} — {{ $peca->nome }} (saldo {{ $peca->saldo }})</option>
+                                        @endforeach
+                                    </select>
                                 </div>
-                                <div class="field" style="margin:0;">
-                                    <label>Qtd. <input name="itens[0][quantidade]" type="number" min="1" value="1" required></label>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-desc">Descrição</label>
+                                    <input id="item-0-desc" name="itens[0][descricao]" type="text" class="input" required>
                                 </div>
-                                <div class="field" style="margin:0;">
-                                    <label>Valor unitário (R$) <input name="itens[0][valor_unitario]" type="text" required placeholder="0,00" inputmode="decimal"></label>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-qtd">Qtd.</label>
+                                    <input id="item-0-qtd" name="itens[0][quantidade]" type="number" class="input mono" min="1" value="1" required>
                                 </div>
-                                <div class="field" style="margin:0;">
-                                    <label>Custo (R$, opcional) <input name="itens[0][custo]" type="text" placeholder="0,00" inputmode="decimal"></label>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-unit">Valor unitário (R$)</label>
+                                    <input id="item-0-unit" name="itens[0][valor_unitario]" type="text" class="input mono" required placeholder="0,00" inputmode="decimal">
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-custo">Custo (R$, opcional)</label>
+                                    <input id="item-0-custo" name="itens[0][custo]" type="text" class="input mono" placeholder="0,00" inputmode="decimal">
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
-                        <div class="field" style="margin:0;">
-                            <label for="desconto_tipo">Desconto</label>
-                            <select id="desconto_tipo" name="desconto_tipo">
-                                <option value="">Sem desconto</option>
-                                <option value="valor">Valor (R$)</option>
-                                <option value="percentual">Percentual (%)</option>
-                            </select>
+
+                        <div class="grid-2">
+                            <div class="campo" style="margin:0">
+                                <label for="desconto_tipo">Desconto</label>
+                                <select id="desconto_tipo" name="desconto_tipo" class="select">
+                                    <option value="">Sem desconto</option>
+                                    <option value="valor">Valor (R$)</option>
+                                    <option value="percentual">Percentual (%)</option>
+                                </select>
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="desconto_valor">Valor do desconto</label>
+                                <input id="desconto_valor" name="desconto_valor" type="text" class="input mono" inputmode="decimal">
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="garantia_dias">Garantia (dias)</label>
+                                <input id="garantia_dias" name="garantia_dias" type="number" class="input mono" min="0" value="{{ $os->garantia_dias ?? $os->loja->garantia_padrao_dias }}">
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="prazo_entrega_dias">Prazo de entrega (dias)</label>
+                                <input id="prazo_entrega_dias" name="prazo_entrega_dias" type="number" class="input mono" min="0">
+                            </div>
                         </div>
-                        <div class="field" style="margin:0;">
-                            <label for="desconto_valor">Valor do desconto</label>
-                            <input id="desconto_valor" name="desconto_valor" type="text" inputmode="decimal">
+
+                        <div class="campo" style="margin:0">
+                            <label for="observacoes_orcamento">Observações</label>
+                            <textarea id="observacoes_orcamento" name="observacoes" class="textarea" rows="2"></textarea>
                         </div>
-                        <div class="field" style="margin:0;">
-                            <label for="garantia_dias">Garantia (dias)</label>
-                            <input id="garantia_dias" name="garantia_dias" type="number" min="0" value="{{ $os->garantia_dias ?? $os->loja->garantia_padrao_dias }}">
+
+                        <div>
+                            <button type="submit" class="btn">Salvar orçamento</button>
                         </div>
-                        <div class="field" style="margin:0;">
-                            <label for="prazo_entrega_dias">Prazo de entrega (dias)</label>
-                            <input id="prazo_entrega_dias" name="prazo_entrega_dias" type="number" min="0">
-                        </div>
-                    </div>
-                    <div class="field" style="margin:0;">
-                        <label for="observacoes_orcamento">Observações</label>
-                        <textarea id="observacoes_orcamento" name="observacoes" rows="2"></textarea>
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-primary">Salvar orçamento</button>
-                    </div>
-                </form>
-            </details>
+                    </form>
+                </details>
             @endcan
         </section>
 
-        <section class="ficha ficha-pad" aria-labelledby="sec-documentos">
-            <h2 id="sec-documentos" class="section-title">Documentos</h2>
-            <ul style="list-style:none; padding:0; margin:0; display:grid; gap:8px;">
-                <li><a class="btn btn-secondary" href="{{ route('os.documentos.entrada', $os) }}" target="_blank" rel="noopener">Comprovante de entrada (PDF)</a></li>
-                <li><a class="btn btn-secondary" href="{{ route('os.documentos.orcamento', $os) }}" target="_blank" rel="noopener">Orçamento (PDF)</a></li>
-                <li><a class="btn btn-secondary" href="{{ route('os.documentos.entrega', $os) }}" target="_blank" rel="noopener">Termo de entrega (PDF)</a></li>
-                <li><a class="btn btn-secondary" href="{{ route('os.documentos.etiqueta', $os) }}" target="_blank" rel="noopener">Etiqueta (PDF)</a></li>
-            </ul>
+        {{-- Laudo e checklist de saída (NOVO v1) --}}
+        <section id="secao-saida" class="ficha" aria-labelledby="sec-saida">
+            <div class="sec-title">
+                <h2 id="sec-saida">
+                    Laudo e checklist de saída
+                    <span class="info">
+                        <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o checklist de saída"><span aria-hidden="true">i</span></button>
+                        <span class="popover" hidden>
+                            Os 6 testes finais precisam estar conferidos antes de mover a OS de <strong>05 Conserto</strong> para <strong>06 Pronto</strong>. O laudo técnico sai no termo de entrega.
+                        </span>
+                    </span>
+                </h2>
+                <span class="selo {{ $saidaCompleto ? 'st-pronto' : 'st-alerta' }}">
+                    {{ $saidaFeitos }}/{{ $saidaTotal }} CONFERIDOS
+                </span>
+            </div>
+
+            <form method="POST" action="{{ route('os.laudo.salvar', $os) }}" class="stack">
+                @csrf
+                <div class="check-grid">
+                    @foreach($checklistSaidaOpcoes as $chave => $label)
+                        @php $marcado = ! empty($os->checklist_saida[$chave]); @endphp
+                        <label class="check-item {{ $marcado ? 'checked' : '' }}">
+                            <input type="checkbox" name="checklist_saida[{{ $chave }}]" value="1" @checked($marcado)>
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </div>
+
+                <hr class="picote" style="margin:6px 0">
+
+                <div class="campo" style="margin:0">
+                    <label for="laudo_tecnico">Laudo técnico (sai no termo de entrega)</label>
+                    <textarea id="laudo_tecnico" name="laudo_tecnico" class="textarea" rows="2">{{ old('laudo_tecnico', $os->laudo_tecnico) }}</textarea>
+                </div>
+
+                <div class="grid-2">
+                    <div class="campo" style="margin:0">
+                        <label for="observacoes_internas">Observações internas (só equipe)</label>
+                        <textarea id="observacoes_internas" name="observacoes_internas" class="textarea" rows="2">{{ old('observacoes_internas', $os->observacoes_internas) }}</textarea>
+                    </div>
+                    <div class="campo" style="margin:0">
+                        <label for="mensagem_ao_cliente">Mensagem ao cliente (pública)</label>
+                        <textarea id="mensagem_ao_cliente" name="mensagem_ao_cliente" class="textarea" rows="2">{{ old('mensagem_ao_cliente', $os->mensagem_ao_cliente) }}</textarea>
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end">
+                    <button type="submit" class="btn btn-ink btn-sm">Salvar laudo e checklist</button>
+                </div>
+            </form>
         </section>
 
-        <section class="ficha ficha-pad" aria-labelledby="sec-avisar">
-            <h2 id="sec-avisar" class="section-title">Avisar cliente</h2>
-            @php
-                $msg = $os->mensagem_ao_cliente ?: "Olá, {$os->cliente->nome}! Aqui é da {$os->loja->nome}. Sua OS {$os->numeroFormatado()} está com status: {$os->statusLabel()}.";
-                $wa = $os->cliente->whatsappSomenteDigitos();
-                $waLink = $wa ? 'https://wa.me/55'.$wa.'?text='.urlencode($msg) : null;
-            @endphp
-            <div class="field">
-                <label for="msg-whatsapp" class="field-label">Mensagem para o cliente</label>
-                <textarea id="msg-whatsapp" rows="3">{{ $msg }}</textarea>
+        {{-- Checklist de entrada + Fotos --}}
+        <section class="ficha" aria-labelledby="sec-checklist">
+            <div class="sec-title">
+                <h2 id="sec-checklist">Checklist de entrada</h2>
             </div>
-            @if($waLink)
-                <p style="margin:0;"><a id="link-whatsapp" class="btn btn-primary" href="{{ $waLink }}" target="_blank" rel="noopener">Avisar no WhatsApp</a></p>
+            <div class="check-grid">
+                @foreach($checklistOpcoes as $chave => $label)
+                    @php $marcado = ! empty($os->checklist_estado[$chave]); @endphp
+                    <div class="check-item {{ $marcado ? 'checked' : '' }}">
+                        <span aria-hidden="true" class="mono" style="font-weight:700;color:{{ $marcado ? 'var(--accent)' : 'var(--muted)' }}">{{ $marcado ? '[X]' : '[ ]' }}</span>
+                        <span>{{ $label }}<span class="sr-only">{{ $marcado ? ' (marcado)' : ' (não marcado)' }}</span></span>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="ficha" aria-labelledby="sec-fotos">
+            <div class="sec-title">
+                <h2 id="sec-fotos">Fotos</h2>
+                <span class="mono muted" style="font-size:11.5px">ACESSO SOMENTE AUTENTICADO</span>
+            </div>
+            @if($os->fotos->isNotEmpty())
+                <div class="fotos-grid" style="margin-bottom:16px">
+                    @foreach($os->fotos as $foto)
+                        <figure class="foto-slot preenchida" style="margin:0">
+                            <img src="{{ route('fotos.show', $foto) }}" alt="Foto da OS {{ $os->numeroFormatado() }}" width="160" height="110">
+                            <form method="POST" action="{{ route('fotos.destroy', $foto) }}" style="width:100%" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Remover foto" data-confirm-message="A foto será removida desta OS." data-confirm-label="Remover">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger btn-sm btn-block">Remover</button>
+                            </form>
+                        </figure>
+                    @endforeach
+                </div>
             @else
-                <p class="muted" style="margin:0;">Cadastre o WhatsApp do cliente para enviar a mensagem.</p>
+                <p class="muted" style="margin-bottom:14px">Nenhuma foto anexada.</p>
+            @endif
+
+            <form method="POST" action="{{ route('os.fotos.store', $os) }}" enctype="multipart/form-data" class="cluster" style="align-items:flex-end">
+                @csrf
+                <div class="campo" style="margin:0;min-width:220px;flex:1">
+                    <label for="foto">Adicionar foto</label>
+                    <input id="foto" name="foto" type="file" class="input" accept="image/jpeg,image/png,image/webp">
+                    <p class="field-hint">JPG, PNG ou WEBP. Até 2 MB.</p>
+                </div>
+                <button type="submit" class="btn btn-sec">Enviar foto</button>
+            </form>
+        </section>
+    </div>
+
+    {{-- Coluna lateral: Status, Entrega/Garantia, Documentos, Avisar cliente, Linha do tempo --}}
+    <div class="stack">
+        <section class="ficha" aria-labelledby="sec-status">
+            <div class="sec-title">
+                <h2 id="sec-status">Status</h2>
+            </div>
+            @if(!empty($transicoes))
+                @if($os->status === StatusOS::EM_CONSERTO && ! $saidaCompleto)
+                    <div class="alert alert-error" style="font-size:13.5px;margin-bottom:12px">
+                        Trava ativa: conclua os {{ $saidaTotal }} testes do <strong>checklist de saída</strong> ({{ $saidaFeitos }}/{{ $saidaTotal }}) antes de mover para <strong>06 Pronto</strong>.
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('os.transicionar', $os) }}" class="stack">
+                    @csrf
+                    <div class="campo" style="margin:0">
+                        <label for="status">Mover para</label>
+                        <select id="status" name="status" class="select">
+                            @foreach($transicoes as $destino)
+                                <option value="{{ $destino }}">{{ StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '' }}{{ StatusOS::label($destino) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="campo" style="margin:0">
+                        <label for="nota">Nota (opcional)</label>
+                        <input id="nota" name="nota" type="text" class="input" maxlength="1000">
+                    </div>
+                    <div class="campo" style="margin:0">
+                        <label for="motivo">Motivo do cancelamento (se cancelar)</label>
+                        <input id="motivo" name="motivo" type="text" class="input" maxlength="1000">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-block">Atualizar status</button>
+                    </div>
+                </form>
+            @else
+                <p class="muted">Esta OS está encerrada.</p>
             @endif
         </section>
 
-        <section class="ficha ficha-pad" aria-labelledby="sec-timeline">
-            <h2 id="sec-timeline" class="section-title">Linha do tempo</h2>
-            <ol style="list-style:none; padding:0; margin:0; display:grid; gap:12px;">
-                @foreach($os->eventos->sortBy('created_at') as $evento)
-                    <li style="border-left:2px solid var(--hairline); padding-left:12px;">
-                        <p style="margin:0; font-weight:500;">{{ \App\Domain\OS\StatusOS::label($evento->para_status) }}</p>
-                        <p class="muted" style="margin:2px 0 0; font-size:0.85rem;">
-                            <span class="mono">{{ $evento->created_at->format('d/m/Y H:i') }}</span>
+        @if($os->status === StatusOS::PRONTO)
+            <section class="ficha" style="border-left:4px solid var(--ink)" aria-labelledby="sec-entrega">
+                <div class="sec-title">
+                    <h2 id="sec-entrega">Registrar entrega</h2>
+                </div>
+                <form method="POST" action="{{ route('os.entregar', $os) }}" class="stack">
+                    @csrf
+                    <div class="campo" style="margin:0">
+                        <label for="forma_pagamento">Forma de pagamento</label>
+                        <select id="forma_pagamento" name="forma_pagamento" class="select" required>
+                            <option value="pix">Pix</option>
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="cartao_debito">Cartão de débito</option>
+                            <option value="cartao_credito">Cartão de crédito</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="campo" style="margin:0">
+                        <label for="valor_recebido">Valor recebido (R$)</label>
+                        <input id="valor_recebido" name="valor_recebido" type="text" class="input mono" required placeholder="0,00" value="{{ $ultima ? number_format($ultima->total_centavos / 100, 2, ',', '.') : '' }}" inputmode="decimal">
+                    </div>
+                    <div class="campo" style="margin:0">
+                        <label for="observacao">Observação</label>
+                        <input id="observacao" name="observacao" type="text" class="input">
+                    </div>
+                    <button type="submit" class="btn btn-block">Confirmar entrega</button>
+                </form>
+            </section>
+        @endif
+
+        @if($os->status === StatusOS::ENTREGUE)
+            <section class="ficha" aria-labelledby="sec-garantia">
+                <div class="sec-title">
+                    <h2 id="sec-garantia">Garantia</h2>
+                </div>
+                <p class="muted" style="font-size:13.5px;margin-bottom:12px">A reabertura cria uma nova OS vinculada a esta, com o histórico preservado.</p>
+                <form method="POST" action="{{ route('os.garantia', $os) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Reabrir por garantia" data-confirm-message="Isso vai criar uma nova OS vinculada. Confirmar?" data-confirm-label="Reabrir">
+                    @csrf
+                    <button type="submit" class="btn btn-sec btn-block">Reabrir por garantia</button>
+                </form>
+            </section>
+        @endif
+
+        <section class="ficha" aria-labelledby="sec-documentos">
+            <div class="sec-title">
+                <h2 id="sec-documentos">Documentos</h2>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.entrada', $os) }}" target="_blank" rel="noopener">Comprovante de entrada (PDF)</a>
+                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.orcamento', $os) }}" target="_blank" rel="noopener">Orçamento (PDF)</a>
+                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.entrega', $os) }}" target="_blank" rel="noopener">Termo de entrega (PDF)</a>
+                <div class="cluster">
+                    <a class="btn btn-sec btn-sm" style="flex:1" href="{{ route('os.documentos.etiqueta', $os) }}" target="_blank" rel="noopener">Etiqueta 60&times;40</a>
+                    <a class="btn btn-sec btn-sm" style="flex:1" href="{{ route('documentos.etiquetas.lote', ['ids' => [$os->id]]) }}" target="_blank" rel="noopener">Folha A4</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="ficha" aria-labelledby="sec-avisar">
+            <div class="sec-title">
+                <h2 id="sec-avisar">Avisar cliente</h2>
+            </div>
+            <div class="campo">
+                <label for="msg-whatsapp">Mensagem para o cliente</label>
+                <textarea id="msg-whatsapp" class="textarea" rows="3">{{ $msg }}</textarea>
+            </div>
+            @if($waLink)
+                <a id="link-whatsapp" data-wa-base="{{ $waBase }}" class="btn btn-block" href="{{ $waLink }}" target="_blank" rel="noopener">Avisar no WhatsApp</a>
+            @else
+                <p class="muted" style="font-size:13.5px">Cadastre o WhatsApp do cliente para abrir o aviso.</p>
+            @endif
+        </section>
+
+        <section class="ficha" aria-labelledby="sec-timeline">
+            <div class="sec-title">
+                <h2 id="sec-timeline">Linha do tempo</h2>
+                <span class="mono muted" style="font-size:11.5px">AUDITÁVEL</span>
+            </div>
+            <ul class="timeline">
+                @foreach($os->eventos->sortByDesc('created_at')->values() as $i => $evento)
+                    <li class="{{ $i === 0 ? 'atual' : '' }}">
+                        <div class="tl-head">
+                            <span>
+                                @if($evento->de_status)
+                                    {{ StatusOS::labelCurta($evento->de_status) }} &rarr;
+                                @endif
+                                {{ StatusOS::label($evento->para_status) }}
+                            </span>
+                        </div>
+                        <div class="tl-meta">
+                            {{ $evento->created_at->format('d/m/Y H:i') }}
                             @if($evento->usuario) · {{ $evento->usuario->name }} @endif
-                        </p>
-                        @if($evento->nota) <p style="margin:6px 0 0; font-size:0.92rem;">{{ $evento->nota }}</p> @endif
+                        </div>
+                        @if($evento->nota)
+                            <div class="tl-nota">{{ $evento->nota }}</div>
+                        @endif
                     </li>
                 @endforeach
-            </ol>
+            </ul>
         </section>
     </div>
 </div>

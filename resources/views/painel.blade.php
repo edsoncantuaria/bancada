@@ -1,88 +1,208 @@
 @extends('layouts.app')
+
 @section('content')
-<div class="container-page">
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Bancada</p>
-            <h1 class="page-title">Painel</h1>
-        </div>
-        <a class="btn btn-primary" href="{{ route('os.create') }}">Nova OS</a>
+@php
+    use App\Domain\OS\StatusOS;
+    $user = auth()->user();
+@endphp
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Hoje na bancada · {{ now()->format('d/m/Y') }}</div>
+        <h1>Painel</h1>
+        <p class="page-lead">Quantas ordens estão em cada estação agora, o que pede atenção e o que está pronto para retirada.</p>
     </div>
-
-    <form method="GET" action="{{ route('painel') }}" class="ficha ficha-pad" style="margin-bottom: 20px;">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items:end;">
-            <div class="field" style="margin:0;">
-                <label for="q">Busca</label>
-                <input id="q" name="q" type="search" value="{{ $filtros['q'] }}" placeholder="Cliente, aparelho, defeito">
-            </div>
-            <div class="field" style="margin:0;">
-                <label for="prioridade">Prioridade</label>
-                <select id="prioridade" name="prioridade">
-                    <option value="">Todas</option>
-                    <option value="normal" @selected($filtros['prioridade']==='normal')>Normal</option>
-                    <option value="urgente" @selected($filtros['prioridade']==='urgente')>Urgente</option>
-                </select>
-            </div>
-            <div class="field" style="margin:0;">
-                <label for="tecnico">Técnico</label>
-                <select id="tecnico" name="tecnico">
-                    <option value="">Todos</option>
-                    @foreach($tecnicos as $t)
-                        <option value="{{ $t->id }}" @selected((string)$filtros['tecnico']===(string)$t->id)>{{ $t->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="cluster">
-                <button type="submit" class="btn btn-secondary">Filtrar</button>
-                @if($filtros['q'] || $filtros['prioridade'] || $filtros['tecnico'])
-                    <a class="btn btn-ghost" href="{{ route('painel') }}">Limpar</a>
-                @endif
-            </div>
-        </div>
-    </form>
-
-    <div class="board" aria-label="Quadro de ordens de serviço">
-        @foreach($colunas as $coluna)
-            @php $lista = $ordensPorStatus->get($coluna, collect()); @endphp
-            <section class="board-col" aria-labelledby="col-{{ $coluna }}">
-                <div class="board-col-header">
-                    <span id="col-{{ $coluna }}">{{ \App\Domain\OS\StatusOS::label($coluna) }}</span>
-                    <span class="mono">{{ $lista->count() }}</span>
-                </div>
-                @forelse($lista as $os)
-                    <article class="ficha os-card faixa-status faixa-{{ $os->status }}">
-                        <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
-                            <a href="{{ route('os.show', $os) }}" class="os-card-num" style="text-decoration:none;">{{ $os->numeroFormatado() }}</a>
-                            @if($os->prioridade === 'urgente')
-                                <span class="stamp" style="color:#121B17; border-color:#E5B80B; background: rgba(229,184,11,0.18);">Urgente</span>
-                            @endif
-                        </div>
-                        <p class="os-card-title">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}</p>
-                        <p class="os-card-meta" style="margin:0 0 4px;">{{ $os->cliente->nome }}</p>
-                        <p class="os-card-meta" style="margin:0;"><span class="valor">{{ $os->diasNaBancada() }}&nbsp;dia(s)</span> na bancada</p>
-                        @if(!empty(\App\Domain\OS\StatusOS::transicoes()[$os->status]))
-                            <hr class="picote" style="margin:10px 0;">
-                            <form method="POST" action="{{ route('os.transicionar', $os) }}">
-                                @csrf
-                                <label for="mover-{{ $os->id }}" class="field-label" style="font-size:0.78rem; color: var(--ink-muted);">Mover para...</label>
-                                <div style="display:flex; gap:6px;">
-                                    <select id="mover-{{ $os->id }}" name="status" style="min-height:36px; padding:6px 8px; font-size:0.85rem;">
-                                        @foreach(\App\Domain\OS\StatusOS::transicoes()[$os->status] as $destino)
-                                            <option value="{{ $destino }}">{{ \App\Domain\OS\StatusOS::label($destino) }}</option>
-                                        @endforeach
-                                    </select>
-                                    <button type="submit" class="btn btn-secondary btn-sm">Mover</button>
-                                </div>
-                            </form>
-                        @endif
-                    </article>
-                @empty
-                    <div class="ficha ficha-pad" style="border-style:dashed;">
-                        <p class="muted" style="margin:0; font-size:0.9rem;">Nenhuma OS nesta etapa.</p>
-                    </div>
-                @endforelse
-            </section>
-        @endforeach
+    <div class="head-actions">
+        <a href="{{ route('os.index') }}" class="btn btn-sec">Abrir quadro</a>
+        @can('create', \App\Models\OrdemServico::class)
+            <a href="{{ route('os.create') }}" class="btn">+ Nova OS</a>
+        @endcan
     </div>
 </div>
+
+<section aria-label="Trilho da bancada">
+    <div class="sec-title">
+        <h2>
+            Trilho da bancada
+            <span class="info">
+                <button type="button" class="info-btn" aria-expanded="false" aria-label="Como ler o trilho"><span aria-hidden="true">i</span></button>
+                <span class="popover" hidden>
+                    Cada aparelho percorre as 7 estações numeradas. Clique em qualquer estação para abrir o quadro filtrado.
+                </span>
+            </span>
+        </h2>
+        <span class="mono muted" style="font-size:12.5px">
+            {{ $totalOrdens }} OS ({{ $totalNoTrilho }} no trilho · {{ $totalEncerradas }} encerradas)
+        </span>
+    </div>
+
+    <div class="trilho">
+        @foreach($colunas as $estacao)
+            @php
+                $qtd = $contagensPorEstacao[$estacao] ?? 0;
+                $cls = $estacao === StatusOS::EM_CONSERTO ? 'atual' : (in_array($estacao, [StatusOS::PRONTO, StatusOS::ENTREGUE], true) ? 'feita' : '');
+            @endphp
+            <a href="{{ route('os.index', ['status' => $estacao]) }}" class="estacao {{ $cls }}">
+                <span class="estacao-head">
+                    <span class="estacao-num">{{ StatusOS::numero($estacao) }}</span>
+                    <span class="estacao-dot" aria-hidden="true"></span>
+                </span>
+                <span class="estacao-val tnum" data-count-up="{{ $qtd }}">{{ $qtd }}</span>
+                <span class="estacao-nome">{{ StatusOS::labelCurta($estacao) }}</span>
+            </a>
+        @endforeach
+    </div>
+</section>
+
+<section class="kpi-grid" style="margin-top:20px" aria-label="Indicadores do dia">
+    <div class="kpi destaque">
+        <div class="kpi-rot">Urgentes na bancada</div>
+        <div class="kpi-num accent tnum" data-count-up="{{ $urgentes->count() }}">{{ $urgentes->count() }}</div>
+        <div class="kpi-sub">
+            @if($urgentes->isNotEmpty())
+                {{ $urgentes->take(2)->map(fn($o) => $o->numeroFormatado())->join(', ') }} em fila prioritária
+            @else
+                Nenhuma OS urgente aberta
+            @endif
+        </div>
+    </div>
+
+    <div class="kpi destaque">
+        <div class="kpi-rot">Atrasadas</div>
+        <div class="kpi-num accent tnum" data-count-up="{{ $atrasadas->count() }}">{{ $atrasadas->count() }}</div>
+        <div class="kpi-sub">Prazo estimado vencido</div>
+    </div>
+
+    <div class="kpi pronto-box">
+        <div class="kpi-rot">Prontas p/ entrega</div>
+        <div class="kpi-num tnum" data-count-up="{{ $prontas->count() }}">{{ $prontas->count() }}</div>
+        <div class="kpi-sub">
+            @if($prontas->isNotEmpty())
+                {{ $prontas->first()->numeroFormatado() }} aguardando retirada
+            @else
+                Nenhuma aguardando retirada
+            @endif
+        </div>
+    </div>
+
+    @if($user && $user->ehDono())
+        <div class="kpi">
+            <div class="kpi-rot">
+                Receita do dia
+                <span class="info dir">
+                    <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre a receita do dia"><span aria-hidden="true">i</span></button>
+                    <span class="popover" hidden>
+                        Soma dos pagamentos registrados à mão nas entregas de hoje. Visível somente para o perfil Dono.
+                    </span>
+                </span>
+            </div>
+            <div class="kpi-num tnum">R$&nbsp;{{ number_format($receitaHojeCentavos / 100, 2, ',', '.') }}</div>
+            <div class="kpi-sub">{{ $entregasHoje }} entrega(s) hoje · <span class="mono">{{ $pecasAlerta->count() }}</span> peça(s) em alerta</div>
+        </div>
+    @else
+        <div class="kpi">
+            <div class="kpi-rot">Peças em alerta</div>
+            <div class="kpi-num {{ $pecasAlerta->count() > 0 ? 'accent' : '' }} tnum" data-count-up="{{ $pecasAlerta->count() }}">{{ $pecasAlerta->count() }}</div>
+            <div class="kpi-sub">Abaixo do mínimo no estoque</div>
+        </div>
+    @endif
+</section>
+
+<section class="grid-os" style="margin-top:22px">
+    <div class="ficha">
+        <div class="sec-title">
+            <h2>Atenção imediata e próximas entregas</h2>
+            <a href="{{ route('os.index') }}" class="mono" style="font-size:12px">VER TODAS &rarr;</a>
+        </div>
+        @if($atencaoImediata->isNotEmpty())
+            <div class="table-wrap" style="border:none">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th>OS</th>
+                            <th>Aparelho / Cliente</th>
+                            <th>Situação</th>
+                            <th>Prazo</th>
+                            <th class="num">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($atencaoImediata as $os)
+                            @php $orc = $os->ultimaVersaoOrcamento(); @endphp
+                            <tr>
+                                <td class="mono"><a href="{{ route('os.show', $os) }}"><strong>{{ $os->numeroFormatado() }}</strong></a></td>
+                                <td>
+                                    <strong>{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}</strong>
+                                    <div class="muted" style="font-size:12.5px">{{ $os->cliente->nome }}</div>
+                                </td>
+                                <td>
+                                    <div style="display:flex;gap:4px;flex-wrap:wrap">
+                                        <span class="selo st-{{ $os->status }}">
+                                            <span class="st-num">{{ StatusOS::numero($os->status) }}</span>
+                                            {{ StatusOS::labelCurta($os->status) }}
+                                        </span>
+                                        @if($os->prioridade === 'urgente')
+                                            <span class="flag-urgente">URGENTE</span>
+                                        @endif
+                                        @if($os->estaAtrasada())
+                                            <span class="selo st-atrasado">ATRASADO</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="mono">{{ $os->prazo_estimado?->format('d/m') ?? '—' }}</td>
+                                <td class="num mono">{{ $orc ? 'R$ '.number_format($orc->total_centavos / 100, 2, ',', '.') : '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="muted" style="font-size:14px;">Nenhuma OS urgente, atrasada ou pronta no momento.</p>
+        @endif
+    </div>
+
+    <div class="stack">
+        <div class="ficha">
+            <div class="sec-title">
+                <h2>OS ativas por técnico</h2>
+                @if($user && $user->ehDono())
+                    <a href="{{ route('relatorios.index') }}" class="mono" style="font-size:12px">TEMPO MÉDIO &rarr;</a>
+                @endif
+            </div>
+            @php $maxTec = max(1, (int) ($porTecnico->max('total') ?? 1)); @endphp
+            @forelse($porTecnico as $idx => $tec)
+                <div class="bar-row">
+                    <div class="bar-meta">
+                        <strong>{{ $tec['nome'] }}</strong>
+                        <span class="mono">{{ $tec['total'] }} OS ativa(s)</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill {{ $idx === 0 ? 'accent' : '' }}" style="width:{{ round(($tec['total'] / $maxTec) * 100) }}%"></div>
+                    </div>
+                </div>
+            @empty
+                <p class="muted" style="font-size:14px;">Nenhuma OS ativa no momento.</p>
+            @endforelse
+        </div>
+
+        <div class="ficha" style="border-left:4px solid {{ $pecasAlerta->isNotEmpty() ? 'var(--accent)' : 'var(--ink)' }}">
+            <div class="sec-title">
+                <h3>Estoque de peças</h3>
+                @if($pecasAlerta->isNotEmpty())
+                    <span class="selo st-alerta">{{ $pecasAlerta->count() }} EM ALERTA</span>
+                @else
+                    <span class="selo st-pronto">EM DIA</span>
+                @endif
+            </div>
+            <p class="muted" style="font-size:14px;margin-bottom:12px">
+                @if($pecasAlerta->isNotEmpty())
+                    {{ $pecasAlerta->take(2)->pluck('nome')->join(', ') }} abaixo do mínimo configurado.
+                @else
+                    Todas as peças cadastradas estão dentro do mínimo.
+                @endif
+            </p>
+            <a href="{{ route('pecas.index', $pecasAlerta->isNotEmpty() ? ['filtro' => 'alerta'] : []) }}" class="btn btn-sec btn-sm">Revisar estoque de peças</a>
+        </div>
+    </div>
+</section>
 @endsection

@@ -1,33 +1,36 @@
-@extends('layouts.app')
+@extends('layouts.app', ['publicLayout' => true, 'title' => 'Criar conta'])
+
 @section('content')
-<div class="container-page" style="padding: 40px 0;">
-    <div class="ficha ficha-pad" style="max-width: 480px; margin: 0 auto;">
-        <p class="eyebrow">Começo</p>
-        <h1 class="page-title" style="font-size:1.8rem; margin-bottom:8px;">Criar conta</h1>
-        <p class="muted" style="margin-top:0;">Crie sua conta para abrir sua bancada.</p>
-        <form method="POST" action="{{ route('register') }}" class="stack" style="gap:0;">
+<div class="wrap main-enter" style="padding-top:44px;padding-bottom:56px">
+    <div class="recibo-card" style="max-width:460px;margin:0 auto">
+        <p class="eyebrow">Nova oficina</p>
+        <h1 style="font-size:28px;margin-top:4px">Criar conta</h1>
+        <p class="muted" style="margin:6px 0 20px">Comece a gerenciar as ordens de serviço da sua bancada.</p>
+
+        <form method="POST" action="{{ route('register') }}">
             @csrf
-            <div class="field">
+            <div class="campo">
                 <label for="name">Nome</label>
-                <input id="name" name="name" type="text" value="{{ old('name') }}" required autofocus autocomplete="name">
+                <input id="name" name="name" type="text" class="input" value="{{ old('name') }}" required autofocus autocomplete="name">
             </div>
-            <div class="field">
+            <div class="campo">
                 <label for="email">E-mail</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
+                <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autocomplete="email">
             </div>
-            <div class="field">
+            <div class="campo">
                 <label for="password">Senha</label>
-                <input id="password" name="password" type="password" required autocomplete="new-password">
+                <input id="password" name="password" type="password" class="input" required autocomplete="new-password">
                 <p class="field-hint">Mínimo de 10 caracteres.</p>
             </div>
-            <div class="field">
+            <div class="campo">
                 <label for="password_confirmation">Confirmar senha</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password">
+                <input id="password_confirmation" name="password_confirmation" type="password" class="input" required autocomplete="new-password">
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Criar conta</button>
+            <button type="submit" class="btn btn-block">Criar conta</button>
         </form>
+
         <hr class="picote">
-        <p style="margin:0; font-size:0.9rem;"><a href="{{ route('login') }}">Já tenho conta</a></p>
+        <p style="font-size:14px;text-align:center">Já tem conta? <a href="{{ route('login') }}">Entrar</a></p>
     </div>
 </div>
 @endsection
