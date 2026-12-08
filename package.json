@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:e2e": "playwright test --grep-invert @screenshots",
+        "test:e2e": "playwright test --grep-invert \"@screenshots|@capturas\"",
         "screenshots": "playwright test --grep @screenshots",
         "check": "composer check"
     },

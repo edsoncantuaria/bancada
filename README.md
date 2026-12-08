@@ -18,7 +18,7 @@
 
 ## What it is
 
-A web app for phone, computer and appliance repair shops. Each device becomes a ticket that moves through seven stages; the customer approves the quote from a link on their phone; delivery produces a warranty term, receipts and a QR label.
+A web app for phone, computer and appliance repair shops. Each device becomes a ticket that moves through seven numbered stations; the customer approves the quote and tracks repairs live from their phone; parts deduct automatically on completion; delivery produces a warranty term with technical report, receipts and a QR label.
 
 ## Quickstart
 
@@ -35,7 +35,7 @@ Expected output of `composer check` (formatting, static analysis and tests):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":105,"passed":105,"assertions":336,...}
+{"tool":"phpunit","result":"passed","tests":110,"passed":110,"assertions":380,...}
 ```
 
 ## What it validates

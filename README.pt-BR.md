@@ -44,18 +44,21 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":105,"passed":105,"assertions":336,...}
+{"tool":"phpunit","result":"passed","tests":110,"passed":110,"assertions":380,...}
 ```
 
 ## Funcionalidades
 
-- Loja, equipe (dono, atendente, técnico) e clientes; abertura de OS em passos com checklist de estado e até 4 fotos.
+- Loja, equipe (dono, atendente, técnico) e clientes com histórico agrupado por IMEI/série; abertura de OS em 4 passos com checklist de entrada e até 4 fotos.
+- Painel "Hoje na bancada" com trilho de 7 estações numeradas, alertas de urgência/atraso e estoque.
 - Quadro por etapa com filtros e ação acessível "Mover para...".
-- Máquina de estados com linha do tempo (quem, quando, de/para, nota).
+- Máquina de estados com linha do tempo (quem, quando, de/para, nota) e trava de checklist de saída (6 testes finais) + laudo técnico antes de marcar "06 Pronto".
+- Estoque de peças (`/pecas`): saldo, mínimo, alerta de falta, reserva vinculada à OS e baixa automática ao concluir o conserto.
 - Orçamento por itens, desconto e versões; link público de aprovação com registro da decisão.
-- PDFs: comprovante de entrada, orçamento, termo de entrega e etiqueta 60x40 com QR.
-- Relatórios do dono: OS por etapa, tempo médio por técnico, receita, ticket médio, taxa de aprovação, itens mais usados, CSV.
-- PWA instalável (o service worker só guarda ativos estáticos).
+- Acompanhamento público ao vivo (`/acompanhar/{token}`) sem expor notas internas.
+- PDFs: comprovante de entrada, orçamento, termo de entrega com laudo e garantia, etiqueta 60x40 com QR e lote A4.
+- Relatórios do dono: OS por etapa, tempo médio por técnico, receita, ticket médio, taxa de aprovação, peças/serviços mais usados, CSV (`UTF-8 BOM ;`).
+- PWA instalável (o service worker só guarda ativos estáticos) e tema claro/escuro persistente.
 
 ## O que valida
 

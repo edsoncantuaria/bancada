@@ -185,11 +185,27 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
   expect(mobileDialogs).toEqual([]);
   await mobile.close();
 
-  // Técnico conserta e pronto
+  // Técnico conserta, tenta pronto (travado pelo checklist de saída), preenche 6/6 e marca pronto
   await page.reload();
   await page.getByLabel('Mover para').selectOption('em_conserto');
   await page.getByRole('button', { name: 'Atualizar status' }).click();
   await expect(page.getByText('Status atualizado.')).toBeVisible();
+  await page.getByLabel('Mover para').selectOption('pronto');
+  await page.getByRole('button', { name: 'Atualizar status' }).click();
+  await expect(page.getByText('Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.')).toBeVisible();
+  for (const label of [
+    'Liga e inicializa sem falhas',
+    'Display, brilho e toque conferidos',
+    'Carga e consumo na fonte estáveis',
+    'Áudio, alto-falante e microfone ok',
+    'Câmeras, Wi-Fi e sensores ok',
+    'Limpeza final e lacre de garantia',
+  ]) {
+    await page.getByLabel(label).check();
+  }
+  await page.getByLabel('Laudo técnico (sai no termo de entrega)').fill('Conector trocado e testado na fonte.');
+  await page.getByRole('button', { name: 'Salvar laudo e checklist' }).click();
+  await expect(page.getByText('Laudo e checklist de saída salvos.')).toBeVisible();
   await page.getByLabel('Mover para').selectOption('pronto');
   await page.getByRole('button', { name: 'Atualizar status' }).click();
   await expect(page.getByText('Status atualizado.')).toBeVisible();
