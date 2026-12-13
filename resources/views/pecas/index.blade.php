@@ -49,7 +49,7 @@
     <span class="mono muted" style="font-size:12px">SALDO / MÍNIMO EM UNIDADES</span>
 </div>
 
-<div class="table-wrap">
+<div class="table-wrap" tabindex="0">
     <table class="tbl">
         <thead>
             <tr>
@@ -113,7 +113,7 @@
             <span class="mono muted" style="font-size:11.5px">BAIXAS AUTOMÁTICAS E ENTRADAS</span>
         </div>
         @if($movimentacoes->isNotEmpty())
-            <div class="table-wrap" style="border:none">
+            <div class="table-wrap" tabindex="0" style="border:none">
                 <table class="tbl">
                     <thead>
                         <tr>
@@ -178,11 +178,11 @@
             <div class="campo">
                 <label for="ent-peca-select">Peça</label>
                 <p id="ent-peca-nome" class="mono muted" style="font-size:12.5px;margin:0 0 4px">{{ $todasPecas->first()->sku }} — {{ $todasPecas->first()->nome }}</p>
-                <select id="ent-peca-select" class="select" data-entrada-select>
-                    @foreach($todasPecas as $p)
-                        <option value="{{ route('pecas.entrada', $p) }}">{{ $p->sku }} — {{ $p->nome }} (saldo {{ $p->saldo }})</option>
-                    @endforeach
-                </select>
+                @php
+                    $entradaOpcoes = [];
+                    foreach ($todasPecas as $p) { $entradaOpcoes[route('pecas.entrada', $p)] = $p->sku.' — '.$p->nome.' (saldo '.$p->saldo.')'; }
+                @endphp
+                <x-combobox name="" id="ent-peca-select" label="Peça" :options="$entradaOpcoes" :value="route('pecas.entrada', $todasPecas->first())" :search="true" input-attrs="data-entrada-select" />
             </div>
             <div class="campo">
                 <label for="ent-peca-qtd">Quantidade recebida</label>

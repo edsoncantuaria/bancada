@@ -9,7 +9,7 @@
     <div>
         <div class="eyebrow">Quadro da oficina</div>
         <h1>Quadro de ordens</h1>
-        <p class="page-lead">Acompanhe cada ficha por estação, filtre por técnico ou urgência e avance etapas direto do cartão.</p>
+        <p class="page-lead">Acompanhe cada ficha por estação e avance etapas direto do cartão.</p>
     </div>
     <div class="head-actions">
         <a href="{{ route('os.index', array_merge(request()->query(), ['encerradas' => $mostrarEncerradas ? null : 1])) }}" class="btn btn-sec btn-sm">
@@ -21,40 +21,36 @@
     </div>
 </div>
 
+@php
+    $etapasOpcoes = ['' => 'Todas as etapas'];
+    foreach (StatusOS::todos() as $st) {
+        $etapasOpcoes[$st] = (StatusOS::numero($st) !== 'XX' ? StatusOS::numero($st).' · ' : '').StatusOS::label($st);
+    }
+    $chips = [];
+    if ($filtros['q']) $chips[] = ['rotulo' => 'Busca: '.$filtros['q'], 'url' => request()->fullUrlWithQuery(['q' => null])];
+    if ($filtros['status']) $chips[] = ['rotulo' => 'Etapa: '.StatusOS::label($filtros['status']), 'url' => request()->fullUrlWithQuery(['status' => null])];
+    if ($filtros['tecnico']) {
+        $tec = $tecnicos->firstWhere('id', (int) $filtros['tecnico']);
+        $chips[] = ['rotulo' => 'Técnico: '.($tec?->name ?? $filtros['tecnico']), 'url' => request()->fullUrlWithQuery(['tecnico' => null])];
+    }
+    if ($filtros['prioridade']) $chips[] = ['rotulo' => 'Prioridade: '.(['urgente' => 'Urgentes', 'atrasada' => 'Atrasadas', 'normal' => 'Normal'][$filtros['prioridade']] ?? $filtros['prioridade']), 'url' => request()->fullUrlWithQuery(['prioridade' => null])];
+@endphp
 <form method="GET" action="{{ route('os.index') }}" class="filtros-bar" aria-label="Filtrar ordens de serviço">
     <label for="q" class="sr-only">Buscar OS</label>
-    <input id="q" name="q" type="search" class="input" value="{{ $filtros['q'] }}" placeholder="Buscar OS, cliente, aparelho ou IMEI...">
+    <input id="q" name="q" type="search" class="input" data-filtro-busca value="{{ $filtros['q'] }}" placeholder="Buscar OS, cliente, aparelho ou IMEI...">
 
-    <label for="status" class="sr-only">Etapa</label>
-    <select id="status" name="status" class="select">
-        <option value="">Todas as etapas</option>
-        @foreach(StatusOS::todos() as $st)
-            <option value="{{ $st }}" @selected($filtros['status'] === $st)>{{ StatusOS::numero($st) !== 'XX' ? StatusOS::numero($st).' · ' : '' }}{{ StatusOS::label($st) }}</option>
-        @endforeach
-    </select>
-
-    <label for="tecnico" class="sr-only">Técnico</label>
-    <select id="tecnico" name="tecnico" class="select">
-        <option value="">Todos os técnicos</option>
-        @foreach($tecnicos as $t)
-            <option value="{{ $t->id }}" @selected((string) $filtros['tecnico'] === (string) $t->id)>{{ $t->name }}</option>
-        @endforeach
-    </select>
-
-    <label for="prioridade" class="sr-only">Prioridade</label>
-    <select id="prioridade" name="prioridade" class="select">
-        <option value="">Todas as prioridades</option>
-        <option value="urgente" @selected($filtros['prioridade'] === 'urgente')>Urgentes</option>
-        <option value="atrasada" @selected($filtros['prioridade'] === 'atrasada')>Atrasadas</option>
-        <option value="normal" @selected($filtros['prioridade'] === 'normal')>Normal</option>
-    </select>
+    <div style="min-width:210px">
+        <x-combobox name="status" label="Etapa" :options="$etapasOpcoes" :value="$filtros['status']" placeholder="Todas as etapas" :autosubmit="true" />
+    </div>
 
     @if($mostrarEncerradas)
         <input type="hidden" name="encerradas" value="1">
     @endif
 
-    <button type="submit" class="btn btn-sec">Filtrar</button>
-    @if($filtros['q'] || $filtros['status'] || $filtros['tecnico'] || $filtros['prioridade'])
+    @foreach($chips as $chip)
+        <a href="{{ $chip['url'] }}" class="filtro-chip">{{ $chip['rotulo'] }} <span class="chip-x" aria-hidden="true">&times;</span><span class="sr-only">Remover filtro</span></a>
+    @endforeach
+    @if(!empty($chips))
         <a href="{{ route('os.index') }}" class="btn btn-ghost btn-sm">Limpar</a>
     @endif
     <span class="mono muted" style="font-size:12px;margin-left:auto">{{ $ordens->count() }} OS exibida(s)</span>
@@ -111,22 +107,39 @@
                                 </div>
 
                                 @if(!empty($proximas))
-                                    <form method="POST" action="{{ route('os.transicionar', $os) }}" style="display:flex;gap:6px;align-items:center">
-                                        @csrf
-                                        <label class="sr-only" for="mv-{{ $os->id }}">Mover {{ $os->numeroFormatado() }} para</label>
-                                        <select id="mv-{{ $os->id }}" name="status" class="mover-select">
-                                            @foreach($proximas as $destino)
-                                                <option value="{{ $destino }}">{{ StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '' }}{{ StatusOS::label($destino) }}</option>
-                                            @endforeach
-                                        </select>
-                                        <button type="submit" class="btn btn-sec btn-sm">Mover</button>
-                                    </form>
+                                    @php $avancar = $proximas[0]; $demais = array_slice($proximas, 1); @endphp
+                                    <div style="display:flex;gap:6px;align-items:center" x-data="{ menu: false }">
+                                        <form method="POST" action="{{ route('os.transicionar', $os) }}" style="flex:1">
+                                            @csrf
+                                            <input type="hidden" name="status" value="{{ $avancar }}">
+                                            <button type="submit" class="btn btn-sec btn-sm" style="width:100%" title="Mover para {{ StatusOS::label($avancar) }}">Avançar</button>
+                                        </form>
+                                        @if(!empty($demais))
+                                            <div style="position:relative">
+                                                <button type="button" class="btn btn-ghost btn-sm" @click="menu = !menu" :aria-expanded="menu" aria-label="Outros destinos">&hellip;</button>
+                                                <div x-show="menu" x-cloak @click.away="menu = false" class="k-menu" style="min-width:200px">
+                                                    @foreach($demais as $destino)
+                                                        <form method="POST" action="{{ route('os.transicionar', $os) }}">
+                                                            @csrf
+                                                            <input type="hidden" name="status" value="{{ $destino }}">
+                                                            <button type="submit">{{ StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '' }}{{ StatusOS::label($destino) }}</button>
+                                                        </form>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
                                 @else
                                     <div class="mono muted" style="font-size:11px">Etapa final</div>
                                 @endif
                             </article>
                         @empty
-                            <div class="kanban-vazio">Nenhuma OS nesta estação</div>
+                            <div class="kanban-vazio">
+                                <p style="margin:0 0 10px">Nenhuma OS nesta estação</p>
+                                @can('create', \App\Models\OrdemServico::class)
+                                    <a href="{{ route('os.create') }}" class="btn btn-sec btn-sm">Nova OS</a>
+                                @endcan
+                            </div>
                         @endforelse
                     </div>
                 </section>

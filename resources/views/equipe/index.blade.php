@@ -27,10 +27,7 @@
                 </div>
                 <div class="campo" style="margin:0">
                     <label for="papel">Papel</label>
-                    <select id="papel" name="papel" class="select">
-                        <option value="atendente" @selected(old('papel')==='atendente')>Atendente</option>
-                        <option value="tecnico" @selected(old('papel')==='tecnico')>Técnico</option>
-                    </select>
+                    <x-combobox name="papel" id="papel" label="Papel" :options="['atendente' => 'Atendente', 'tecnico' => 'Técnico']" :value="old('papel', 'atendente')" />
                 </div>
             </div>
             <div>
@@ -44,7 +41,7 @@
             <div class="sec-title">
                 <h2 id="sec-membros">Membros</h2>
             </div>
-            <div class="table-wrap" style="border:none">
+            <div class="table-wrap" tabindex="0" style="border:none">
                 <table class="tbl">
                     <thead>
                         <tr>

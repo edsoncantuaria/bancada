@@ -31,17 +31,15 @@
                 </div>
                 <div class="campo" style="margin:0">
                     <label for="ed-prio">Prioridade</label>
-                    <select id="ed-prio" name="prioridade" class="select">
-                        <option value="normal" @selected($os->prioridade === 'normal')>Normal</option>
-                        <option value="urgente" @selected($os->prioridade === 'urgente')>Urgente</option>
-                    </select>
+                    <x-combobox name="prioridade" id="ed-prio" label="Prioridade" :options="['normal' => 'Normal', 'urgente' => 'Urgente']" :value="$os->prioridade" />
                 </div>
                 <div class="campo" style="margin:0">
                     <label for="ed-tec">Técnico</label>
-                    <select id="ed-tec" name="tecnico_id" class="select">
-                        <option value="">Sem técnico</option>
-                        @foreach($tecnicos as $t)<option value="{{ $t->id }}" @selected($os->tecnico_id === $t->id)>{{ $t->name }}</option>@endforeach
-                    </select>
+                    @php
+                        $tecnicosOpcoes = ['' => 'Sem técnico'];
+                        foreach ($tecnicos as $t) { $tecnicosOpcoes[$t->id] = $t->name; }
+                    @endphp
+                    <x-combobox name="tecnico_id" id="ed-tec" label="Técnico" :options="$tecnicosOpcoes" :value="$os->tecnico_id" :search="true" />
                 </div>
             </div>
             <div class="campo" style="margin:0">

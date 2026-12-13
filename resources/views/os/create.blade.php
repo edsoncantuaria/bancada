@@ -61,12 +61,11 @@
 
             <div class="campo">
                 <label for="cliente_id">Cliente existente (opcional)</label>
-                <select id="cliente_id" name="cliente_id" class="select">
-                    <option value="">Novo cliente</option>
-                    @foreach($clientes as $cliente)
-                        <option value="{{ $cliente->id }}" @selected(old('cliente_id') == $cliente->id)>{{ $cliente->nome }} — {{ $cliente->whatsapp }}</option>
-                    @endforeach
-                </select>
+                @php
+                    $clientesOpcoes = ['' => 'Novo cliente'];
+                    foreach ($clientes as $cliente) { $clientesOpcoes[$cliente->id] = $cliente->nome.' — '.$cliente->whatsapp; }
+                @endphp
+                <x-combobox name="cliente_id" id="cliente_id" label="Cliente existente (opcional)" :options="$clientesOpcoes" :value="old('cliente_id')" :search="true" />
                 <p class="field-hint">Selecione um cliente já cadastrado ou preencha os dados abaixo.</p>
             </div>
 
@@ -148,19 +147,15 @@
             <div class="grid-2">
                 <div class="campo">
                     <label for="prioridade">Prioridade</label>
-                    <select id="prioridade" name="prioridade" class="select">
-                        <option value="normal" @selected(old('prioridade','normal')==='normal')>Normal</option>
-                        <option value="urgente" @selected(old('prioridade')==='urgente')>Urgente</option>
-                    </select>
+                    <x-combobox name="prioridade" id="prioridade" label="Prioridade" :options="['normal' => 'Normal', 'urgente' => 'Urgente']" :value="old('prioridade', 'normal')" />
                 </div>
                 <div class="campo">
                     <label for="tecnico_id">Técnico responsável</label>
-                    <select id="tecnico_id" name="tecnico_id" class="select">
-                        <option value="">Sem técnico definido</option>
-                        @foreach($tecnicos as $t)
-                            <option value="{{ $t->id }}" @selected(old('tecnico_id') == $t->id)>{{ $t->name }}</option>
-                        @endforeach
-                    </select>
+                    @php
+                        $tecnicosOpcoes = ['' => 'Sem técnico definido'];
+                        foreach ($tecnicos as $t) { $tecnicosOpcoes[$t->id] = $t->name; }
+                    @endphp
+                    <x-combobox name="tecnico_id" id="tecnico_id" label="Técnico responsável" :options="$tecnicosOpcoes" :value="old('tecnico_id')" :search="true" />
                 </div>
                 <div class="campo">
                     <label for="prazo_estimado">Prazo estimado</label>
