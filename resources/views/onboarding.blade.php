@@ -54,7 +54,7 @@
         </div>
 
         <div>
-            <button type="submit" class="btn">Criar minha loja</button>
+            <button type="submit" class="btn">Criar loja</button>
         </div>
     </form>
 </div>
