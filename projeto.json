@@ -1,0 +1,33 @@
+{
+  "nome": "Bancada",
+  "slug": "bancada",
+  "descricao": "Ordens de serviço para assistência técnica: ficha de papel picotada em 7 estações numeradas, orçamento aprovado por link, pagamento completo na ficha, termo com garantia e etiqueta QR.",
+  "paleta": [
+    "#1E3631 campo-tapete-antiestatico",
+    "#152824 tapete-profundo",
+    "#27443E tapete-superficie",
+    "#F6F3EE papel-quente",
+    "#FFFFFF ficha",
+    "#1B1A18 tinta",
+    "#59544E tinta-secundaria",
+    "#B42318 vermelho-ferramenta-acao",
+    "#8A1A12 vermelho-ferramenta-escuro",
+    "#C88442 cobre-fita-presilha"
+  ],
+  "fontes": [
+    "Bricolage Grotesque",
+    "Inter",
+    "JetBrains Mono"
+  ],
+  "forma": "ficha de papel quente picotada com furo de presilha em cobre sobre tapete antiestático quadriculado, raio 4 e selos de estação numerados",
+  "navegacao": "trilho horizontal das 7 estações na landing (vertical no celular) e sidebar verde-tapete escuro com fita cobre no app logado, barra inferior no celular",
+  "anti_padrao": [
+    "hero em 2 colunas com screenshot",
+    "grade de cards iguais",
+    "fundo clarinho enterprise genérico",
+    "filete de 2px como única identidade",
+    "trocar tudo para Inter genérico"
+  ],
+  "campo": "tapete antiestático verde-acinzentado profundo (#1E3631) na landing e na sidebar do app, com ficha de papel quente (#F6F3EE) e ação vermelho-ferramenta (#B42318)",
+  "layout": "Forma: ficha de papel quente picotada com furo de presilha em cobre sobre tapete antiestático quadriculado, raio 4 e selos de estação numerados; Navegação: trilho horizontal das 7 estações na landing (vertical no celular) e sidebar verde-tapete escuro com fita cobre no app logado, barra inferior no celular; Anti-padrão: hero em 2 colunas com screenshot, grade de cards iguais, fundo clarinho enterprise genérico, filete de 2px como única identidade, trocar tudo para Inter genérico; Campo: tapete antiestático verde-acinzentado profundo (#1E3631) na landing e na sidebar do app, com ficha de papel quente (#F6F3EE) e ação vermelho-ferramenta (#B42318); assistência técnica em Laravel + Blade + Alpine.js + Vite com 7 estações, aprovação por link, pagamento completo na ficha e PDFs/QR; animação-assinatura: a ficha picotada desliza pelo trilho entre estações e o selo de estado assenta com transform/opacity, reversível e desligada sob prefers-reduced-motion"
+}
