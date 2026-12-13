@@ -78,9 +78,6 @@
                             <span class="nav-badge">{{ $sidebarOsCount }}</span>
                         @endif
                     </a>
-                    @can('create', \App\Models\OrdemServico::class)
-                        <a href="{{ route('os.create') }}" class="nav-item" @if(request()->routeIs('os.create')) aria-current="page" @endif>Nova OS</a>
-                    @endcan
                     <a href="{{ route('clientes.index') }}" class="nav-item" @if(request()->routeIs('clientes.*')) aria-current="page" @endif>Clientes</a>
                     <a href="{{ route('pecas.index') }}" class="nav-item" @if(request()->routeIs('pecas.*')) aria-current="page" @endif>
                         Peças

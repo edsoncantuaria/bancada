@@ -54,57 +54,24 @@
     </div>
 </section>
 
-<section class="kpi-grid" style="margin-top:20px" aria-label="Indicadores do dia">
-    <div class="kpi destaque">
-        <div class="kpi-rot">Urgentes na bancada</div>
-        <div class="kpi-num accent tnum" data-count-up="{{ $urgentes->count() }}">{{ $urgentes->count() }}</div>
-        <div class="kpi-sub">
-            @if($urgentes->isNotEmpty())
-                {{ $urgentes->take(2)->map(fn($o) => $o->numeroFormatado())->join(', ') }} em fila prioritária
-            @else
-                Nenhuma OS urgente aberta
-            @endif
-        </div>
-    </div>
-
-    <div class="kpi destaque">
-        <div class="kpi-rot">Atrasadas</div>
-        <div class="kpi-num accent tnum" data-count-up="{{ $atrasadas->count() }}">{{ $atrasadas->count() }}</div>
-        <div class="kpi-sub">Prazo estimado vencido</div>
-    </div>
-
-    <div class="kpi pronto-box">
-        <div class="kpi-rot">Prontas p/ entrega</div>
-        <div class="kpi-num tnum" data-count-up="{{ $prontas->count() }}">{{ $prontas->count() }}</div>
-        <div class="kpi-sub">
-            @if($prontas->isNotEmpty())
-                {{ $prontas->first()->numeroFormatado() }} aguardando retirada
-            @else
-                Nenhuma aguardando retirada
-            @endif
-        </div>
-    </div>
-
-    @if($user && $user->ehDono())
-        <div class="kpi">
-            <div class="kpi-rot">
-                Receita do dia
-                <span class="info dir">
-                    <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre a receita do dia"><span aria-hidden="true">i</span></button>
-                    <span class="popover" hidden>
-                        Soma dos pagamentos recebidos hoje (entrada, parcelas e restante), sem os estornados. Visível somente para o perfil Dono.
-                    </span>
-                </span>
-            </div>
-            <div class="kpi-num tnum">R$&nbsp;{{ number_format($receitaHojeCentavos / 100, 2, ',', '.') }}</div>
-            <div class="kpi-sub">{{ $entregasHoje }} entrega(s) hoje · <span class="mono">{{ $pecasAlerta->count() }}</span> peça(s) em alerta</div>
-        </div>
+<section class="excecoes" style="margin-top:16px" aria-label="Exceções do dia">
+    @php
+        $excecoes = [];
+        if ($urgentes->isNotEmpty()) $excecoes[] = ['label' => $urgentes->count().' urgente(s)', 'href' => route('os.index', ['prioridade' => 'urgente'])];
+        if ($atrasadas->isNotEmpty()) $excecoes[] = ['label' => $atrasadas->count().' atrasada(s)', 'href' => route('os.index', ['prioridade' => 'atrasada'])];
+        if ($prontas->isNotEmpty()) $excecoes[] = ['label' => $prontas->count().' pronta(s) p/ entrega', 'href' => route('os.index', ['status' => StatusOS::PRONTO])];
+        if ($pecasAlerta->isNotEmpty()) $excecoes[] = ['label' => $pecasAlerta->count().' peça(s) em alerta', 'href' => route('pecas.index', ['filtro' => 'alerta'])];
+    @endphp
+    @if($excecoes)
+        <span class="muted">Precisa de atenção:</span>
+        @foreach($excecoes as $ex)
+            <a class="excecao-link" href="{{ $ex['href'] }}">{{ $ex['label'] }} &rarr;</a>
+        @endforeach
     @else
-        <div class="kpi">
-            <div class="kpi-rot">Peças em alerta</div>
-            <div class="kpi-num {{ $pecasAlerta->count() > 0 ? 'accent' : '' }} tnum" data-count-up="{{ $pecasAlerta->count() }}">{{ $pecasAlerta->count() }}</div>
-            <div class="kpi-sub">Abaixo do mínimo no estoque</div>
-        </div>
+        <span class="muted">Sem exceções agora: nada urgente, atrasado ou em alerta.</span>
+    @endif
+    @if($user && $user->ehDono())
+        <span class="muted">· Receita do dia <strong class="mono">R$&nbsp;{{ number_format($receitaHojeCentavos / 100, 2, ',', '.') }}</strong> · {{ $entregasHoje }} entrega(s) hoje</span>
     @endif
 </section>
 
@@ -128,6 +95,8 @@
         <div><span class="k">A vencer em 7 dias ({{ $aReceber['parcelas_7_dias_count'] }})</span><strong class="mono">R$&nbsp;{{ number_format($aReceber['vencer_7_dias_centavos'] / 100, 2, ',', '.') }}</strong></div>
     </div>
     @if($aReceber['ordens_pendentes']->isNotEmpty())
+        <details class="sob-demanda">
+            <summary>Ver OS com saldo ({{ $aReceber['ordens_pendentes']->count() }})</summary>
         <div class="table-wrap" style="border:none;margin-top:12px">
             <table class="tbl">
                 <thead><tr><th>OS</th><th>Cliente</th><th>Próx. vencimento</th><th class="num">Pago</th><th class="num">Falta</th></tr></thead>
@@ -147,6 +116,7 @@
                 </tbody>
             </table>
         </div>
+        </details>
     @else
         <p class="muted" style="font-size:14px;margin-top:12px">Nenhum saldo pendente.</p>
     @endif
@@ -206,48 +176,19 @@
         @endif
     </div>
 
+    @if($pecasAlerta->isNotEmpty())
     <div class="stack">
-        <div class="ficha">
-            <div class="sec-title">
-                <h2>OS ativas por técnico</h2>
-                @if($user && $user->ehDono())
-                    <a href="{{ route('relatorios.index') }}" class="mono" style="font-size:12px">TEMPO MÉDIO &rarr;</a>
-                @endif
-            </div>
-            @php $maxTec = max(1, (int) ($porTecnico->max('total') ?? 1)); @endphp
-            @forelse($porTecnico as $idx => $tec)
-                <div class="bar-row">
-                    <div class="bar-meta">
-                        <strong>{{ $tec['nome'] }}</strong>
-                        <span class="mono">{{ $tec['total'] }} OS ativa(s)</span>
-                    </div>
-                    <div class="bar-track">
-                        <div class="bar-fill {{ $idx === 0 ? 'accent' : '' }}" style="width:{{ round(($tec['total'] / $maxTec) * 100) }}%"></div>
-                    </div>
-                </div>
-            @empty
-                <p class="muted" style="font-size:14px;">Nenhuma OS ativa no momento.</p>
-            @endforelse
-        </div>
-
-        <div class="ficha" style="border-left:4px solid {{ $pecasAlerta->isNotEmpty() ? 'var(--accent)' : 'var(--ink)' }}">
+        <div class="ficha" style="border-left:4px solid var(--accent)">
             <div class="sec-title">
                 <h3>Estoque de peças</h3>
-                @if($pecasAlerta->isNotEmpty())
-                    <span class="selo st-alerta">{{ $pecasAlerta->count() }} EM ALERTA</span>
-                @else
-                    <span class="selo st-pronto">EM DIA</span>
-                @endif
+                <span class="selo st-alerta">{{ $pecasAlerta->count() }} EM ALERTA</span>
             </div>
             <p class="muted" style="font-size:14px;margin-bottom:12px">
-                @if($pecasAlerta->isNotEmpty())
-                    {{ $pecasAlerta->take(2)->pluck('nome')->join(', ') }} abaixo do mínimo configurado.
-                @else
-                    Todas as peças cadastradas estão dentro do mínimo.
-                @endif
+                {{ $pecasAlerta->take(2)->pluck('nome')->join(', ') }} abaixo do mínimo configurado.
             </p>
-            <a href="{{ route('pecas.index', $pecasAlerta->isNotEmpty() ? ['filtro' => 'alerta'] : []) }}" class="btn btn-sec btn-sm">Revisar estoque de peças</a>
+            <a href="{{ route('pecas.index', ['filtro' => 'alerta']) }}" class="btn btn-sec btn-sm">Revisar estoque de peças</a>
         </div>
     </div>
+    @endif
 </section>
 @endsection
