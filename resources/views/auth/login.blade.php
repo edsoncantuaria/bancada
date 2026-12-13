@@ -26,7 +26,7 @@
 
         <hr class="picote">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px">
-            <a href="{{ route('password.request') }}">Esqueci minha senha</a>
+            <a href="{{ route('password.request') }}">Recuperar senha</a>
             <a href="{{ route('register') }}">Criar conta</a>
         </div>
     </div>

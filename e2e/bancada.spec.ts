@@ -76,7 +76,7 @@ test('fluxo completo, telas, a11y e regras', async ({ page, browser }) => {
 
   // Esqueci senha
   await page.goto('/esqueci-senha');
-  await expect(page.getByRole('heading', { name: 'Esqueci minha senha' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
   await checkA11y(page, 'esqueci');
   await noHorizontalOverflow(page);
 

@@ -29,7 +29,7 @@
             <h1 id="lp-titulo" class="lp-title">Cada aparelho vira uma ficha.<br>A ficha só sai da bancada entregue.</h1>
             <p class="lp-lede">7 estações numeradas, orçamento aprovado no celular, estoque de peças com baixa automática e acompanhamento público ao vivo.</p>
             <div class="cluster lp-cta">
-                <a class="btn" href="{{ route('register') }}">Criar minha conta</a>
+                <a class="btn" href="{{ route('register') }}">Criar conta</a>
                 <a class="btn btn-sec" href="{{ route('login') }}">Entrar</a>
             </div>
             <p class="lp-fine">Sem nota fiscal, sem cobrança online, sem ERP — foco total na ordem de serviço.</p>
@@ -144,7 +144,7 @@
                 </ul>
             </div>
         </div>
-        <div class="cluster lp-cta"><a class="btn" href="{{ route('register') }}">Criar minha conta</a></div>
+        <div class="cluster lp-cta"><a class="btn" href="{{ route('register') }}">Criar conta</a></div>
     </section>
 </div>
 @endsection
