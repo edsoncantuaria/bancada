@@ -138,12 +138,24 @@
     <p><strong>Defeito relatado:</strong> {{ $os->defeito_relatado }}</p>
 </section>
 
-<div class="grid-os" style="margin-top:20px">
+<div class="grid-os" x-data="{ aba: 'resumo' }" style="margin-top:20px">
     <div class="stack">
-        @include('os._diagnostico')
+        <div class="tabs-os" aria-label="Seções da OS">
+            <button type="button" class="tab-os" :class="{ 'ativo': aba === 'resumo' }" @click="aba = 'resumo'">Resumo</button>
+            <button type="button" class="tab-os" :class="{ 'ativo': aba === 'orcamento' }" @click="aba = 'orcamento'">Orçamento</button>
+            @if($verFinanceiro && ($os->status !== StatusOS::CANCELADO || $os->pagamentos->isNotEmpty()))
+                <button type="button" class="tab-os" :class="{ 'ativo': aba === 'pagamentos' }" @click="aba = 'pagamentos'">Pagamentos</button>
+            @endif
+            <button type="button" class="tab-os" :class="{ 'ativo': aba === 'saida' }" @click="aba = 'saida'">Saída</button>
+            <button type="button" class="tab-os" :class="{ 'ativo': aba === 'fotos' }" @click="aba = 'fotos'">Fotos/Docs</button>
+        </div>
+
+        <div x-show="aba === 'resumo'">
+            @include('os._diagnostico')
+        </div>
 
         {{-- Orçamento versionado --}}
-        <section class="ficha" aria-labelledby="sec-orcamento">
+        <section class="ficha" aria-labelledby="sec-orcamento" x-show="aba === 'orcamento'" x-cloak>
             <div class="sec-title">
                 <h2 id="sec-orcamento">
                     Orçamento
@@ -180,7 +192,7 @@
                     </form>
                 @endif
 
-                <div class="table-wrap" style="border:none">
+                <div class="table-wrap" tabindex="0" style="border:none">
                     <table class="tbl orcamento-table">
                         <thead>
                             <tr>
@@ -215,90 +227,23 @@
             @endif
 
             @can('orcar', $os)
-                <details style="margin-top:16px">
-                    <summary class="btn btn-sec" style="display:inline-flex;cursor:pointer">Novo orçamento / nova versão</summary>
-                    <form method="POST" action="{{ route('os.orcamento.salvar', $os) }}" class="stack" style="margin-top:16px">
-                        @csrf
-                        <div class="ficha" style="background:var(--bg);padding:14px">
-                            <div class="grid-2">
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-tipo">Tipo</label>
-                                    <select id="item-0-tipo" name="itens[0][tipo]" class="select">
-                                        <option value="servico">Serviço</option>
-                                        <option value="peca">Peça</option>
-                                    </select>
-                                </div>
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-peca">Peça do estoque (opcional)</label>
-                                    <select id="item-0-peca" name="itens[0][peca_id]" class="select">
-                                        <option value="">Sem vínculo com estoque</option>
-                                        @foreach($pecas as $peca)
-                                            <option value="{{ $peca->id }}">{{ $peca->sku }} — {{ $peca->nome }} (saldo {{ $peca->saldo }})</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-desc">Descrição</label>
-                                    <input id="item-0-desc" name="itens[0][descricao]" type="text" class="input" required>
-                                </div>
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-qtd">Qtd.</label>
-                                    <input id="item-0-qtd" name="itens[0][quantidade]" type="number" class="input mono" min="1" value="1" required>
-                                </div>
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-unit">Valor unitário (R$)</label>
-                                    <input id="item-0-unit" name="itens[0][valor_unitario]" type="text" class="input mono" required placeholder="0,00" inputmode="decimal">
-                                </div>
-                                <div class="campo" style="margin:0">
-                                    <label for="item-0-custo">Custo (R$, opcional)</label>
-                                    <input id="item-0-custo" name="itens[0][custo]" type="text" class="input mono" placeholder="0,00" inputmode="decimal">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="grid-2">
-                            <div class="campo" style="margin:0">
-                                <label for="desconto_tipo">Desconto</label>
-                                <select id="desconto_tipo" name="desconto_tipo" class="select">
-                                    <option value="">Sem desconto</option>
-                                    <option value="valor">Valor (R$)</option>
-                                    <option value="percentual">Percentual (%)</option>
-                                </select>
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="desconto_valor">Valor do desconto</label>
-                                <input id="desconto_valor" name="desconto_valor" type="text" class="input mono" inputmode="decimal">
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="garantia_dias">Garantia (dias)</label>
-                                <input id="garantia_dias" name="garantia_dias" type="number" class="input mono" min="0" value="{{ $os->garantia_dias ?? $os->loja->garantia_padrao_dias }}">
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="prazo_entrega_dias">Prazo de entrega (dias)</label>
-                                <input id="prazo_entrega_dias" name="prazo_entrega_dias" type="number" class="input mono" min="0">
-                            </div>
-                        </div>
-
-                        <div class="campo" style="margin:0">
-                            <label for="observacoes_orcamento">Observações</label>
-                            <textarea id="observacoes_orcamento" name="observacoes" class="textarea" rows="2"></textarea>
-                        </div>
-
-                        <div>
-                            <button type="submit" class="btn">Salvar orçamento</button>
-                        </div>
-                    </form>
-                </details>
+            @can('orcar', $os)
+                <div style="margin-top:16px">
+                    <button type="button" class="btn btn-sec" data-modal-open="modal-orcamento">Novo orçamento / nova versão</button>
+                </div>
+            @endcan
             @endcan
         </section>
 
         {{-- Havendo pagamento registrado, a seção aparece mesmo em OS cancelada: o dinheiro não some da tela. --}}
         @if($verFinanceiro && ($os->status !== StatusOS::CANCELADO || $os->pagamentos->isNotEmpty()))
-            @include('os._pagamentos')
+            <div x-show="aba === 'pagamentos'" x-cloak>
+                @include('os._pagamentos')
+            </div>
         @endif
 
         {{-- Laudo e checklist de saída (NOVO v1) --}}
-        <section id="secao-saida" class="ficha" aria-labelledby="sec-saida">
+        <section id="secao-saida" class="ficha" aria-labelledby="sec-saida" x-show="aba === 'saida'" x-cloak>
             <div class="sec-title">
                 <h2 id="sec-saida">
                     Laudo e checklist de saída
@@ -351,7 +296,7 @@
         </section>
 
         {{-- Checklist de entrada + Fotos --}}
-        <section class="ficha" aria-labelledby="sec-checklist">
+        <section class="ficha" aria-labelledby="sec-checklist" x-show="aba === 'resumo'">
             <div class="sec-title">
                 <h2 id="sec-checklist">Checklist de entrada</h2>
             </div>
@@ -366,7 +311,7 @@
             </div>
         </section>
 
-        <section class="ficha" aria-labelledby="sec-fotos">
+        <section class="ficha" aria-labelledby="sec-fotos" x-show="aba === 'fotos'" x-cloak>
             <div class="sec-title">
                 <h2 id="sec-fotos">Fotos</h2>
                 <span class="mono muted" style="font-size:11.5px">ACESSO SOMENTE AUTENTICADO</span>
@@ -397,6 +342,24 @@
                 </div>
                 <button type="submit" class="btn btn-sec">Enviar foto</button>
             </form>
+        </section>
+
+        <section class="ficha" aria-labelledby="sec-documentos" x-show="aba === 'fotos'" x-cloak>
+            <div class="sec-title">
+                <h2 id="sec-documentos">Documentos</h2>
+                <span style="flex:1"></span>
+                <div style="position:relative" x-data="{ docs: false }">
+                    <button type="button" class="btn btn-ghost btn-sm" @click="docs = !docs" :aria-expanded="docs" aria-label="Opções de documentos">&hellip;</button>
+                    <div x-show="docs" x-cloak @click.away="docs = false" class="k-menu">
+                        <a href="{{ route('os.documentos.entrada', $os) }}" target="_blank" rel="noopener">Comprovante de entrada (PDF)</a>
+                        <a href="{{ route('os.documentos.orcamento', $os) }}" target="_blank" rel="noopener">Orçamento (PDF)</a>
+                        <a href="{{ route('os.documentos.entrega', $os) }}" target="_blank" rel="noopener">Termo de entrega (PDF)</a>
+                        <a href="{{ route('os.documentos.etiqueta', $os) }}" target="_blank" rel="noopener">Etiqueta 60&times;40</a>
+                        <a href="{{ route('documentos.etiquetas.lote', ['ids' => [$os->id]]) }}" target="_blank" rel="noopener">Folha A4</a>
+                    </div>
+                </div>
+            </div>
+            <p class="muted" style="font-size:13.5px;margin:0">Comprovante, orçamento, termo e etiquetas em PDF.</p>
         </section>
     </div>
 
@@ -433,11 +396,13 @@
                     @csrf
                     <div class="campo" style="margin:0">
                         <label for="status">Mover para</label>
-                        <select id="status" name="status" class="select">
-                            @foreach($transicoes as $destino)
-                                <option value="{{ $destino }}">{{ StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '' }}{{ StatusOS::label($destino) }}</option>
-                            @endforeach
-                        </select>
+                        @php
+                            $destinosOpcoes = [];
+                            foreach ($transicoes as $destino) {
+                                $destinosOpcoes[$destino] = (StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '').StatusOS::label($destino);
+                            }
+                        @endphp
+                        <x-combobox name="status" id="status" label="Mover para" :options="$destinosOpcoes" :value="$transicoes[0] ?? ''" />
                     </div>
                     <div class="campo" style="margin:0">
                         <label for="nota">Nota (opcional)</label>
@@ -472,9 +437,7 @@
                         <p class="muted" style="font-size:13.5px;margin:0">Receba o restante e confirme a entrega num só passo.</p>
                         <div class="campo" style="margin:0">
                             <label for="forma_pagamento">Forma de pagamento do restante</label>
-                            <select id="forma_pagamento" name="forma_pagamento" class="select" required>
-                                @foreach($formasPagamento as $k => $rot)<option value="{{ $k }}">{{ $rot }}</option>@endforeach
-                            </select>
+                            <x-combobox name="forma_pagamento" id="forma_pagamento" label="Forma de pagamento do restante" :options="$formasPagamento" :value="array_key_first($formasPagamento)" />
                         </div>
                         <div class="campo" style="margin:0">
                             <label for="valor_recebido">Valor recebido (R$)</label>
@@ -484,7 +447,7 @@
                             <label for="observacao">Observação</label>
                             <input id="observacao" name="observacao" type="text" class="input" maxlength="500">
                         </div>
-                        <button type="submit" class="btn btn-block">Receber restante e confirmar entrega</button>
+                        <button type="submit" class="btn btn-block">Confirmar entrega</button>
                     @else
                         <p class="muted" style="font-size:13.5px;margin:0">
                             @if($os->totalAPagarCentavos() === 0) Sem valor a cobrar: a entrega é registrada com R$ 0,00.
@@ -512,21 +475,6 @@
                 </form>
             </section>
         @endif
-
-        <section class="ficha" aria-labelledby="sec-documentos">
-            <div class="sec-title">
-                <h2 id="sec-documentos">Documentos</h2>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px">
-                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.entrada', $os) }}" target="_blank" rel="noopener">Comprovante de entrada (PDF)</a>
-                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.orcamento', $os) }}" target="_blank" rel="noopener">Orçamento (PDF)</a>
-                <a class="btn btn-sec btn-block" href="{{ route('os.documentos.entrega', $os) }}" target="_blank" rel="noopener">Termo de entrega (PDF)</a>
-                <div class="cluster">
-                    <a class="btn btn-sec btn-sm" style="flex:1" href="{{ route('os.documentos.etiqueta', $os) }}" target="_blank" rel="noopener">Etiqueta 60&times;40</a>
-                    <a class="btn btn-sec btn-sm" style="flex:1" href="{{ route('documentos.etiquetas.lote', ['ids' => [$os->id]]) }}" target="_blank" rel="noopener">Folha A4</a>
-                </div>
-            </div>
-        </section>
 
         <section class="ficha" aria-labelledby="sec-avisar">
             <div class="sec-title">
@@ -576,4 +524,82 @@
         </section>
     </div>
 </div>
+
+@can('orcar', $os)
+<div id="modal-orcamento" class="modal-backdrop" data-modal-dialog role="dialog" aria-modal="true" aria-labelledby="t-orcamento" hidden>
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2 id="t-orcamento">Novo orçamento / nova versão</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+<form method="POST" action="{{ route('os.orcamento.salvar', $os) }}" class="stack">
+                        @csrf
+                        <div class="ficha" style="background:var(--bg);padding:14px">
+                            <div class="grid-2">
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-tipo">Tipo</label>
+                                    <x-combobox name="itens[0][tipo]" id="item-0-tipo" label="Tipo" :options="['servico' => 'Serviço', 'peca' => 'Peça']" value="servico" />
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-peca">Peça do estoque (opcional)</label>
+                                    @php
+                                        $pecasOpcoes = ['' => 'Sem vínculo com estoque'];
+                                        foreach ($pecas as $peca) {
+                                            $pecasOpcoes[$peca->id] = $peca->sku.' — '.$peca->nome.' (saldo '.$peca->saldo.')';
+                                        }
+                                    @endphp
+                                    <x-combobox name="itens[0][peca_id]" id="item-0-peca" label="Peça do estoque (opcional)" :options="$pecasOpcoes" value="" :search="true" />
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-desc">Descrição</label>
+                                    <input id="item-0-desc" name="itens[0][descricao]" type="text" class="input" required>
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-qtd">Qtd.</label>
+                                    <input id="item-0-qtd" name="itens[0][quantidade]" type="number" class="input mono" min="1" value="1" required>
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-unit">Valor unitário (R$)</label>
+                                    <input id="item-0-unit" name="itens[0][valor_unitario]" type="text" class="input mono" required placeholder="0,00" inputmode="decimal">
+                                </div>
+                                <div class="campo" style="margin:0">
+                                    <label for="item-0-custo">Custo (R$, opcional)</label>
+                                    <input id="item-0-custo" name="itens[0][custo]" type="text" class="input mono" placeholder="0,00" inputmode="decimal">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="campo" style="margin:0">
+                                <label for="desconto_tipo">Desconto</label>
+                                <x-combobox name="desconto_tipo" id="desconto_tipo" label="Desconto" :options="['' => 'Sem desconto', 'valor' => 'Valor (R$)', 'percentual' => 'Percentual (%)']" value="" />
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="desconto_valor">Valor do desconto</label>
+                                <input id="desconto_valor" name="desconto_valor" type="text" class="input mono" inputmode="decimal">
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="garantia_dias">Garantia (dias)</label>
+                                <input id="garantia_dias" name="garantia_dias" type="number" class="input mono" min="0" value="{{ $os->garantia_dias ?? $os->loja->garantia_padrao_dias }}">
+                            </div>
+                            <div class="campo" style="margin:0">
+                                <label for="prazo_entrega_dias">Prazo de entrega (dias)</label>
+                                <input id="prazo_entrega_dias" name="prazo_entrega_dias" type="number" class="input mono" min="0">
+                            </div>
+                        </div>
+
+                        <div class="campo" style="margin:0">
+                            <label for="observacoes_orcamento">Observações</label>
+                            <textarea id="observacoes_orcamento" name="observacoes" class="textarea" rows="2"></textarea>
+                        </div>
+
+                        <div class="modal-foot">
+                            <button type="button" class="btn btn-sec" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn">Salvar orçamento</button>
+                        </div>
+                    </form>
+    </div>
+</div>
+@endcan
+
 @endsection

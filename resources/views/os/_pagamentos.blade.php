@@ -56,7 +56,7 @@
 
     @if($os->parcelas->isNotEmpty())
         <h3 style="font-size:14px;margin:18px 0 8px">Parcelas</h3>
-        <div class="table-wrap" style="border:none">
+        <div class="table-wrap" tabindex="0" style="border:none">
             <table class="tbl">
                 <thead>
                     <tr><th>Parcela</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Ação</th></tr>
@@ -172,7 +172,7 @@
 
     <h3 style="font-size:14px;margin:18px 0 8px">Pagamentos registrados</h3>
     @if($os->pagamentos->isNotEmpty())
-        <div class="table-wrap" style="border:none">
+        <div class="table-wrap" tabindex="0" style="border:none">
             <table class="tbl">
                 <thead>
                     <tr><th>Recibo</th><th>Data</th><th>Tipo</th><th>Forma</th><th class="num">Valor</th><th>Por</th><th>Ações</th></tr>
