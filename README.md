@@ -18,7 +18,7 @@
 
 ## What it is
 
-A web app for phone, computer and appliance repair shops. Each device becomes a ticket that moves through seven numbered stations; the customer approves the quote and tracks repairs live from their phone; parts deduct automatically on completion; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and an "to receive" panel — no online gateway.
+A web app for phone, computer and appliance repair shops. Visual identity: perforated warm-paper service ticket sliding along a seven-station rail over a deep anti-static mat (`#1E3631`), with tool-red actions (`#B42318`), copper clip/tape accents, and self-hosted Bricolage Grotesque, Inter and JetBrains Mono typography. Each device becomes a ticket that moves through seven numbered stations; the customer approves the quote and tracks repairs live from their phone; parts deduct automatically on completion; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and an "to receive" panel — no online gateway.
 
 ## Quickstart
 
@@ -35,7 +35,7 @@ Expected output of `composer check` (formatting, static analysis and tests):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":152,"passed":152,"assertions":596,...}
+{"tool":"phpunit","result":"passed","tests":153,"passed":153,"assertions":618,...}
 ```
 
 ## What it validates

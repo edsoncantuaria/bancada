@@ -20,7 +20,7 @@
 
 ## O que é
 
-Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Cada aparelho vira uma ficha que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia e etiqueta com QR.
+Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Identidade visual: ficha de papel quente picotada correndo pelo trilho de 7 estações sobre tapete antiestático verde-acinzentado profundo (`#1E3631`), com vermelho-ferramenta (`#B42318`) em ação/carimbo, detalhes em cobre e tipografia auto-hospedada Bricolage Grotesque, Inter e JetBrains Mono. Cada aparelho vira uma ficha que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia e etiqueta com QR.
 
 ## O que não é
 
@@ -44,7 +44,7 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":152,"passed":152,"assertions":596,...}
+{"tool":"phpunit","result":"passed","tests":153,"passed":153,"assertions":618,...}
 ```
 
 ## Funcionalidades
