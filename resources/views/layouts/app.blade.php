@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#FFFFFF">
+    <meta name="theme-color" content="#1E3631">
     <meta name="description" content="{{ $description ?? 'Bancada: a ficha de cada aparelho, do balcão à entrega com garantia.' }}">
     <meta property="og:title" content="{{ $title ?? config('app.name') }}">
     <meta property="og:description" content="{{ $description ?? 'Ordens de serviço para assistência técnica. Da entrada à entrega.' }}">
@@ -23,10 +23,11 @@
 @php
     $user = auth()->user();
     $usarAppShell = $user !== null && $user->loja_id !== null && empty($publicLayout);
+    $ehLanding = !empty($landingLayout);
     $lojaAtual = $usarAppShell ? $user->loja : null;
     $mainClass = trim('app-main main-enter '.($wideMain ?? false ? 'wide' : ''));
 @endphp
-<body x-data>
+<body x-data @if($ehLanding) class="is-landing" @endif>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
     @if($usarAppShell)
@@ -174,12 +175,12 @@
             </div>
         </div>
     @else
-        <header class="pub-header topbar no-print">
+        <header class="pub-header topbar no-print {{ $ehLanding ? 'is-mat' : '' }}">
             <div class="pub-header-in topbar-inner">
                 <a href="{{ $user ? route('painel') : route('home') }}" class="brand">
                     <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                         <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                        <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
+                        <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--copper)"/>
                         <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
                         <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
                     </svg>
@@ -195,13 +196,13 @@
                         </form>
                     @else
                         @unless(request()->routeIs('login') || !empty($hideAuthNav))
-                            <a href="{{ route('login') }}" class="btn btn-sec btn-sm">Entrar</a>
+                            <a href="{{ route('login') }}" class="btn {{ $ehLanding ? 'lp-btn-ghost' : 'btn-sec' }} btn-sm">Entrar</a>
                         @endunless
                         @unless(request()->routeIs('register') || !empty($hideAuthNav))
-                            <a href="{{ route('register') }}" class="btn btn-sm">Criar conta</a>
+                            <a href="{{ route('register') }}" class="btn {{ $ehLanding ? 'lp-btn-primary' : '' }} btn-sm">{{ $ehLanding ? 'Abrir a bancada' : 'Criar conta' }}</a>
                         @endunless
                     @endauth
-                    <button type="button" class="theme-btn" data-toggle-theme aria-pressed="false">
+                    <button type="button" class="theme-btn {{ $ehLanding ? 'is-mat' : '' }}" data-toggle-theme aria-pressed="false">
                         <span class="sr-only">Tema: </span><span data-theme-label>Escuro</span>
                     </button>
                 </nav>
@@ -231,7 +232,7 @@
             @yield('content')
         </main>
 
-        <footer class="pub-footer site-footer no-print">
+        <footer class="pub-footer site-footer no-print {{ $ehLanding ? 'is-mat' : '' }}">
             <div class="wrap" style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;">
                 <p>Bancada — a ficha de cada aparelho, da entrada à entrega com garantia.</p>
                 <p>Sem nota fiscal, sem cobrança online, sem ERP.</p>

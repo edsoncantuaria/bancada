@@ -436,41 +436,74 @@ function initLanding() {
     );
     const slots = bench.querySelectorAll("[data-lp-slot]");
     const progFill = bench.querySelector("[data-lp-progress]");
+    const ticket = bench.querySelector("[data-lp-ticket]");
+    const stamp = bench.querySelector("[data-lp-stamp]");
     const pick = (sel) => bench.querySelector(sel);
 
-    const show = (i) => {
+    let lastStep = -1;
+
+    const show = (i, animate = true) => {
+        const prev = lastStep;
+        lastStep = i;
         slots.forEach((slot, k) => {
             slot.classList.toggle("is-done", k < i);
             slot.classList.toggle("is-active", k === i);
-            slot.setAttribute("aria-current", k === i ? "step" : "false");
+            const btn = slot.querySelector("[data-lp-slot-btn]") || slot;
+            btn.setAttribute("aria-current", k === i ? "step" : "false");
         });
         if (progFill) {
             const pct = Math.round(((i + 1) / steps.length) * 100);
             progFill.style.setProperty("--trilho-pct", `${pct}%`);
         }
+        const st = steps[i];
         const elN = pick("[data-lp-step-n]");
         if (elN) elN.textContent = String(i + 1);
         const elName = pick("[data-lp-step-name]");
-        if (elName) elName.textContent = steps[i].nome;
+        if (elName) elName.textContent = st.nome;
         const elText = pick("[data-lp-step-text]");
-        if (elText) elText.textContent = steps[i].texto;
+        if (elText) elText.textContent = st.texto;
+        const elProva = pick("[data-lp-step-prova]");
+        if (elProva && st.prova) elProva.textContent = st.prova;
         const elDias = pick("[data-lp-step-dias]");
-        if (elDias) elDias.textContent = steps[i].dias;
+        if (elDias) elDias.textContent = st.dias;
         const elVal = pick("[data-lp-step-valor]");
-        if (elVal) elVal.textContent = steps[i].valor;
+        if (elVal) elVal.textContent = st.valor;
+        const elPagto = pick("[data-lp-step-pagto]");
+        if (elPagto && st.pagto) elPagto.textContent = st.pagto;
+
+        if (stamp) {
+            stamp.textContent = st.selo || `${st.num} ${st.nome}`;
+            stamp.setAttribute("data-stage", st.chave || "");
+        }
+
+        if (!reduce && animate && prev !== -1 && prev !== i) {
+            const dir = i > prev ? 1 : -1;
+            if (ticket) {
+                ticket.style.setProperty("--slide-dir", String(dir));
+                ticket.classList.remove("is-sliding");
+                void ticket.offsetWidth;
+                ticket.classList.add("is-sliding");
+            }
+            if (stamp) {
+                stamp.classList.remove("is-stamping");
+                void stamp.offsetWidth;
+                stamp.classList.add("is-stamping");
+            }
+        }
     };
 
     bench.addEventListener("lp:step", (event) => {
         paused = true;
         current = Number(event.detail);
-        show(current);
+        show(current, true);
     });
 
     slots.forEach((slot, idx) => {
-        slot.addEventListener("click", () => {
+        const trigger = slot.querySelector("[data-lp-slot-btn]") || slot;
+        trigger.addEventListener("click", () => {
             paused = true;
             current = idx;
-            show(current);
+            show(current, true);
             if (pause) {
                 pause.setAttribute("aria-pressed", "true");
                 pause.textContent = "Retomar animação";
@@ -481,7 +514,7 @@ function initLanding() {
     const pause = bench.querySelector("[data-lp-pause]");
     let current = reduce ? 2 : 0;
     let paused = reduce;
-    show(current);
+    show(current, false);
     if (reduce) {
         if (pause) pause.hidden = true;
         return;
@@ -489,7 +522,7 @@ function initLanding() {
     const tick = () => {
         if (!paused && !document.hidden) {
             current = (current + 1) % steps.length;
-            show(current);
+            show(current, true);
         }
     };
     setInterval(tick, 2400);
