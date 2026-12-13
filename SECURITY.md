@@ -2,7 +2,7 @@
 
 ## Como relatar
 
-Envie os detalhes em privado ao mantenedor (e-mail no perfil do GitHub do repositório). Descreva o impacto e os passos para reproduzir; não inclua dados reais de clientes. Respondo em até 7 dias.
+Envie os detalhes em privado ao mantenedor (e-mail no perfil do GitHub do repositório). Descreva o impacto e os passos para reproduzir; não inclua dados reais de clientes. Resposta em até 7 dias.
 
 ## O que a Bancada já faz
 

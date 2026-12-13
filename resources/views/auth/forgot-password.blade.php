@@ -5,7 +5,7 @@
     <div class="recibo-card" style="max-width:460px;margin:0 auto">
         <p class="eyebrow">Recuperação de acesso</p>
         <h1 style="font-size:28px;margin-top:4px">Recuperar senha</h1>
-        <p class="muted" style="margin:6px 0 20px">Enviamos um link de uso único para redefinir sua senha.</p>
+        <p class="muted" style="margin:6px 0 20px">Um link de uso único para redefinir sua senha chega por e-mail.</p>
 
         <form method="POST" action="{{ route('password.email') }}">
             @csrf

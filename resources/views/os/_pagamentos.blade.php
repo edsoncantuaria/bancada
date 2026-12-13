@@ -66,7 +66,7 @@
                         @php
                             $sit = $parcela->situacaoEfetiva();
                             $waCobranca = $sit === 'vencida' && $waBase
-                                ? $waBase.'?text='.urlencode("Olá, {$os->cliente->nome}! Aqui é da {$os->loja->nome}. Lembrete da {$os->numeroFormatado()}: a parcela {$parcela->rotuloCurto()} de ".Moeda::formatar($parcela->valorAbertoCentavos()).' venceu em '.$parcela->vencimento->format('d/m/Y').'. Podemos combinar o pagamento?')
+                                ? $waBase.'?text='.urlencode("Olá, {$os->cliente->nome}! Aqui é da {$os->loja->nome}. Lembrete da {$os->numeroFormatado()}: a parcela {$parcela->rotuloCurto()} de ".Moeda::formatar($parcela->valorAbertoCentavos()).' venceu em '.$parcela->vencimento->format('d/m/Y').'. O pagamento pode ser combinado por aqui.')
                                 : null;
                         @endphp
                         <tr>
