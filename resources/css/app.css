@@ -1877,3 +1877,9 @@ body:has(.lp) { background: var(--surface); }
 .estacao.atual .estacao-dot, .estacao.is-active .estacao-dot { background: var(--accent); border-color: var(--accent); }
 @media (max-width: 860px) { .estacao.atual { border: 1px solid var(--line); box-shadow: inset 0 2px 0 var(--accent); } }
 td a:not(.btn), p a:not(.btn), li a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
+
+.excecoes{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;font-size:13px}
+.excecao-link{font-weight:600;color:var(--accent);text-decoration:none}
+.excecao-link:hover{text-decoration:underline}
+.sob-demanda{margin-top:12px}
+.sob-demanda summary{cursor:pointer;font-size:13px;font-weight:600;padding:8px 0}
