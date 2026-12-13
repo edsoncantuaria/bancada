@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#F6F3EE">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="description" content="{{ $description ?? 'Bancada: a ficha de cada aparelho, do balcão à entrega com garantia.' }}">
     <meta property="og:title" content="{{ $title ?? config('app.name') }}">
     <meta property="og:description" content="{{ $description ?? 'Ordens de serviço para assistência técnica. Da entrada à entrega.' }}">
@@ -34,7 +34,7 @@
             <a href="{{ route('painel') }}" class="brand" aria-label="Bancada, painel">
                 <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                     <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                    <rect x="2" y="2" width="5" height="24" rx="1" fill="var(--accent)"/>
+                    <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
                     <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
                     <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
                 </svg>
@@ -56,7 +56,7 @@
                     <a href="{{ route('painel') }}" class="brand" aria-label="Bancada, painel">
                         <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                             <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                            <rect x="2" y="2" width="5" height="24" rx="1" fill="var(--accent)"/>
+                            <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
                             <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
                             <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
                         </svg>
@@ -182,7 +182,7 @@
                 <a href="{{ $user ? route('painel') : route('home') }}" class="brand">
                     <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                         <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                        <rect x="2" y="2" width="5" height="24" rx="1" fill="var(--accent)"/>
+                        <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
                         <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
                         <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
                     </svg>

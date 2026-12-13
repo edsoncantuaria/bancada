@@ -19,3 +19,5 @@
 - **Cancelar exige estorno antes (A3)**: OS com pagamento ativo não é cancelada; havendo qualquer pagamento, a seção aparece mesmo em OS cancelada.
 - **Técnico não vê o financeiro (M5)**: mesma regra do painel (`receber`: dono e atendente) para a seção Pagamentos, recibo PDF, pagamentos no termo de entrega, valores no banner/entrega e registros de pagamento na linha do tempo. O total do orçamento segue visível, pois o técnico o monta.
 - **Número de recibo por contador na loja (M3)**: `lojas.ultimo_recibo`, com a escrita na linha da loja como primeira instrução da transação para serializar também no SQLite.
+
+- **Interface enterprise (13/12/2026)**: fundo neutro #F7F8FA, superfície e sidebar brancas, borda #E3E6EA, Inter 13px, títulos 16–18px/600 e acento azul-aço fino em seleção, foco e estado; sem bloco saturado, selo, tile ou metáfora. Regras de negócio, textos e valores intactos.

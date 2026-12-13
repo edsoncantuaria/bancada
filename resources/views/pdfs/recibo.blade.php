@@ -4,17 +4,17 @@
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1B1A18; margin: 24px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; }
 h1 { font-size: 18px; margin: 0 0 4px; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #C9C1B6; padding-bottom: 4px; }
-.muted { color: #6B6560; }
-.accent { color: #B42318; }
-.box { border: 1px solid #E3DED6; border-left: 3px solid #1B1A18; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; padding-bottom: 4px; }
+.muted { color: #5F6B7A; }
+.accent { color: #2F5D8A; }
+.box { border: 1px solid #E3E6EA; border-left: 3px solid #1A1D21; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
 .grid { width: 100%; border-collapse: collapse; }
 .grid td { padding: 4px 6px; vertical-align: top; }
-.label { color: #5B6470; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-.small { font-size: 10px; color: #6B6560; }
-.cancelado { border: 2px solid #B42318; color: #B42318; padding: 8px 12px; font-weight: bold; font-size: 16px; text-align: center; margin: 12px 0; }
+.label { color: #5F6B7A; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.small { font-size: 10px; color: #5F6B7A; }
+.cancelado { border: 2px solid #2F5D8A; color: #2F5D8A; padding: 8px 12px; font-weight: bold; font-size: 16px; text-align: center; margin: 12px 0; }
 .valor { font-size: 22px; font-weight: bold; }
 </style>
 </head>

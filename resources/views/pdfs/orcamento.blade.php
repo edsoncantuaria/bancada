@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1B1A18; margin: 24px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; }
 h1 { font-size: 18px; margin: 0 0 4px; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #C9C1B6; padding-bottom: 4px; }
-.muted { color: #6B6560; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; padding-bottom: 4px; }
+.muted { color: #5F6B7A; }
 table.items { width: 100%; border-collapse: collapse; margin-top: 8px; }
-table.items th, table.items td { border-bottom: 1px solid #E3DED6; padding: 6px 4px; text-align: left; }
-table.items th { font-size: 10px; text-transform: uppercase; color: #5B6470; }
+table.items th, table.items td { border-bottom: 1px solid #E3E6EA; padding: 6px 4px; text-align: left; }
+table.items th { font-size: 10px; text-transform: uppercase; color: #5F6B7A; }
 .right { text-align: right; }
-.total { font-size: 16px; font-weight: bold; color: #B42318; }
-.box { border: 1px solid #E3DED6; border-left: 3px solid #B42318; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
-.small { font-size: 10px; color: #6B6560; }
+.total { font-size: 16px; font-weight: bold; color: #2F5D8A; }
+.box { border: 1px solid #E3E6EA; border-left: 3px solid #2F5D8A; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+.small { font-size: 10px; color: #5F6B7A; }
 </style>
 </head>
 <body>

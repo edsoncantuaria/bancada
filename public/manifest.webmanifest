@@ -4,8 +4,8 @@
   "description": "A ficha de cada aparelho, do balcão à entrega com garantia.",
   "start_url": "/painel",
   "display": "standalone",
-  "background_color": "#F6F3EE",
-  "theme_color": "#F6F3EE",
+  "background_color": "#F7F8FA",
+  "theme_color": "#F7F8FA",
   "lang": "pt-BR",
   "icons": [
     {
