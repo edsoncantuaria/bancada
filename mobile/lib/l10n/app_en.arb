@@ -1,0 +1,83 @@
+{
+  "@@locale": "en",
+  "appTitle": "Bancada",
+  "loginTitle": "Service orders, from check-in to pickup",
+  "email": "Email",
+  "password": "Password",
+  "server": "Server URL",
+  "signIn": "Sign in",
+  "demo": "Explore the demo",
+  "demoHint": "Fictional orders, no server needed.",
+  "orders": "Service orders",
+  "search": "Search customer, device or defect",
+  "all": "All",
+  "emptyTitle": "No orders here",
+  "emptyBody": "When a device checks in, its ticket shows up on this bench.",
+  "newOrder": "New order",
+  "logout": "Sign out",
+  "demoBadge": "Demo",
+  "customer": "Customer",
+  "whatsapp": "WhatsApp",
+  "deviceType": "Device type",
+  "brand": "Brand",
+  "model": "Model",
+  "defect": "Reported defect",
+  "priority": "Priority",
+  "normal": "Normal",
+  "urgent": "Urgent",
+  "notes": "Internal notes",
+  "create": "Open order",
+  "required": "Required field",
+  "advance": "Move to",
+  "cancelOrder": "Cancel order",
+  "cancelReason": "Cancellation reason",
+  "confirm": "Confirm",
+  "back": "Back",
+  "photos": "Photos",
+  "addPhoto": "Add photo",
+  "camera": "Camera",
+  "gallery": "Gallery",
+  "whatsappMessage": "WhatsApp message",
+  "copied": "Message copied. Paste it in WhatsApp.",
+  "history": "History",
+  "diagnosis": "Diagnosis",
+  "internalNotes": "Internal notes",
+  "late": "Late",
+  "photosCount": "{count} photo(s)",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "stageRecebido": "Checked in",
+  "stageEmDiagnostico": "Diagnosing",
+  "stageAguardando": "Awaiting approval",
+  "stageAprovado": "Approved",
+  "stageEmConserto": "In repair",
+  "stagePronto": "Ready",
+  "stageEntregue": "Delivered",
+  "stageRecusado": "Declined",
+  "stageCancelado": "Cancelled",
+  "waTemplate": "Hi {name}! Your device ({device}) is now at stage: {stage}. Order {number}. Any questions, just reply here.",
+  "@waTemplate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      },
+      "stage": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "errorGeneric": "Something went wrong. Try again.",
+  "retry": "Retry",
+  "language": "Language"
+}

@@ -1,0 +1,83 @@
+{
+  "@@locale": "es",
+  "appTitle": "Bancada",
+  "loginTitle": "Órdenes de servicio, de la entrada a la entrega",
+  "email": "Correo",
+  "password": "Contraseña",
+  "server": "URL del servidor",
+  "signIn": "Entrar",
+  "demo": "Explorar la demostración",
+  "demoHint": "Órdenes ficticias, sin servidor.",
+  "orders": "Órdenes de servicio",
+  "search": "Buscar cliente, equipo o defecto",
+  "all": "Todas",
+  "emptyTitle": "Sin órdenes aquí",
+  "emptyBody": "Cuando entre un equipo, su ficha aparecerá en este banco.",
+  "newOrder": "Nueva orden",
+  "logout": "Salir",
+  "demoBadge": "Demostración",
+  "customer": "Cliente",
+  "whatsapp": "WhatsApp",
+  "deviceType": "Tipo de equipo",
+  "brand": "Marca",
+  "model": "Modelo",
+  "defect": "Defecto reportado",
+  "priority": "Prioridad",
+  "normal": "Normal",
+  "urgent": "Urgente",
+  "notes": "Notas internas",
+  "create": "Abrir orden",
+  "required": "Campo obligatorio",
+  "advance": "Avanzar a",
+  "cancelOrder": "Cancelar orden",
+  "cancelReason": "Motivo de cancelación",
+  "confirm": "Confirmar",
+  "back": "Volver",
+  "photos": "Fotos",
+  "addPhoto": "Añadir foto",
+  "camera": "Cámara",
+  "gallery": "Galería",
+  "whatsappMessage": "Mensaje de WhatsApp",
+  "copied": "Mensaje copiado. Pégalo en WhatsApp.",
+  "history": "Historial",
+  "diagnosis": "Diagnóstico",
+  "internalNotes": "Notas internas",
+  "late": "Atrasada",
+  "photosCount": "{count} foto(s)",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "stageRecebido": "Recibido",
+  "stageEmDiagnostico": "En diagnóstico",
+  "stageAguardando": "Esperando aprobación",
+  "stageAprovado": "Aprobado",
+  "stageEmConserto": "En reparación",
+  "stagePronto": "Listo",
+  "stageEntregue": "Entregado",
+  "stageRecusado": "Rechazado",
+  "stageCancelado": "Cancelado",
+  "waTemplate": "¡Hola, {name}! Tu equipo ({device}) está en la etapa: {stage}. Orden {number}. Cualquier duda, responde por aquí.",
+  "@waTemplate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      },
+      "stage": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "errorGeneric": "Algo salió mal. Inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "language": "Idioma"
+}

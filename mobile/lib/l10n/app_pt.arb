@@ -1,0 +1,83 @@
+{
+  "@@locale": "pt",
+  "appTitle": "Bancada",
+  "loginTitle": "Ordens de serviço, da entrada à entrega",
+  "email": "E-mail",
+  "password": "Senha",
+  "server": "URL do servidor",
+  "signIn": "Entrar",
+  "demo": "Explorar a demonstração",
+  "demoHint": "OS fictícias, sem precisar de servidor.",
+  "orders": "Ordens de serviço",
+  "search": "Buscar cliente, aparelho ou defeito",
+  "all": "Todas",
+  "emptyTitle": "Nenhuma OS aqui",
+  "emptyBody": "Quando um aparelho entrar, a ficha dele aparece nesta bancada.",
+  "newOrder": "Nova OS",
+  "logout": "Sair",
+  "demoBadge": "Demonstração",
+  "customer": "Cliente",
+  "whatsapp": "WhatsApp",
+  "deviceType": "Tipo de aparelho",
+  "brand": "Marca",
+  "model": "Modelo",
+  "defect": "Defeito relatado",
+  "priority": "Prioridade",
+  "normal": "Normal",
+  "urgent": "Urgente",
+  "notes": "Observações internas",
+  "create": "Abrir OS",
+  "required": "Campo obrigatório",
+  "advance": "Avançar para",
+  "cancelOrder": "Cancelar OS",
+  "cancelReason": "Motivo do cancelamento",
+  "confirm": "Confirmar",
+  "back": "Voltar",
+  "photos": "Fotos",
+  "addPhoto": "Adicionar foto",
+  "camera": "Câmera",
+  "gallery": "Galeria",
+  "whatsappMessage": "Mensagem de WhatsApp",
+  "copied": "Mensagem copiada. Cole no WhatsApp.",
+  "history": "Histórico",
+  "diagnosis": "Diagnóstico",
+  "internalNotes": "Observações internas",
+  "late": "Atrasada",
+  "photosCount": "{count} foto(s)",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "stageRecebido": "Recebido",
+  "stageEmDiagnostico": "Em diagnóstico",
+  "stageAguardando": "Aguardando aprovação",
+  "stageAprovado": "Aprovado",
+  "stageEmConserto": "Em conserto",
+  "stagePronto": "Pronto",
+  "stageEntregue": "Entregue",
+  "stageRecusado": "Recusado",
+  "stageCancelado": "Cancelado",
+  "waTemplate": "Olá, {name}! Seu aparelho ({device}) está na etapa: {stage}. Ordem {number}. Qualquer dúvida, responda por aqui.",
+  "@waTemplate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      },
+      "stage": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "errorGeneric": "Algo deu errado. Tente de novo.",
+  "retry": "Tentar de novo",
+  "language": "Idioma"
+}

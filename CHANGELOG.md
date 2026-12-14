@@ -3,6 +3,7 @@
 ## [Não publicado]
 
 ### Adicionado
+- App Android em Flutter (`mobile/`): login, lista de OS, detalhe com trilho das 7 estações, avanço de etapa, fotos pela câmera/galeria, abertura de OS e mensagem de WhatsApp pronta, em inglês (padrão), português e espanhol, com modo demonstração offline de OS fictícias. API móvel `/api/v1` com token Bearer (hash no banco, expiração de 30 dias, revogação no logout), mesmas policies, isolamento por loja e travas da ficha web; a entrega continua na web, com o recebimento do saldo.
 - Pagamento completo na ficha da OS: plano de pagamento (à vista, entrada de 50% + restante na entrega ou parcelado em 2–12x sem juros, soma fechando exatamente com o total com ajuste de centavos na última parcela), pagamento parcial a qualquer momento com saldo sempre visível (Total · Pago · Falta), baixa por parcela com vencimento mensal, entrega somente com saldo zero (restante recebido no mesmo passo da confirmação), recibo PDF por pagamento (número REC-0000, parcela x/y, saldo após o pagamento), estorno com motivo obrigatório (restaura as parcelas abatidas, recibo marcado como CANCELADO, nunca apaga o registro) e "Cobrar no WhatsApp" na parcela vencida.
 - "A receber" no painel e nos relatórios: pendente, vencido e a vencer em 7 dias, com link para as OS; CSV de relatórios inclui os pagamentos do mês (inclusive estornados).
 - Diagnóstico técnico registrado na ficha da OS (selo PENDENTE/REGISTRADO, nota na linha do tempo); envio do orçamento exige diagnóstico preenchido.

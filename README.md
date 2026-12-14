@@ -48,11 +48,20 @@ Expected output of `composer check` (formatting, static analysis and tests):
 - Public link: wrong token, expired, old version, decision already made.
 - UI: axe with `color-contrast` enabled, computed-contrast test for every button and link, no horizontal overflow at 360/768/1440, light and dark themes.
 
+## Mobile app (Flutter)
+
+`mobile/` is the Android client: sign-in, service-order list, ticket detail
+with the 7-station track, stage advance, photos, new ticket and a ready-to-copy
+WhatsApp message, in English (default), Portuguese and Spanish. It talks to
+the `/api/v1` API (Bearer token, hashed at rest, 30-day expiry) and also has an
+offline demo mode with fictional orders. See [mobile/README.md](mobile/README.md).
+
 ## How to test
 
 ```bash
 composer check       # Pint, Larastan level 5, PHPUnit (same as CI)
 npm run test:e2e     # Playwright + axe against the built app
+cd mobile && flutter analyze && flutter test   # mobile app
 ```
 
 ## License
