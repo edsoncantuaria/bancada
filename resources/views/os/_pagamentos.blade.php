@@ -89,10 +89,7 @@
                                         <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="stack" style="gap:6px;min-width:150px">
                                             @csrf
                                             <input type="hidden" name="parcela_id" value="{{ $parcela->id }}">
-                                            <label class="sr-only" for="forma-p{{ $parcela->id }}">Forma da parcela {{ $parcela->rotuloCurto() }}</label>
-                                            <select id="forma-p{{ $parcela->id }}" name="forma" class="select" style="width:100%">
-                                                @foreach($formasPagamento as $k => $rot)<option value="{{ $k }}">{{ $rot }}</option>@endforeach
-                                            </select>
+                                            <x-combobox name="forma" id="forma-p{{ $parcela->id }}" label="Forma da parcela {{ $parcela->rotuloCurto() }}" :options="$formasPagamento" :value="array_key_first($formasPagamento)" />
                                             <button type="submit" class="btn btn-sm" style="white-space:nowrap">Dar baixa</button>
                                         </form>
                                     @endcan
@@ -125,9 +122,7 @@
                             </div>
                             <div class="campo" style="margin:0">
                                 <label for="pg-forma">Forma</label>
-                                <select id="pg-forma" name="forma" class="select">
-                                    @foreach($formasPagamento as $k => $rot)<option value="{{ $k }}">{{ $rot }}</option>@endforeach
-                                </select>
+                                <x-combobox name="forma" id="pg-forma" label="Forma" :options="$formasPagamento" :value="old('forma', array_key_first($formasPagamento))" />
                             </div>
                             <div class="campo" style="margin:0">
                                 <label for="pg-data">Data</label>
@@ -150,9 +145,11 @@
                         <div class="grid-2">
                             <div class="campo" style="margin:0">
                                 <label for="pl-plano">Plano</label>
-                                <select id="pl-plano" name="plano" class="select" x-model="plano">
-                                    @foreach(CalculadoraParcelas::planos() as $p)<option value="{{ $p }}">{{ CalculadoraParcelas::labelPlano($p) }}</option>@endforeach
-                                </select>
+                                @php
+                                    $planosOpcoes = [];
+                                    foreach (CalculadoraParcelas::planos() as $p) { $planosOpcoes[$p] = CalculadoraParcelas::labelPlano($p); }
+                                @endphp
+                                <x-combobox name="plano" id="pl-plano" label="Plano" :options="$planosOpcoes" :value="CalculadoraParcelas::PLANO_A_VISTA" input-attrs='x-model="plano"' />
                             </div>
                             <div class="campo" style="margin:0" x-show="plano === '{{ CalculadoraParcelas::PLANO_PARCELADO }}'">
                                 <label for="pl-n">Parcelas (2 a 12)</label>
