@@ -600,6 +600,7 @@ function initCombobox() {
             const input = combo.querySelector('input[type="hidden"]');
             input.value = opcao.getAttribute("data-value");
             sincronizarCombo(input);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
             input.dispatchEvent(new Event("change", { bubbles: true }));
             fecharCombos();
             const form = combo.closest("form");

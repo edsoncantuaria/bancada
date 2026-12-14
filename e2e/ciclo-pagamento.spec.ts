@@ -237,7 +237,10 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
 
     await irAba(page, "Pagamentos");
     await page.getByText("Definir plano", { exact: true }).click();
-    await page.locator("#pl-plano").selectOption("entrada_50");
+    await page.getByRole("button", { name: /Plano:/ }).click();
+    await page
+        .getByRole("option", { name: "Entrada 50% + restante na entrega" })
+        .click();
     await page.getByRole("button", { name: "Gerar parcelas" }).click();
     await expect(page.getByText("Plano de pagamento definido.")).toBeVisible();
     await irAba(page, "Pagamentos");
