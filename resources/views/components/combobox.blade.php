@@ -23,7 +23,7 @@
     <input type="hidden" @if($name !== "") name="{{ $name }}" @endif id="{{ $comboId }}" value="{{ $value }}" data-label="{{ $rotuloAtual }}" @if($required) required @endif {!! $inputAttrs !!}>
     <button type="button" class="combo-btn" data-combo-btn aria-haspopup="listbox" aria-expanded="false" @if($label) aria-label="{{ $label }}: {{ $rotuloAtual }}" @endif>
         <span data-combo-label>{{ $rotuloAtual }}</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path data-morph-chev data-morph-down="M4 8l8 8 8-8" data-morph-up="M4 16l8-8 8 8" d="M4 8l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="combo-menu" data-combo-menu role="listbox" hidden>
         @if($search)
