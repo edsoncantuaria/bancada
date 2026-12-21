@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#1E3631">
-    <meta name="description" content="{{ $description ?? 'Bancada: a ficha de cada aparelho, do balcão à entrega com garantia.' }}">
+    <meta name="theme-color" content="#EAECEF">
+    <meta name="description" content="{{ $description ?? 'Ordens de serviço para assistência técnica: da entrada do aparelho à entrega com garantia.' }}">
     <meta property="og:title" content="{{ $title ?? config('app.name') }}">
     <meta property="og:description" content="{{ $description ?? 'Ordens de serviço para assistência técnica. Da entrada à entrega.' }}">
     <link rel="canonical" href="{{ url()->current() }}">
@@ -33,12 +33,7 @@
     @if($usarAppShell)
         <header class="mob-top no-print">
             <a href="{{ route('painel') }}" class="brand" aria-label="Bancada, painel">
-                <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                    <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                    <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
-                    <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
-                </svg>
+                <span class="brand-selo"><x-icon name="circuit-board" /></span>
                 <span>Bancada</span>
             </a>
             <div style="display:flex;gap:8px;align-items:center">
@@ -55,12 +50,7 @@
             <aside class="sidebar no-print" aria-label="Menu da oficina">
                 <div class="sidebar-head">
                     <a href="{{ route('painel') }}" class="brand" aria-label="Bancada, painel">
-                        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                            <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                            <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--accent)"/>
-                            <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
-                            <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
-                        </svg>
+                        <span class="brand-selo"><x-icon name="circuit-board" /></span>
                         <span>Bancada</span>
                     </a>
                     @if($lojaAtual)
@@ -72,29 +62,26 @@
                 </div>
 
                 <nav class="sidebar-nav" aria-label="Principal">
-                    <a href="{{ route('painel') }}" class="nav-item" @if(request()->routeIs('painel')) aria-current="page" @endif>Painel</a>
+                    <a href="{{ route('painel') }}" class="nav-item" @if(request()->routeIs('painel')) aria-current="page" @endif><x-icon name="layout-dashboard" />Painel</a>
                     <a href="{{ route('os.index') }}" class="nav-item" @if(request()->routeIs('os.index') || request()->routeIs('os.show')) aria-current="page" @endif>
-                        Quadro
-                        @if(isset($sidebarOsCount) && $sidebarOsCount > 0)
-                            <span class="nav-badge">{{ $sidebarOsCount }}</span>
-                        @endif
+                        <x-icon name=\"square-kanban\" />Quadro
                     </a>
-                    <a href="{{ route('clientes.index') }}" class="nav-item" @if(request()->routeIs('clientes.*')) aria-current="page" @endif>Clientes</a>
+                    <a href="{{ route('clientes.index') }}" class="nav-item" @if(request()->routeIs('clientes.*')) aria-current="page" @endif><x-icon name="users" />Clientes</a>
                     <a href="{{ route('pecas.index') }}" class="nav-item" @if(request()->routeIs('pecas.*')) aria-current="page" @endif>
-                        Peças
-                        @if(isset($sidebarPecasAlertaCount) && $sidebarPecasAlertaCount > 0)
-                            <span class="nav-badge">{{ $sidebarPecasAlertaCount }}</span>
-                        @endif
+                        <x-icon name=\"package\" />Peças
                     </a>
 
                     @if($user->ehDono())
                         <div class="nav-sep" role="separator"></div>
-                        <a href="{{ route('relatorios.index') }}" class="nav-item" @if(request()->routeIs('relatorios.*')) aria-current="page" @endif>Relatórios</a>
-                        <a href="{{ route('equipe.index') }}" class="nav-item" @if(request()->routeIs('equipe.*') || request()->routeIs('convites.*')) aria-current="page" @endif>Equipe</a>
-                        <a href="{{ route('configuracoes.edit') }}" class="nav-item" @if(request()->routeIs('configuracoes.*')) aria-current="page" @endif>Configurações</a>
+                        <a href="{{ route('relatorios.index') }}" class="nav-item" @if(request()->routeIs('relatorios.*')) aria-current="page" @endif><x-icon name="chart-column" />Relatórios</a>
+                        <a href="{{ route('equipe.index') }}" class="nav-item" @if(request()->routeIs('equipe.*') || request()->routeIs('convites.*')) aria-current="page" @endif><x-icon name="users" />Equipe</a>
+                        <a href="{{ route('configuracoes.edit') }}" class="nav-item" @if(request()->routeIs('configuracoes.*')) aria-current="page" @endif><x-icon name="settings" />Configurações</a>
                     @endif
                 </nav>
 
+                @can('create', \App\Models\OrdemServico::class)
+                    <a href="{{ route('os.create') }}" class="btn btn-sm"><x-icon name="plus" /> Nova OS</a>
+                @endcan
                 <div class="sidebar-foot">
                     <div class="foot-row">
                         <button type="button" class="theme-btn" data-toggle-theme aria-pressed="false" style="flex:1">
@@ -139,23 +126,23 @@
 
         <nav class="mob-bottom no-print" aria-label="Menu rápido mobile">
             <a href="{{ route('painel') }}" @if(request()->routeIs('painel')) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <x-icon name="layout-dashboard" />
                 <span>Painel</span>
             </a>
             <a href="{{ route('os.index') }}" @if(request()->routeIs('os.index') || request()->routeIs('os.show')) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="11"/><rect x="17" y="4" width="4" height="14"/></svg>
+                <x-icon name="square-kanban" />
                 <span>Quadro</span>
             </a>
             <a href="{{ route('os.create') }}" @if(request()->routeIs('os.create')) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                <x-icon name="circle-plus" />
                 <span>Nova OS</span>
             </a>
             <a href="{{ route('pecas.index') }}" @if(request()->routeIs('pecas.*')) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+                <x-icon name="package" />
                 <span>Peças</span>
             </a>
             <button type="button" id="btn-mob-mais" aria-expanded="false" aria-controls="mob-drawer">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <x-icon name="menu" />
                 <span>Mais</span>
             </button>
         </nav>
@@ -178,12 +165,7 @@
         <header class="pub-header topbar no-print {{ $ehLanding ? 'is-mat' : '' }}">
             <div class="pub-header-in topbar-inner">
                 <a href="{{ $user ? route('painel') : route('home') }}" class="brand">
-                    <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                        <rect x="2" y="2" width="24" height="24" rx="3" stroke="currentColor" stroke-width="2"/>
-                        <rect x="2" y="2" width="3" height="24" rx="1" fill="var(--copper)"/>
-                        <circle cx="15" cy="9" r="2.2" stroke="currentColor" stroke-width="1.8"/>
-                        <path d="M11 16h9M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
-                    </svg>
+                    <span class="brand-selo"><x-icon name="circuit-board" /></span>
                     <span>{{ $publicBrand ?? 'Bancada' }}</span>
                 </a>
 
@@ -199,7 +181,7 @@
                             <a href="{{ route('login') }}" class="btn {{ $ehLanding ? 'lp-btn-ghost' : 'btn-sec' }} btn-sm">Entrar</a>
                         @endunless
                         @unless(request()->routeIs('register') || !empty($hideAuthNav))
-                            <a href="{{ route('register') }}" class="btn {{ $ehLanding ? 'lp-btn-primary' : '' }} btn-sm">{{ $ehLanding ? 'Abrir a bancada' : 'Criar conta' }}</a>
+                            <a href="{{ route('register') }}" class="btn {{ $ehLanding ? 'lp-btn-primary' : '' }} btn-sm">{{ $ehLanding ? 'Criar conta' : 'Criar conta' }}</a>
                         @endunless
                     @endauth
                     <button type="button" class="theme-btn {{ $ehLanding ? 'is-mat' : '' }}" data-toggle-theme aria-pressed="false">
@@ -234,7 +216,7 @@
 
         <footer class="pub-footer site-footer no-print {{ $ehLanding ? 'is-mat' : '' }}">
             <div class="wrap" style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;">
-                <p>Bancada — a ficha de cada aparelho, da entrada à entrega com garantia.</p>
+                <p>Bancada — ordens de serviço para assistência técnica, da entrada à entrega com garantia.</p>
                 <p>Sem nota fiscal, sem cobrança online, sem ERP.</p>
             </div>
         </footer>

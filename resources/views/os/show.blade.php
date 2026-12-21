@@ -29,7 +29,7 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
             <h1>{{ $os->numeroFormatado() }}</h1>
             <span class="selo st-{{ $os->status }}">
-                @if(StatusOS::numero($os->status) !== 'XX')<span class="st-num">{{ StatusOS::numero($os->status) }}</span>@endif
+                
                 {{ StatusOS::labelCurta($os->status) }}
             </span>
             @if($os->prioridade === 'urgente')
@@ -81,7 +81,7 @@
                 @endphp
                 <div class="estacao {{ $cls }}" aria-current="{{ $idx === $idxAtual ? 'step' : 'false' }}">
                     <span class="estacao-head">
-                        <span class="estacao-num">{{ StatusOS::numero($estacao) }}</span>
+                        
                         <span class="estacao-dot" aria-hidden="true"></span>
                     </span>
                     <span class="estacao-nome">{{ StatusOS::labelCurta($estacao) }}</span>
@@ -250,7 +250,7 @@
                     <span class="info">
                         <button type="button" class="info-btn" aria-expanded="false" aria-label="Sobre o checklist de saída"><span aria-hidden="true">i</span></button>
                         <span class="popover" hidden>
-                            Os 6 testes finais precisam estar conferidos antes de mover a OS de <strong>05 Conserto</strong> para <strong>06 Pronto</strong>. O laudo técnico sai no termo de entrega.
+                            Os 6 testes finais precisam estar conferidos antes de mover a OS de <strong>Conserto</strong> para <strong>Pronto</strong>. O laudo técnico sai no termo de entrega.
                         </span>
                     </span>
                 </h2>
@@ -378,7 +378,7 @@
             @if(!empty($transicoes))
                 @if($os->status === StatusOS::EM_CONSERTO && ! $saidaCompleto)
                     <div class="alert alert-error" style="font-size:13.5px;margin-bottom:12px">
-                        Trava ativa: conclua os {{ $saidaTotal }} testes do <strong>checklist de saída</strong> ({{ $saidaFeitos }}/{{ $saidaTotal }}) antes de mover para <strong>06 Pronto</strong>.
+                        Trava ativa: conclua os {{ $saidaTotal }} testes do <strong>checklist de saída</strong> ({{ $saidaFeitos }}/{{ $saidaTotal }}) antes de mover para <strong>Pronto</strong>.
                     </div>
                 @endif
                 @if($os->status === StatusOS::AGUARDANDO_APROVACAO)
@@ -399,7 +399,7 @@
                         @php
                             $destinosOpcoes = [];
                             foreach ($transicoes as $destino) {
-                                $destinosOpcoes[$destino] = (StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '').StatusOS::label($destino);
+                                $destinosOpcoes[$destino] = StatusOS::label($destino);
                             }
                         @endphp
                         <x-combobox name="status" id="status" label="Mover para" :options="$destinosOpcoes" :value="$transicoes[0] ?? ''" />

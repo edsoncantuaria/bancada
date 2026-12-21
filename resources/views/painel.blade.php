@@ -8,9 +8,9 @@
 
 <div class="page-head">
     <div>
-        <div class="eyebrow">Hoje na bancada · {{ now()->format('d/m/Y') }}</div>
+        <div class="eyebrow">Hoje na assistência · {{ now()->format('d/m/Y') }}</div>
         <h1>Painel</h1>
-        <p class="page-lead">Quantas ordens estão em cada estação agora, o que pede atenção e o que está pronto para retirada.</p>
+        <p class="page-lead">Quantas ordens estão em cada etapa agora, o que pede atenção e o que está pronto para retirada.</p>
     </div>
     <div class="head-actions">
         <a href="{{ route('os.index') }}" class="btn btn-sec">Abrir quadro</a>
@@ -20,19 +20,19 @@
     </div>
 </div>
 
-<section aria-label="Trilho da bancada">
+<section aria-label="Etapas das ordens de serviço">
     <div class="sec-title">
         <h2>
-            Trilho da bancada
+            Etapas do conserto
             <span class="info">
-                <button type="button" class="info-btn" aria-expanded="false" aria-label="Como ler o trilho"><span aria-hidden="true">i</span></button>
+                <button type="button" class="info-btn" aria-expanded="false" aria-label="Como ler as etapas"><span aria-hidden="true">i</span></button>
                 <span class="popover" hidden>
-                    Cada aparelho percorre as 7 estações numeradas. Clique em qualquer estação para abrir o quadro filtrado.
+                    Cada aparelho percorre as etapas do conserto. Toque em uma etapa para abrir o quadro filtrado.
                 </span>
             </span>
         </h2>
         <span class="mono muted" style="font-size:12.5px">
-            {{ $totalOrdens }} OS ({{ $totalNoTrilho }} no trilho · {{ $totalEncerradas }} encerradas)
+            {{ $totalOrdens }} OS ({{ $totalNoTrilho }} em andamento · {{ $totalEncerradas }} encerradas)
         </span>
     </div>
 
@@ -44,7 +44,7 @@
             @endphp
             <a href="{{ route('os.index', ['status' => $estacao]) }}" class="estacao {{ $cls }}">
                 <span class="estacao-head">
-                    <span class="estacao-num">{{ StatusOS::numero($estacao) }}</span>
+                    
                     <span class="estacao-dot" aria-hidden="true"></span>
                 </span>
                 <span class="estacao-val tnum" data-count-up="{{ $qtd }}">{{ $qtd }}</span>
@@ -95,8 +95,9 @@
         <div><span class="k">A vencer em 7 dias ({{ $aReceber['parcelas_7_dias_count'] }})</span><strong class="mono">R$&nbsp;{{ number_format($aReceber['vencer_7_dias_centavos'] / 100, 2, ',', '.') }}</strong></div>
     </div>
     @if($aReceber['ordens_pendentes']->isNotEmpty())
-        <details class="sob-demanda">
-            <summary>Ver OS com saldo ({{ $aReceber['ordens_pendentes']->count() }})</summary>
+        <div x-data="{ aberto: false }">
+            <button type="button" class="btn btn-sec btn-sm disclosure-btn" :aria-expanded="aberto" @click="aberto = !aberto">Ver OS com saldo ({{ $aReceber['ordens_pendentes']->count() }}) <x-icon name="chevron-down" /></button>
+            <div x-show="aberto" x-cloak>
         <div class="table-wrap" style="border:none;margin-top:12px">
             <table class="tbl">
                 <thead><tr><th>OS</th><th>Cliente</th><th>Próx. vencimento</th><th class="num">Pago</th><th class="num">Falta</th></tr></thead>
@@ -116,7 +117,8 @@
                 </tbody>
             </table>
         </div>
-        </details>
+            </div>
+        </div>
     @else
         <p class="muted" style="font-size:14px;margin-top:12px">Nenhum saldo pendente.</p>
     @endif
@@ -153,7 +155,7 @@
                                 <td>
                                     <div style="display:flex;gap:4px;flex-wrap:wrap">
                                         <span class="selo st-{{ $os->status }}">
-                                            <span class="st-num">{{ StatusOS::numero($os->status) }}</span>
+                                            
                                             {{ StatusOS::labelCurta($os->status) }}
                                         </span>
                                         @if($os->prioridade === 'urgente')

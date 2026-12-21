@@ -88,7 +88,7 @@
                                 <div class="tl-head">
                                     <a href="{{ route('os.show', $os) }}" class="mono">{{ $os->numeroFormatado() }}</a>
                                     <span class="selo st-{{ $os->status }}">
-                                        @if(StatusOS::numero($os->status) !== 'XX')<span class="st-num">{{ StatusOS::numero($os->status) }}</span>@endif
+                                        
                                         {{ StatusOS::labelCurta($os->status) }}
                                     </span>
                                     @if($orc)

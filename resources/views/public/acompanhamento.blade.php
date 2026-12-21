@@ -25,7 +25,7 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span class="os-codigo">{{ $os->numeroFormatado() }}</span>
                 <span class="selo st-{{ $os->status }}">
-                    @if(StatusOS::numero($os->status) !== 'XX')<span class="st-num">{{ StatusOS::numero($os->status) }}</span>@endif
+                    
                     {{ StatusOS::labelCurta($os->status) }}
                 </span>
             </div>
@@ -35,7 +35,6 @@
         <h1 style="font-size:clamp(24px,4vw,32px);margin-top:12px">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}</h1>
         <p style="margin-top:6px;font-weight:600;color:var(--accent)">
             @if(StatusOS::numero($os->status) !== 'XX')
-                Estação {{ StatusOS::numero($os->status) }} de 07 —
             @endif
             {{ StatusOS::label($os->status) }}
         </p>
@@ -52,7 +51,7 @@
                     @endphp
                     <div class="estacao {{ $cls }}" aria-current="{{ $idx === $indiceAtual ? 'step' : 'false' }}">
                         <span class="estacao-head">
-                            <span class="estacao-num">{{ StatusOS::numero($estacao) }}</span>
+                            
                             <span class="estacao-dot" aria-hidden="true"></span>
                         </span>
                         <span class="estacao-nome">{{ StatusOS::labelCurta($estacao) }}</span>

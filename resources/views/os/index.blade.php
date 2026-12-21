@@ -24,7 +24,7 @@
 @php
     $etapasOpcoes = ['' => 'Todas as etapas'];
     foreach (StatusOS::todos() as $st) {
-        $etapasOpcoes[$st] = (StatusOS::numero($st) !== 'XX' ? StatusOS::numero($st).' · ' : '').StatusOS::label($st);
+        $etapasOpcoes[$st] = StatusOS::label($st);
     }
     $chips = [];
     if ($filtros['q']) $chips[] = ['rotulo' => 'Busca: '.$filtros['q'], 'url' => request()->fullUrlWithQuery(['q' => null])];
@@ -67,7 +67,7 @@
                 <section class="kanban-col {{ $colCls }}" aria-labelledby="col-{{ $coluna }}">
                     <header class="kanban-col-head">
                         <h2 id="col-{{ $coluna }}" class="kanban-col-title">
-                            <span class="kanban-col-num">{{ StatusOS::numero($coluna) }}</span>
+                            
                             {{ StatusOS::labelCurta($coluna) }}
                         </h2>
                         <span class="kanban-count">{{ $lista->count() }}</span>
@@ -112,7 +112,7 @@
                                         <form method="POST" action="{{ route('os.transicionar', $os) }}" style="flex:1">
                                             @csrf
                                             <input type="hidden" name="status" value="{{ $avancar }}">
-                                            <button type="submit" class="btn btn-sec btn-sm" style="width:100%" title="Mover para {{ StatusOS::label($avancar) }}">Avançar</button>
+                                            <button type="submit" class="btn btn-sec btn-sm" style="width:100%">Avançar</button>
                                         </form>
                                         @if(!empty($demais))
                                             <div style="position:relative">
@@ -122,7 +122,7 @@
                                                         <form method="POST" action="{{ route('os.transicionar', $os) }}">
                                                             @csrf
                                                             <input type="hidden" name="status" value="{{ $destino }}">
-                                                            <button type="submit">{{ StatusOS::numero($destino) !== 'XX' ? StatusOS::numero($destino).' · ' : '' }}{{ StatusOS::label($destino) }}</button>
+                                                            <button type="submit">{{ StatusOS::label($destino) }}</button>
                                                         </form>
                                                     @endforeach
                                                 </div>

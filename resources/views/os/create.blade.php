@@ -159,7 +159,7 @@
                 </div>
                 <div class="campo">
                     <label for="prazo_estimado">Prazo estimado</label>
-                    <input id="prazo_estimado" name="prazo_estimado" type="date" class="input mono" value="{{ old('prazo_estimado') }}">
+                    <input id="prazo_estimado" name="prazo_estimado" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" value="{{ old('prazo_estimado') }}">
                 </div>
                 <div class="campo">
                     <label for="garantia_dias">Garantia (dias)</label>

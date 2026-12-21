@@ -1,6 +1,6 @@
 <section class="ficha" aria-labelledby="sec-editar">
-    <details>
-        <summary class="btn btn-sec btn-sm" style="display:inline-flex;cursor:pointer" id="sec-editar">Editar dados da OS</summary>
+    <div x-data="{ aberto: false }">
+        <button type="button" class="btn btn-sec btn-sm disclosure-btn" id="sec-editar" :aria-expanded="aberto" @click="aberto = !aberto">Editar dados da OS <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
         <form method="POST" action="{{ route('os.atualizar', $os) }}" class="stack" style="margin-top:14px">
             @csrf
             @method('PUT')
@@ -27,7 +27,7 @@
                 </div>
                 <div class="campo" style="margin:0">
                     <label for="ed-prazo">Prazo estimado</label>
-                    <input id="ed-prazo" name="prazo_estimado" type="date" class="input mono" value="{{ old('prazo_estimado', $os->prazo_estimado?->toDateString()) }}">
+                    <input id="ed-prazo" name="prazo_estimado" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" value="{{ old('prazo_estimado', $os->prazo_estimado?->format('d/m/Y')) }}">
                 </div>
                 <div class="campo" style="margin:0">
                     <label for="ed-prio">Prioridade</label>
@@ -48,5 +48,5 @@
             </div>
             <div><button type="submit" class="btn btn-sm">Salvar alterações</button></div>
         </form>
-    </details>
+    </div></div>
 </section>

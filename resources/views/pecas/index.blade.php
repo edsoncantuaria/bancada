@@ -9,7 +9,7 @@
             <span class="info">
                 <button type="button" class="info-btn" aria-expanded="false" aria-label="Como funciona a baixa automática"><span aria-hidden="true">i</span></button>
                 <span class="popover" hidden>
-                    Ao aprovar o orçamento, a peça vinculada fica <strong>reservada</strong> para a OS. Ao mover a OS para <strong>06 Pronto</strong>, a baixa do saldo é automática e gera alerta quando ficar abaixo do mínimo.
+                    Ao aprovar o orçamento, a peça vinculada fica <strong>reservada</strong> para a OS. Ao mover a OS para <strong>Pronto</strong>, a baixa do saldo é automática e gera alerta quando ficar abaixo do mínimo.
                 </span>
             </span>
         </h1>

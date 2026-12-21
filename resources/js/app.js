@@ -1,7 +1,4 @@
 import Alpine from "alpinejs";
-import { initMorphChevrons } from "./morph-chevron";
-
-initMorphChevrons();
 
 window.Alpine = Alpine;
 
@@ -402,139 +399,21 @@ function initLanding() {
         reveals.forEach((el) => io.observe(el));
     }
 
-    const counters = document.querySelectorAll("[data-lp-count]");
-    if (!reduce && "IntersectionObserver" in window) {
-        const co = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-                    co.unobserve(entry.target);
-                    const target = Number(entry.target.dataset.lpCount);
-                    const started = performance.now();
-                    const step = (now) => {
-                        const t = Math.min(
-                            1,
-                            Math.max(0, (now - started) / 700),
-                        );
-                        entry.target.textContent = String(
-                            Math.round(target * (1 - Math.pow(1 - t, 3))),
-                        );
-                        if (t < 1) requestAnimationFrame(step);
-                    };
-                    requestAnimationFrame(step);
-                });
-            },
-            { threshold: 0.35 },
-        );
-        counters.forEach((el) => {
-            el.textContent = "0";
-            co.observe(el);
-        });
-    }
-
-    const bench = document.querySelector("[data-lp-bench]");
-    if (!bench) return;
-    const steps = JSON.parse(
-        bench.querySelector("[data-lp-steps]").textContent,
-    );
-    const slots = bench.querySelectorAll("[data-lp-slot]");
-    const progFill = bench.querySelector("[data-lp-progress]");
-    const ticket = bench.querySelector("[data-lp-ticket]");
-    const stamp = bench.querySelector("[data-lp-stamp]");
-    const pick = (sel) => bench.querySelector(sel);
-
-    let lastStep = -1;
-
-    const show = (i, animate = true) => {
-        const prev = lastStep;
-        lastStep = i;
-        slots.forEach((slot, k) => {
-            slot.classList.toggle("is-done", k < i);
-            slot.classList.toggle("is-active", k === i);
-            const btn = slot.querySelector("[data-lp-slot-btn]") || slot;
-            btn.setAttribute("aria-current", k === i ? "step" : "false");
-        });
-        if (progFill) {
-            const pct = Math.round(((i + 1) / steps.length) * 100);
-            progFill.style.setProperty("--trilho-pct", `${pct}%`);
+    // Etapas da landing acendem em sequência (transform/opacity via classe);
+    // com reduced-motion ficam todas acesas, sem temporizador.
+    const etapas = document.querySelectorAll("[data-lp-etapa]");
+    if (etapas.length) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            etapas.forEach((el) => el.classList.add("is-ativa"));
+        } else {
+            let atual = 0;
+            const acende = () => {
+                etapas.forEach((el, i) => el.classList.toggle("is-ativa", i <= atual));
+                atual = (atual + 1) % etapas.length;
+            };
+            acende();
+            setInterval(acende, 1400);
         }
-        const st = steps[i];
-        const elN = pick("[data-lp-step-n]");
-        if (elN) elN.textContent = String(i + 1);
-        const elName = pick("[data-lp-step-name]");
-        if (elName) elName.textContent = st.nome;
-        const elText = pick("[data-lp-step-text]");
-        if (elText) elText.textContent = st.texto;
-        const elProva = pick("[data-lp-step-prova]");
-        if (elProva && st.prova) elProva.textContent = st.prova;
-        const elDias = pick("[data-lp-step-dias]");
-        if (elDias) elDias.textContent = st.dias;
-        const elVal = pick("[data-lp-step-valor]");
-        if (elVal) elVal.textContent = st.valor;
-        const elPagto = pick("[data-lp-step-pagto]");
-        if (elPagto && st.pagto) elPagto.textContent = st.pagto;
-
-        if (stamp) {
-            stamp.textContent = st.selo || `${st.num} ${st.nome}`;
-            stamp.setAttribute("data-stage", st.chave || "");
-        }
-
-        if (!reduce && animate && prev !== -1 && prev !== i) {
-            const dir = i > prev ? 1 : -1;
-            if (ticket) {
-                ticket.style.setProperty("--slide-dir", String(dir));
-                ticket.classList.remove("is-sliding");
-                void ticket.offsetWidth;
-                ticket.classList.add("is-sliding");
-            }
-            if (stamp) {
-                stamp.classList.remove("is-stamping");
-                void stamp.offsetWidth;
-                stamp.classList.add("is-stamping");
-            }
-        }
-    };
-
-    bench.addEventListener("lp:step", (event) => {
-        paused = true;
-        current = Number(event.detail);
-        show(current, true);
-    });
-
-    slots.forEach((slot, idx) => {
-        const trigger = slot.querySelector("[data-lp-slot-btn]") || slot;
-        trigger.addEventListener("click", () => {
-            paused = true;
-            current = idx;
-            show(current, true);
-            if (pause) {
-                pause.setAttribute("aria-pressed", "true");
-                pause.textContent = "Retomar animação";
-            }
-        });
-    });
-
-    const pause = bench.querySelector("[data-lp-pause]");
-    let current = reduce ? 2 : 0;
-    let paused = reduce;
-    show(current, false);
-    if (reduce) {
-        if (pause) pause.hidden = true;
-        return;
-    }
-    const tick = () => {
-        if (!paused && !document.hidden) {
-            current = (current + 1) % steps.length;
-            show(current, true);
-        }
-    };
-    setInterval(tick, 2400);
-    if (pause) {
-        pause.addEventListener("click", () => {
-            paused = !paused;
-            pause.setAttribute("aria-pressed", String(paused));
-            pause.textContent = paused ? "Retomar animação" : "Pausar animação";
-        });
     }
 }
 
@@ -650,5 +529,13 @@ document.addEventListener("DOMContentLoaded", () => {
     initCombobox();
     initCountUp();
     initInteracoes();
+    document.querySelectorAll("[data-date-br]").forEach((input) => {
+        input.addEventListener("input", () => {
+            const d = input.value.replace(/\D/g, "").slice(0, 8);
+            input.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)]
+                .filter(Boolean)
+                .join("/");
+        });
+    });
     initLanding();
 });

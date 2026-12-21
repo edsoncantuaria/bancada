@@ -110,8 +110,8 @@
     @if($podeCobrar)
         @can('receber', $os)
             <div class="pagto-acoes">
-                <details>
-                    <summary class="btn btn-sec btn-sm" style="display:inline-flex;cursor:pointer">Registrar pagamento</summary>
+                <div x-data="{ aberto: false }">
+                    <button type="button" class="btn btn-sec btn-sm disclosure-btn" :aria-expanded="aberto" @click="aberto = !aberto">Registrar pagamento <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
                     <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="stack" style="margin-top:14px">
                         @csrf
                         <div class="grid-2">
@@ -126,7 +126,7 @@
                             </div>
                             <div class="campo" style="margin:0">
                                 <label for="pg-data">Data</label>
-                                <input id="pg-data" name="recebido_em" type="date" class="input mono" min="{{ $os->created_at->toDateString() }}" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}">
+                                <input id="pg-data" name="recebido_em" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" value="{{ now()->format('d/m/Y') }}">
                             </div>
                             <div class="campo" style="margin:0">
                                 <label for="pg-obs">Observação</label>
@@ -135,10 +135,10 @@
                         </div>
                         <div><button type="submit" class="btn btn-sm">Registrar</button></div>
                     </form>
-                </details>
+                </div></div>
 
-                <details>
-                    <summary class="btn btn-sec btn-sm" style="display:inline-flex;cursor:pointer">{{ $parcelasPend->isNotEmpty() ? 'Refazer plano' : 'Definir plano' }}</summary>
+                <div x-data="{ aberto: false }">
+                    <button type="button" class="btn btn-sec btn-sm disclosure-btn" :aria-expanded="aberto" @click="aberto = !aberto">{{ $parcelasPend->isNotEmpty() ? 'Refazer plano' : 'Definir plano' }} <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
                     <form method="POST" action="{{ route('os.pagamentos.plano', $os) }}" class="stack" style="margin-top:14px" x-data="{ plano: '{{ CalculadoraParcelas::PLANO_A_VISTA }}' }">
                         @csrf
                         <p class="muted" style="font-size:13px;margin:0">O plano cobre o saldo de {{ Moeda::formatar($falta) }}. Parcelas ainda pendentes são substituídas.</p>
@@ -157,12 +157,12 @@
                             </div>
                             <div class="campo" style="margin:0">
                                 <label for="pl-venc">Primeiro vencimento</label>
-                                <input id="pl-venc" name="primeiro_vencimento" type="date" class="input mono" required min="{{ now()->subYear()->toDateString() }}" max="{{ now()->addYear()->toDateString() }}" value="{{ now()->toDateString() }}">
+                                <input id="pl-venc" name="primeiro_vencimento" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" required value="{{ now()->format('d/m/Y') }}">
                             </div>
                         </div>
                         <div><button type="submit" class="btn btn-sm">Gerar parcelas</button></div>
                     </form>
-                </details>
+                </div></div>
             </div>
         @endcan
     @endif
@@ -192,15 +192,15 @@
                                     <div class="muted" style="font-size:12px">Motivo: {{ $pg->motivo_cancelamento }}</div>
                                 @elseif($os->status !== StatusOS::ENTREGUE)
                                     @can('estornar', $os)
-                                        <details style="margin-top:6px">
-                                            <summary class="mono" style="font-size:12px;cursor:pointer;color:var(--accent)">ESTORNAR</summary>
+                                        <div x-data="{ aberto: false }" style="margin-top:6px">
+                                            <button type="button" class="mono disclosure-btn" style="font-size:12px;color:var(--accent);background:none;border:0;padding:0" :aria-expanded="aberto" @click="aberto = !aberto">ESTORNAR <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
                                             <form method="POST" action="{{ route('os.pagamentos.cancelar', [$os, $pg]) }}" class="stack" style="margin-top:8px">
                                                 @csrf
                                                 <label class="sr-only" for="motivo-{{ $pg->id }}">Motivo do estorno</label>
                                                 <input id="motivo-{{ $pg->id }}" name="motivo_cancelamento" type="text" class="input" required minlength="3" maxlength="500" placeholder="Motivo do estorno">
                                                 <button type="submit" class="btn btn-danger btn-sm">Confirmar estorno</button>
                                             </form>
-                                        </details>
+                                        </div></div>
                                     @endcan
                                 @endif
                             </td>

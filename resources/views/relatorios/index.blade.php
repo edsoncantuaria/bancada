@@ -81,9 +81,7 @@
             <div class="bar-row">
                 <div class="bar-meta">
                     <span>
-                        @if(StatusOS::numero($linha['status']) !== 'XX')
-                            <span class="mono muted">{{ StatusOS::numero($linha['status']) }}</span>
-                        @endif
+                        
                         {{ $linha['label'] }}
                     </span>
                     <strong class="mono">{{ $linha['total'] }}</strong>
