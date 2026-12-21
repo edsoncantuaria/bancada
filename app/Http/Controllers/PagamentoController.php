@@ -22,6 +22,10 @@ class PagamentoController extends Controller
     {
         $this->authorize('receber', $ordemServico);
 
+        $this->normalizarDataBr($request, ['primeiro_vencimento']);
+
+        $this->normalizarDataBr($request, ['recebido_em']);
+
         $validated = $request->validate([
             'plano' => ['required', Rule::in(CalculadoraParcelas::planos())],
             'num_parcelas' => ['nullable', 'integer', 'min:2', 'max:12', 'required_if:plano,'.CalculadoraParcelas::PLANO_PARCELADO],
@@ -49,6 +53,10 @@ class PagamentoController extends Controller
     public function store(Request $request, OrdemServico $ordemServico, PagamentoService $pagamentos): RedirectResponse
     {
         $this->authorize('receber', $ordemServico);
+
+        $this->normalizarDataBr($request, ['primeiro_vencimento']);
+
+        $this->normalizarDataBr($request, ['recebido_em']);
 
         $validated = $request->validate([
             'parcela_id' => ['nullable', 'integer'],
@@ -126,5 +134,16 @@ class PagamentoController extends Controller
     private function garantirPagamentoDaOS(OrdemServico $os, Pagamento $pagamento): void
     {
         abort_unless((int) $pagamento->ordem_servico_id === (int) $os->id, 404);
+    }
+
+    /** Aceita dd/mm/aaaa (campo próprio) e Y-m-d (API/testes). */
+    private function normalizarDataBr(Request $request, array $campos): void
+    {
+        foreach ($campos as $campo) {
+            $valor = $request->input($campo);
+            if (is_string($valor) && preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', trim($valor), $m)) {
+                $request->merge([$campo => "{$m[3]}-{$m[2]}-{$m[1]}"]);
+            }
+        }
     }
 }

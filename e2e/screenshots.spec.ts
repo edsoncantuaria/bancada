@@ -18,7 +18,7 @@ test('kit de capturas: landing (claro/escuro/390), app logado, hero, og e GIF @s
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.locator('#lp-titulo')).toBeVisible();
-    // rola a página inteira para disparar as revelações e os contadores, e espera terminarem
+    // rola a página inteira para disparar as revelações e espera terminarem
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 400) {
         window.scrollTo(0, y);
@@ -68,18 +68,18 @@ test('kit de capturas: landing (claro/escuro/390), app logado, hero, og e GIF @s
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   const page = await context.newPage();
   await page.goto('/');
-  const bench = page.locator('[data-lp-bench]');
+  const bench = page.locator('.lp-etapas');
   await expect(bench).toBeVisible();
   const frames = path.join(assets, '.frames');
   fs.rmSync(frames, { recursive: true, force: true });
   fs.mkdirSync(frames, { recursive: true });
   for (let i = 0; i < 7; i += 1) {
-    await bench.evaluate((el, step) => el.dispatchEvent(new CustomEvent('lp:step', { detail: step })), i);
-    await page.waitForTimeout(900);
+    await page.evaluate((step) => document.querySelectorAll('[data-lp-etapa]').forEach((el, idx) => el.classList.toggle('is-ativa', idx <= step)), i);
+    await page.waitForTimeout(250);
     await bench.screenshot({ path: path.join(frames, `f-${String(i).padStart(2, '0')}.png`) });
   }
-  await bench.evaluate((el) => el.dispatchEvent(new CustomEvent('lp:step', { detail: 4 })));
-  await page.waitForTimeout(900);
+  await page.evaluate(() => document.querySelectorAll('[data-lp-etapa]').forEach((el) => el.classList.add('is-ativa')));
+  await page.waitForTimeout(400);
   const box = (await page.locator('.lp-hero').boundingBox())!;
   await page.screenshot({ path: path.join(shots, 'hero.png'), clip: { x: Math.max(0, box.x - 32), y: Math.max(0, box.y), width: box.width + 64, height: box.height + 24 } });
   execFileSync('/usr/bin/ffmpeg', ['-y', '-framerate', '1.1', '-i', path.join(frames, 'f-%02d.png'), '-vf', 'scale=760:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse', '-loop', '0', path.join(assets, 'preview.gif')], { stdio: 'ignore' });
@@ -90,8 +90,7 @@ test('kit de capturas: landing (claro/escuro/390), app logado, hero, og e GIF @s
   const ogPage = await og.newPage();
   await ogPage.goto('/');
   await ogPage.evaluate(() => (document.querySelector('.topbar') as HTMLElement | null)?.setAttribute('hidden', ''));
-  await ogPage.locator('[data-lp-bench]').evaluate((el) => el.dispatchEvent(new CustomEvent('lp:step', { detail: 4 })));
-  await ogPage.waitForTimeout(900);
+  await ogPage.waitForTimeout(600);
   await ogPage.screenshot({ path: path.join(shots, 'og.png') });
   await og.close();
   await context.close();

@@ -80,54 +80,27 @@ test('sem rolagem horizontal da página em 360, 768 e 1440', async ({ page }) =>
   }
 });
 
-test('a ficha anda pelo trilho, pausa e retoma', async ({ page }) => {
+test('etapas do conserto acendem em sequência, sem numeração', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const bench = page.locator('[data-lp-bench]');
-  await expect(bench).toBeVisible();
-  const name = bench.locator('[data-lp-step-name]');
-  await expect(name).toHaveText('Recebido');
-  await expect(name).not.toHaveText('Recebido', { timeout: 6_000 });
-  const pause = bench.locator('[data-lp-pause]');
-  await pause.click();
-  await expect(pause).toHaveAttribute('aria-pressed', 'true');
-  const frozen = await name.textContent();
+  const etapas = page.locator('[data-lp-etapa]');
+  await expect(etapas).toHaveCount(7);
+  await expect(etapas.first()).toContainText('Recebido');
+  await expect(etapas.last()).toContainText('Entregue');
+  const textos = await etapas.allTextContents();
+  for (const t of textos) expect(t).not.toMatch(/^\s*0[1-7]\b/);
+  await expect(page.locator('[data-lp-etapa].is-ativa').first()).toBeVisible();
   await page.waitForTimeout(3_200);
-  expect(await name.textContent(), 'pausado: a etapa não pode mudar').toBe(frozen);
-  await bench.evaluate((el) => el.dispatchEvent(new CustomEvent('lp:step', { detail: 4 })));
-  await expect(name).toHaveText('Conserto');
-  await expect(bench.locator('[data-lp-slot].is-active')).toHaveCount(1);
+  expect(await page.locator('[data-lp-etapa].is-ativa').count()).toBeGreaterThan(1);
 });
 
-test('movimento reduzido: sem animação, conteúdo visível e sem botão de pausa', async ({ browser }) => {
+test('movimento reduzido: etapas acesas e conteúdo visível, sem temporizador', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  const bench = page.locator('[data-lp-bench]');
-  await expect(bench.locator('[data-lp-pause]')).toBeHidden();
-  const before = await bench.locator('[data-lp-step-name]').textContent();
-  await page.waitForTimeout(3_000);
-  expect(await bench.locator('[data-lp-step-name]').textContent()).toBe(before);
+  await expect(page.locator('[data-lp-etapa].is-ativa')).toHaveCount(7);
   await expect(page.locator('.lp-reveal').first()).toHaveCSS('opacity', '1');
-  await expect(page.locator('[data-lp-count]').first()).not.toHaveText('0');
   await context.close();
-});
-
-test('contadores chegam ao valor real do código e nunca ficam negativos', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  const esperado = await page.locator('[data-lp-count]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.lpCount));
-  await page.locator('.lp-numbers').scrollIntoViewIfNeeded();
-  const amostras = await page.evaluate(async () => {
-    const vistos: number[] = [];
-    for (let i = 0; i < 30; i += 1) {
-      for (const el of document.querySelectorAll('[data-lp-count]')) vistos.push(Number.parseFloat(el.textContent ?? '0'));
-      await new Promise((r) => setTimeout(r, 50));
-    }
-    return vistos;
-  });
-  expect(Math.min(...amostras)).toBeGreaterThanOrEqual(0);
-  await expect(page.locator('[data-lp-count]')).toHaveText(esperado as string[], { timeout: 4_000 });
 });
 
 test('links internos respondem e o contato externo é explícito', async ({ page, request }) => {

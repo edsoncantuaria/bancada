@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Domain\OS\StatusOS;
 use Tests\TestCase;
 
 class LandingTest extends TestCase
@@ -14,18 +13,22 @@ class LandingTest extends TestCase
             ->assertSee('<link rel="canonical"', false)
             ->assertSee('property="og:image"', false)
             ->assertSee('name="description"', false)
-            ->assertSee('Cada aparelho vira uma ficha.');
+            ->assertSee('Cada aparelho entra com registro.');
     }
 
-    public function test_numeros_da_landing_vem_do_codigo_e_nao_de_um_texto_fixo(): void
+    public function test_etapas_sem_numeracao_e_foto_real_com_credito(): void
     {
-        $transicoes = collect(StatusOS::transicoes())->flatten()->count();
+        $resposta = $this->get('/')->assertOk();
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('data-lp-count="'.$transicoes.'"', false)
-            ->assertSee('data-lp-count="7"', false)
-            ->assertSee('data-lp-count="3"', false);
+        foreach (['Recebido', 'Diagnóstico', 'Aprovação', 'Aprovado', 'Conserto', 'Pronto', 'Entregue'] as $etapa) {
+            $resposta->assertSee($etapa);
+        }
+
+        $resposta->assertDontSee('01 Recebido')
+            ->assertDontSee('07 Entregue')
+            ->assertDontSee('data-lp-count', false)
+            ->assertSee('/images/placa-celular.jpg', false)
+            ->assertSee('Raimond Spekking, CC BY-SA 4.0');
     }
 
     public function test_limites_do_produto_estao_declarados_na_landing(): void

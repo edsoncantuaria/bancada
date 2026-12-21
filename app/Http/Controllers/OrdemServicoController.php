@@ -104,6 +104,8 @@ class OrdemServicoController extends Controller
         $this->authorize('create', OrdemServico::class);
         $user = $request->user();
 
+        $this->normalizarDataBr($request, ['prazo_estimado']);
+
         $validated = $request->validate([
             'cliente_id' => ['nullable', 'integer', Rule::exists('clientes', 'id')->where('loja_id', $user->loja_id)],
             'cliente_nome' => ['required_without:cliente_id', 'nullable', 'string', 'max:120'],
@@ -226,6 +228,7 @@ class OrdemServicoController extends Controller
         }
 
         $user = $request->user();
+        $this->normalizarDataBr($request, ['prazo_estimado']);
         $validated = $request->validate([
             'defeito_relatado' => ['required', 'string', 'max:3000'],
             'prazo_estimado' => ['nullable', 'date'],
@@ -509,5 +512,16 @@ class OrdemServicoController extends Controller
             'mime_type' => $mime,
             'tamanho_bytes' => $foto->getSize() ?: strlen($conteudo),
         ]);
+    }
+
+    /** Aceita dd/mm/aaaa (campo próprio) e Y-m-d (API/testes). */
+    private function normalizarDataBr(Request $request, array $campos): void
+    {
+        foreach ($campos as $campo) {
+            $valor = $request->input($campo);
+            if (is_string($valor) && preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', trim($valor), $m)) {
+                $request->merge([$campo => "{$m[3]}-{$m[2]}-{$m[1]}"]);
+            }
+        }
     }
 }

@@ -64,7 +64,7 @@ test('novidades v1: estoque de peças, acompanhamento público, histórico por I
   const mp = await mob.newPage();
   await mp.goto('/acompanhar/demo-acomp-6');
   await expect(mp.getByText('OS-0006')).toBeVisible();
-  await expect(mp.getByText(/Estação 05 de 07/)).toBeVisible();
+  await expect(mp.getByText(/Conserto/).first()).toBeVisible();
   await expect(mp.getByRole('heading', { name: 'Linha do tempo pública' })).toBeVisible();
   await checkA11y(mp, 'acompanhamento-publico-360');
   await noHorizontalOverflow(mp, 'acompanhamento-publico-360');

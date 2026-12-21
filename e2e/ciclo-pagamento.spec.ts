@@ -225,7 +225,7 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     await sair(page);
     await login(page, "dono@bancada.local");
     await page.goto(urlOS);
-    await expect(page.locator(".page-head .selo")).toContainText("04");
+    await expect(page.locator(".page-head .selo")).toContainText("Aprovado");
     await expect(page.locator("#pagamentos .pagto-resumo")).toContainText(
         "Total",
     );
@@ -366,7 +366,7 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     await expect(
         page.getByText(/Reabertura por garantia da OS original #\d+\./),
     ).toBeVisible();
-    await expect(page.locator(".page-head .selo")).toContainText("01");
+    await expect(page.locator(".page-head .selo")).toContainText("Recebido");
     const urlGarantia = page.url();
     expect(urlGarantia).not.toBe(urlOS);
     await checkA11y(page, "os-garantia");
@@ -383,7 +383,7 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
         watchProblemas(p, problemas, `entregue-${scheme}`);
         await login(p, "dono@bancada.local");
         await p.goto(urlOS);
-        await expect(p.locator(".page-head .selo")).toContainText("07");
+        await expect(p.locator(".page-head .selo")).toContainText("Entregue");
         await irAba(p, "Pagamentos");
         await expect(p.locator("#sec-pagamentos")).toBeVisible();
         await checkA11y(p, `os-entregue-${scheme}`);
@@ -579,7 +579,7 @@ test("balcão: aprovação por telefone cobra o total, duplo clique não duplica
             "O dono precisa estornar em Pagamentos antes de cancelar.",
         ),
     ).toBeVisible();
-    await expect(page.locator(".page-head .selo")).toContainText("04");
+    await expect(page.locator(".page-head .selo")).toContainText("Aprovado");
     await noHorizontalOverflow(page, "os-cancelamento-bloqueado");
 
     expect(problemas).toEqual([]);
