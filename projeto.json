@@ -1,33 +1,32 @@
 {
   "nome": "Bancada",
   "slug": "bancada",
-  "descricao": "Ordens de serviço para assistência técnica: ficha de papel picotada em 7 estações numeradas, orçamento aprovado por link, pagamento completo na ficha, termo com garantia e etiqueta QR.",
+  "descricao": "Ordens de serviço para assistência técnica: etapas do conserto sem numeração, orçamento aprovado por link, pagamento completo na ordem, termo com garantia e etiqueta QR. Nome em reavaliação (candidato Sorvel aguardando validação).",
   "paleta": [
-    "#1E3631 campo-tapete-antiestatico",
-    "#152824 tapete-profundo",
-    "#27443E tapete-superficie",
-    "#F6F3EE papel-quente",
-    "#FFFFFF ficha",
-    "#1B1A18 tinta",
-    "#59544E tinta-secundaria",
-    "#B42318 vermelho-ferramenta-acao",
-    "#8A1A12 vermelho-ferramenta-escuro",
-    "#C88442 cobre-fita-presilha"
+    "#EAECEF cinza-frio-trabalho",
+    "#FBFCFD superficie",
+    "#F4F5F7 faixa-superior",
+    "#1D2733 tinta",
+    "#55636F tinta-secundaria",
+    "#1D4ED8 cobalto-acao",
+    "#173EAC cobalto-escuro",
+    "#1E7A46 pronto-pago",
+    "#B42318 atrasado-erro"
   ],
   "fontes": [
-    "Bricolage Grotesque",
-    "Inter",
-    "JetBrains Mono"
+    "Titillium Web"
   ],
-  "forma": "ficha de papel quente picotada com furo de presilha em cobre sobre tapete antiestático quadriculado, raio 4 e selos de estação numerados",
-  "navegacao": "trilho horizontal das 7 estações na landing (vertical no celular) e sidebar verde-tapete escuro com fita cobre no app logado, barra inferior no celular",
+  "forma": "quadro de etapas do balcão em colunas sem numeração, cartões retos raio 6, foto real de placa de celular no hero",
+  "navegacao": "faixa superior clara com destinos em texto e ícone, CTA Nova OS, barra inferior no celular",
   "anti_padrao": [
-    "hero em 2 colunas com screenshot",
-    "grade de cards iguais",
-    "fundo clarinho enterprise genérico",
-    "filete de 2px como única identidade",
-    "trocar tudo para Inter genérico"
+    "sidebar escura saturada",
+    "estações numeradas 01-07",
+    "contador em menu",
+    "papel quente/creme picotado",
+    "campo quadriculado",
+    "fonte display pesada",
+    "métrica solta na landing"
   ],
-  "campo": "tapete antiestático verde-acinzentado profundo (#1E3631) na landing e na sidebar do app, com ficha de papel quente (#F6F3EE) e ação vermelho-ferramenta (#B42318)",
-  "layout": "Forma: ficha de papel quente picotada com furo de presilha em cobre sobre tapete antiestático quadriculado, raio 4 e selos de estação numerados; Navegação: trilho horizontal das 7 estações na landing (vertical no celular) e sidebar verde-tapete escuro com fita cobre no app logado, barra inferior no celular; Anti-padrão: hero em 2 colunas com screenshot, grade de cards iguais, fundo clarinho enterprise genérico, filete de 2px como única identidade, trocar tudo para Inter genérico; Campo: tapete antiestático verde-acinzentado profundo (#1E3631) na landing e na sidebar do app, com ficha de papel quente (#F6F3EE) e ação vermelho-ferramenta (#B42318); assistência técnica em Laravel + Blade + Alpine.js + Vite com 7 estações, aprovação por link, pagamento completo na ficha e PDFs/QR; animação-assinatura: a ficha picotada desliza pelo trilho entre estações e o selo de estado assenta com transform/opacity, reversível e desligada sob prefers-reduced-motion"
+  "campo": "cinza frio #EAECEF com faixa superior clara #F4F5F7 e cobalto #1D4ED8 contido",
+  "layout": "Forma: quadro de etapas em colunas sem numeração e foto real protagonista; Navegação: faixa superior clara; assistência técnica em Laravel + Blade + Alpine.js + Vite com aprovação por link, pagamento completo na ordem e PDFs/QR; animação-assinatura: etapas da landing acendem em sequência e revelações sobem com transform/opacity, estático em prefers-reduced-motion"
 }

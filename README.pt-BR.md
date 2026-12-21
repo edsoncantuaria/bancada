@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Trilho da bancada: a ficha OS-0001 na etapa Conserto, com o resumo da etapa e o valor do orçamento" width="760">
+  <img src="docs/screenshots/hero.png" alt="Landing: chamada, foto real de placa de celular e as etapas do conserto" width="760">
 </p>
 
 <h1 align="center">Bancada</h1>
@@ -16,11 +16,11 @@
 > [!IMPORTANT]
 > Demonstração com dados fictícios. A Bancada não emite nota fiscal, não cobra online e não integra com ERP. As credenciais de teste vivem só no seeder.
 
-<p align="center"><img src="docs/assets/preview.gif" alt="A ficha OS-0001 andando pelas sete etapas, de Recebido até Entregue" width="760"></p>
+<p align="center"><img src="docs/assets/preview.gif" alt="Etapas do conserto acendendo em sequência, de Recebido até Entregue" width="760"></p>
 
 ## O que é
 
-Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Identidade visual: ficha de papel quente picotada correndo pelo trilho de 7 estações sobre tapete antiestático verde-acinzentado profundo (`#1E3631`), com vermelho-ferramenta (`#B42318`) em ação/carimbo, detalhes em cobre e tipografia auto-hospedada Bricolage Grotesque, Inter e JetBrains Mono. Cada aparelho vira uma ficha que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia e etiqueta com QR.
+Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Identidade visual: quadro de etapas do balcão — fundo cinza frio (`#EAECEF`), faixa superior clara (o quadro ganha a largura), cobalto contido (`#1D4ED8`) na ação primária e na etapa atual e tipografia auto-hospedada Titillium Web. O hero da landing é foto real de placa de celular (Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons, embutida em `public/images/placa-celular.jpg`). Cada aparelho vira uma ordem de serviço que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia e etiqueta com QR.
 
 ## O que não é
 
@@ -44,19 +44,19 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":153,"passed":153,"assertions":618,...}
+{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
 ```
 
 ## Funcionalidades
 
 - Loja, equipe (dono, atendente, técnico) e clientes com histórico agrupado por IMEI/série; abertura de OS em 4 passos com checklist de entrada e até 4 fotos.
-- Painel "Hoje na bancada" com trilho de 7 estações numeradas, alertas de urgência/atraso e estoque.
+- Painel "Hoje na assistência" com as etapas do conserto, exceções acionáveis (urgentes, atrasadas, prontas, peças em alerta) e valores a receber.
 - Quadro por etapa com filtros e ação acessível "Mover para...".
-- Máquina de estados com linha do tempo (quem, quando, de/para, nota) e trava de checklist de saída (6 testes finais) + laudo técnico antes de marcar "06 Pronto".
+- Máquina de estados com linha do tempo (quem, quando, de/para, nota) e trava de checklist de saída (6 testes finais) + laudo técnico antes de marcar "Pronto".
 - Diagnóstico técnico registrado na ficha (com selo PENDENTE/REGISTRADO e nota na linha do tempo); o orçamento só segue ao cliente com o diagnóstico preenchido.
 - Estoque de peças (`/pecas`): saldo, mínimo, alerta de falta, reserva vinculada à OS e baixa automática ao concluir o conserto.
 - Orçamento por itens, desconto e versões; link público de aprovação com registro da decisão.
-- Pagamento completo na ficha da OS: plano à vista, entrada de 50% + restante na entrega ou parcelado em 2–12x sem juros (a soma fecha exatamente com o total, com ajuste de centavos na última parcela); pagamento parcial a qualquer momento com saldo sempre visível (Total · Pago · Falta); baixa por parcela com vencimento (vencida sinalizada com palavra e selo, mais "Cobrar no WhatsApp"); entrega liberada somente com saldo zero (o restante é recebido no mesmo passo da confirmação); recibo PDF por pagamento com número, parcela x/y e saldo após o pagamento; estorno com motivo obrigatório que restaura as parcelas e marca o recibo como CANCELADO (nunca apaga); e "A receber" (pendente, vencido e a vencer em 7 dias) no painel e nos relatórios.
+- Pagamento completo na ordem de serviço: plano à vista, entrada de 50% + restante na entrega ou parcelado em 2–12x sem juros (a soma fecha exatamente com o total, com ajuste de centavos na última parcela); pagamento parcial a qualquer momento com saldo sempre visível (Total · Pago · Falta); baixa por parcela com vencimento (vencida sinalizada com palavra e selo, mais "Cobrar no WhatsApp"); entrega liberada somente com saldo zero (o restante é recebido no mesmo passo da confirmação); recibo PDF por pagamento com número, parcela x/y e saldo após o pagamento; estorno com motivo obrigatório que restaura as parcelas e marca o recibo como CANCELADO (nunca apaga); e "A receber" (pendente, vencido e a vencer em 7 dias) no painel e nos relatórios.
 - Acompanhamento público ao vivo (`/acompanhar/{token}`) sem expor notas internas.
 - PDFs: comprovante de entrada, orçamento, termo de entrega com laudo, garantia e lista de pagamentos, recibo por pagamento, etiqueta 60x40 com QR e lote A4.
 - Relatórios do dono: OS por etapa, tempo médio por técnico, receita por forma, ticket médio, taxa de aprovação, peças/serviços mais usados, a receber, CSV (`UTF-8 BOM ;`).

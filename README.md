@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="The bench rail: ticket OS-0001 at the repair stage, with the stage summary and the quote value" width="760">
+  <img src="docs/screenshots/hero.png" alt="Landing page: headline, a real photo of a phone main board and the repair stages" width="760">
 </p>
 
 <h1 align="center">Bancada</h1>
@@ -18,7 +18,7 @@
 
 ## What it is
 
-A web app for phone, computer and appliance repair shops. Visual identity: perforated warm-paper service ticket sliding along a seven-station rail over a deep anti-static mat (`#1E3631`), with tool-red actions (`#B42318`), copper clip/tape accents, and self-hosted Bricolage Grotesque, Inter and JetBrains Mono typography. Each device becomes a ticket that moves through seven numbered stations; the customer approves the quote and tracks repairs live from their phone; parts deduct automatically on completion; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and an "to receive" panel — no online gateway.
+A web app for phone, computer and appliance repair shops. Visual identity: a stage board for the repair counter — cold gray work field (`#EAECEF`), a light top bar (the board gets the width), contained cobalt (`#1D4ED8`) for the primary action and the current stage, and self-hosted Titillium Web. The landing hero is a real photo of a phone main board (Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons, embedded in `public/images/placa-celular.jpg`). Each device becomes a service order that moves through the repair stages; the customer approves the quote and tracks repairs live from their phone; parts deduct automatically on completion; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and an "to receive" panel — no online gateway.
 
 ## Quickstart
 
@@ -35,7 +35,7 @@ Expected output of `composer check` (formatting, static analysis and tests):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":153,"passed":153,"assertions":618,...}
+{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
 ```
 
 ## What it validates
