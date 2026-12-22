@@ -11,7 +11,7 @@
   <a href="#início-rápido">Início rápido</a> · <a href="docs/decisions.md">Decisões</a> · <a href="docs/revisao.md">Revisão honesta</a> · <a href="SECURITY.md">Segurança</a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Português</b></p>
+<p align="center"><a href="README.md">English</a> · <b>Português</b> · <a href="README.es.md">Español</a></p>
 
 > [!IMPORTANT]
 > Demonstração com dados fictícios. A Bancada não emite nota fiscal, não cobra online e não integra com ERP. As credenciais de teste vivem só no seeder.
@@ -20,32 +20,14 @@
 
 ## O que é
 
-Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Identidade visual: quadro de etapas do balcão — fundo cinza frio (`#EAECEF`), faixa superior clara (o quadro ganha a largura), cobalto contido (`#1D4ED8`) na ação primária e na etapa atual e tipografia auto-hospedada Titillium Web. O hero da landing é foto real de placa de celular (Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons, embutida em `public/images/placa-celular.jpg`). Cada aparelho vira uma ordem de serviço que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia e etiqueta com QR.
+Uma aplicação web em português para assistência técnica de celular, informática, eletrodomésticos e oficinas leves. Identidade visual: quadro de etapas do balcão — fundo cinza frio (`#EAECEF`), faixa superior clara (o quadro ganha a largura), cobalto contido (`#1D4ED8`) na ação primária e na etapa atual e tipografia auto-hospedada Titillium Web. O hero da landing é foto real de placa de celular (Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons, embutida em `public/images/placa-celular.jpg`). Cada aparelho vira uma ordem de serviço que anda por etapas; o cliente aprova o orçamento por um link no celular; a entrega sai com termo, garantia, laudo técnico, recibos e etiqueta com QR. Os pagamentos são registrados à mão no balcão: planos (à vista, entrada de 50% + restante na entrega ou 2–12x sem juros), baixa por parcela com vencimento, pagamento parcial com saldo sempre visível, recibo PDF por pagamento, estorno com motivo obrigatório e painel "A receber" — sem gateway online.
 
 ## O que não é
 
 - Não emite nota fiscal nem conversa com prefeitura ou SEFAZ.
 - Não cobra online: entrada, parcelas e recibos são registrados à mão, sem gateway.
 - Não guarda a senha ou o padrão do aparelho do cliente: só registra se foi informado.
-- Não integra com ERP.
-
-## Início rápido
-
-```bash
-composer setup                 # dependências, .env, chave, migrações e assets
-php artisan db:seed --class=DemoSeeder
-composer dev                   # abre http://localhost:8000
-```
-
-Usuários de demonstração (senha `senha-demo-1234`, definidos em `database/seeders/DemoSeeder.php`): `dono@bancada.local`, `atendente@bancada.local` e `tecnico@bancada.local`.
-
-Saída esperada de `composer check` (formatação, análise estática e testes):
-
-```text
-{"tool":"pint","result":"passed"}
-{"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
-```
+- Não integra com ERP. Veja [LEGAL.md](LEGAL.md).
 
 ## Funcionalidades
 
@@ -64,6 +46,40 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 
 <p align="center"><img src="docs/screenshots/os-pagamentos.png" alt="Ficha da OS-0013 com a seção Pagamentos: plano entrada 50% com a entrada paga, restante pendente com baixa por parcela, recibo REC-0004 e linha do tempo auditável" width="760"></p>
 
+## Capturas de tela
+
+| Quadro de etapas | Detalhe da OS |
+| --- | --- |
+| <img src="docs/screenshots/quadro.png" alt="Quadro de etapas com colunas por etapa do conserto, filtros e ação acessível de mover" width="560"> | <img src="docs/screenshots/detalhe.png" alt="Detalhe da ordem de serviço com diagnóstico, orçamento, fotos e linha do tempo" width="560"> |
+
+| Relatórios | Aprovação pública (360px) |
+| --- | --- |
+| <img src="docs/screenshots/relatorios.png" alt="Relatórios do dono com OS por etapa, tempo médio, receita e taxa de aprovação" width="560"> | <img src="docs/screenshots/aprovacao-mobile.png" alt="Página pública de aprovação de orçamento em tela de celular" width="220"> |
+
+## Início rápido
+
+Requisitos: PHP 8.3+ (o CI roda PHP 8.5), Composer, Node.js 24 e SQLite. O app móvel também precisa de Flutter estável e Android SDK.
+
+```bash
+composer setup                 # dependências, .env, chave, migrações e assets
+php artisan db:seed --class=DemoSeeder
+composer dev                   # abre http://localhost:8000
+```
+
+Usuários de demonstração (senha `senha-demo-1234`, definidos em `database/seeders/DemoSeeder.php`): `dono@bancada.local`, `atendente@bancada.local` e `tecnico@bancada.local`.
+
+Saída esperada de `composer check` (formatação, análise estática e testes):
+
+```text
+{"tool":"pint","result":"passed"}
+{"tool":"phpstan","result":"passed","errors":0}
+{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
+```
+
+## Aplicativo móvel (Flutter)
+
+`mobile/` é o cliente Android: login, lista de ordens de serviço, detalhe com o trilho das 7 estações, avanço de etapa, fotos (câmera ou galeria), abertura de OS e mensagem de WhatsApp pronta para copiar, em inglês (padrão), português e espanhol. Conversa com a API `/api/v1` (token Bearer, com hash no banco, expiração de 30 dias, revogado no logout) e tem modo de demonstração offline com 5 OS fictícias da "Assistência Horizonte". A entrega continua na ficha web, porque exige o recebimento do saldo. O estado usa Riverpod e os textos usam `gen-l10n` (`lib/l10n/app_en.arb` é o template). As rotas da API ficam em `routes/api.php`. Veja [mobile/README.md](mobile/README.md).
+
 ## O que valida
 
 - **Máquina de estados**: toda transição válida e inválida é testada; a landing mostra a contagem de transições lida do próprio código.
@@ -81,15 +97,36 @@ Saída esperada de `composer check` (formatação, análise estática e testes):
 composer check        # Pint, Larastan nível 5 e PHPUnit (o mesmo comando do CI)
 npm run test:e2e      # Playwright + axe contra o app buildado (porta 18050, banco isolado)
 npm run screenshots   # regenera docs/screenshots, o hero e o preview.gif
+cd mobile && flutter analyze && flutter test   # app móvel
 ```
 
 ## Stack
 
-PHP 8.5 e Laravel 13, SQLite, Blade + Alpine.js + Tailwind CSS 4 (Vite), DomPDF e QR em SVG, PHPUnit, Larastan, Pint, Playwright e axe-core.
+PHP 8.3+ (o CI roda 8.5) e Laravel 13, SQLite, Blade + Alpine.js + Tailwind CSS 4 (Vite), DomPDF e QR em SVG, PHPUnit, Larastan, Pint, Playwright e axe-core. O cliente móvel usa Flutter, Riverpod e `gen-l10n`.
+
+## Configuração
+
+| Variável | Para quê |
+| --- | --- |
+| `APP_KEY` | Chave de criptografia da aplicação (gerada pelo `composer setup`) |
+| `APP_URL` | URL pública da aplicação (`.env.example` usa `http://localhost:8000`) |
+| `APP_LOCALE`, `APP_FALLBACK_LOCALE` | Idioma e idioma de reserva (padrão `pt_BR`) |
+| `DB_CONNECTION` | Driver do banco (`sqlite` por padrão) |
+| `MAIL_MAILER` e `MAIL_*` | E-mails enviados (convites de equipe e recuperação de senha); `.env.example` usa `log` em desenvolvimento |
+| `BANCADA_RATE_LIMIT` | Tentativas por minuto em login, cadastro, recuperação de senha e aprovação pública (padrão 5; a suíte e2e usa 1000) |
+| `BANCADA_CNPJ_API_URL` | Endpoint de consulta de CNPJ (padrão `https://brasilapi.com.br/api/cnpj/v1`) |
+
+Nenhum serviço externo é obrigatório: o `.env.example` já vem configurado para SQLite e e-mail em log.
+
+## Docker
+
+O `Dockerfile` monta uma imagem `php:8.3-cli` com as extensões SQLite, GD e ZIP, roda `composer install` e as migrações no build e serve com `php artisan serve` na porta 8000. O build e a execução em contêiner não tinham sido validados na revisão honesta; veja [docs/revisao.md](docs/revisao.md).
 
 ## Documentação
 
-[Decisões](docs/decisions.md) · [Revisão honesta](docs/revisao.md) · [Especificação](docs/ESPECIFICACAO.md) · [Contribuindo](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Aviso legal](LEGAL.md)
+[Decisões](docs/decisions.md) · [Revisão honesta](docs/revisao.md) · [Especificação](docs/ESPECIFICACAO.md) · [Contribuindo](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Aviso legal](LEGAL.md) · [App móvel](mobile/README.md)
+
+Os documentos em `docs/` e `mobile/README.md` estão em português.
 
 ## Licença
 
