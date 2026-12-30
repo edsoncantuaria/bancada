@@ -32,7 +32,7 @@ class DocumentoController extends Controller
         $ordemServico->load(['cliente', 'aparelho', 'loja', 'versoesOrcamento.itens']);
 
         $versao = $ordemServico->ultimaVersaoOrcamento();
-        abort_if($versao === null, 404, 'Esta OS ainda não tem orçamento.');
+        abort_if($versao === null, 404, __('This order has no quote yet.'));
 
         $pdf = Pdf::loadView('pdfs.orcamento', [
             'os' => $ordemServico,

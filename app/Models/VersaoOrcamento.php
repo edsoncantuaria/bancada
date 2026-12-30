@@ -57,6 +57,7 @@ class VersaoOrcamento extends Model
         'prazo_entrega_dias',
         'observacoes',
         'token_publico',
+        'token_publico_cifrado',
         'token_expira_em',
         'enviado_em',
         'decidido_em',
@@ -64,6 +65,9 @@ class VersaoOrcamento extends Model
         'decidido_ip',
         'decidido_user_agent',
     ];
+
+    /** @var list<string> */
+    protected $hidden = ['token_publico', 'token_publico_cifrado'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -75,6 +79,7 @@ class VersaoOrcamento extends Model
             'total_centavos' => 'integer',
             'garantia_dias' => 'integer',
             'prazo_entrega_dias' => 'integer',
+            'token_publico_cifrado' => 'encrypted',
             'token_expira_em' => 'datetime',
             'enviado_em' => 'datetime',
             'decidido_em' => 'datetime',
@@ -91,6 +96,13 @@ class VersaoOrcamento extends Model
     public function itens(): HasMany
     {
         return $this->hasMany(ItemOrcamento::class);
+    }
+
+    public function linkPublico(): ?string
+    {
+        $token = $this->token_publico_cifrado;
+
+        return $token === null ? null : route('orcamento.publico', ['token' => $token, 'lang' => app()->getLocale()]);
     }
 
     public function vigente(): bool

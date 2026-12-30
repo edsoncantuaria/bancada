@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Document\Cnpj;
 use App\Models\Cliente;
 use App\Rules\CpfOrCnpj;
+use App\Rules\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -52,7 +53,7 @@ class ClienteController extends Controller
             ...$validated,
         ]);
 
-        return redirect()->route('clientes.show', $cliente)->with('status', 'Cliente cadastrado.');
+        return redirect()->route('clientes.show', $cliente)->with('status', __('Customer added.'));
     }
 
     public function show(Request $request, Cliente $cliente): View
@@ -76,7 +77,7 @@ class ClienteController extends Controller
 
                 return [
                     'serie_imei' => $aparelho->serie_imei ?: null,
-                    'tipo' => $aparelho->tipo ?? 'Aparelho',
+                    'tipo' => $aparelho->tipo ?? __('Device'),
                     'marca' => $aparelho->marca ?? '',
                     'modelo' => $aparelho->modelo ?? '',
                     'cor' => $aparelho->cor ?? null,
@@ -97,7 +98,7 @@ class ClienteController extends Controller
         $validated = $this->validar($request);
         $cliente->update($validated);
 
-        return redirect()->route('clientes.show', $cliente)->with('status', 'Cliente atualizado.');
+        return redirect()->route('clientes.show', $cliente)->with('status', __('Customer updated.'));
     }
 
     /**
@@ -108,7 +109,7 @@ class ClienteController extends Controller
         $validated = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'cpf_cnpj' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
-            'whatsapp' => ['nullable', 'string', 'max:20'],
+            'whatsapp' => ['nullable', 'string', 'max:20', new Telefone],
             'email' => ['nullable', 'email', 'max:255'],
         ]);
 

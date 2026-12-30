@@ -1,23 +1,15 @@
-@extends('layouts.app', ['publicLayout' => true, 'title' => 'Recuperar senha'])
+@extends('layouts.auth', ['title' => __('Recover password')])
 
 @section('content')
-<div class="wrap main-enter" style="padding-top:44px;padding-bottom:56px">
-    <div class="recibo-card" style="max-width:460px;margin:0 auto">
-        <p class="eyebrow">Recuperação de acesso</p>
-        <h1 style="font-size:28px;margin-top:4px">Recuperar senha</h1>
-        <p class="muted" style="margin:6px 0 20px">Um link de uso único para redefinir sua senha chega por e-mail.</p>
-
-        <form method="POST" action="{{ route('password.email') }}">
-            @csrf
-            <div class="campo">
-                <label for="email">E-mail</label>
-                <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autofocus autocomplete="email">
-            </div>
-            <button type="submit" class="btn btn-block">Enviar link</button>
-        </form>
-
-        <hr class="picote">
-        <p style="font-size:14px;text-align:center"><a href="{{ route('login') }}">&larr; Voltar para entrar</a></p>
+<h1>{{ __('Recover password') }}</h1>
+<p class="muted">{{ __('A single-use link to reset the password arrives by e-mail.') }}</p>
+<form method="POST" action="{{ route('password.email') }}">
+    @csrf
+    <div class="campo">
+        <label for="email">{{ __('E-mail') }}</label>
+        <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autofocus autocomplete="email">
     </div>
-</div>
+    <button type="submit" class="btn btn-block">{{ __('Send link') }}</button>
+</form>
+<p class="acesso-links"><a href="{{ route('login') }}">{{ __('Back to sign in') }}</a></p>
 @endsection

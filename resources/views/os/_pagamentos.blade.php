@@ -8,65 +8,57 @@
     $totalOS = $os->totalAPagarCentavos() ?: $pagosTotal;
     $falta = $os->saldoRestanteCentavos();
     $encerrada = in_array($os->status, [StatusOS::ENTREGUE, StatusOS::CANCELADO, StatusOS::RECUSADO], true);
-    $podeCobrar = $totalOS > 0 && $falta > 0 && ! $encerrada;
+    $podeCobrar = $totalOS > 0 && $falta > 0 && ! $encerrada && auth()->user()->can('receber', $os);
     $parcelasPend = $os->parcelas->where('status', Parcela::STATUS_PENDENTE);
     $cancelada = $os->status === StatusOS::CANCELADO;
+    $formas = array_map(fn ($rotulo) => __($rotulo), $formasPagamento);
 @endphp
 
-<section id="pagamentos" class="ficha" aria-labelledby="sec-pagamentos">
-    <div class="sec-title">
-        <h2 id="sec-pagamentos">
-            Pagamentos
-            <span class="info">
-                <button type="button" class="info-btn" aria-expanded="false" aria-label="Como funcionam os pagamentos"><span aria-hidden="true">i</span></button>
-                <span class="popover" hidden>
-                    Receba entrada ou parcial a qualquer momento depois da aprovação. O <strong>plano</strong> divide o saldo em parcelas sem juros (a soma fecha com o total). A entrega só é liberada com <strong>saldo zero</strong>. Pagamentos não são apagados: são estornados com motivo.
-                </span>
-            </span>
-        </h2>
+<section id="pagamentos" class="painel" aria-labelledby="sec-pagamentos">
+    <div class="painel-topo">
+        <h2 id="sec-pagamentos">{{ __('Payments') }}</h2>
         @if($cancelada && $pagosTotal > 0)
-            <span class="selo st-alerta">A ESTORNAR {{ Moeda::formatar($pagosTotal) }}</span>
+            <span class="selo st-alerta">{{ __('To refund :amount', ['amount' => Moeda::formatar($pagosTotal)]) }}</span>
         @elseif($totalOS > 0 && ! $cancelada)
-            <span class="selo {{ $falta === 0 ? 'st-pronto' : 'st-alerta' }}">{{ $falta === 0 ? 'QUITADA' : 'FALTA '.Moeda::formatar($falta) }}</span>
+            <span class="selo {{ $falta === 0 ? 'st-pronto' : 'st-alerta' }}">{{ $falta === 0 ? __('Fully paid') : __(':amount left', ['amount' => Moeda::formatar($falta)]) }}</span>
         @endif
     </div>
 
     @if($cancelada)
-        <p class="muted" style="font-size:14px">
-            @if($pagosTotal > 0) OS cancelada com {{ Moeda::formatar($pagosTotal) }} recebido. Devolva ao cliente e registre o estorno abaixo.
-            @else OS cancelada: nada a cobrar. Os pagamentos estornados ficam registrados abaixo.
-            @endif
-        </p>
+        <p class="muted">{{ $pagosTotal > 0 ? __('Cancelled order with :amount received. Return it to the customer and record the refund below.', ['amount' => Moeda::formatar($pagosTotal)]) : __('Cancelled order: nothing to charge. Refunded payments stay listed below.') }}</p>
     @elseif($totalOS > 0)
-        <div class="pagto-resumo" role="group" aria-label="Resumo do pagamento">
-            <div><span class="k">Total</span><strong class="mono">{{ Moeda::formatar($totalOS) }}</strong></div>
-            <div><span class="k">Pago</span><strong class="mono">{{ Moeda::formatar($pagosTotal) }}</strong></div>
-            <div><span class="k">Falta</span><strong class="mono {{ $falta > 0 ? 'accent' : '' }}">{{ Moeda::formatar($falta) }}</strong></div>
-        </div>
+        <dl class="pagto-resumo">
+            <div><dt>{{ __('Total') }}</dt><dd class="mono">{{ Moeda::formatar($totalOS) }}</dd></div>
+            <div><dt>{{ __('Paid') }}</dt><dd class="mono">{{ Moeda::formatar($pagosTotal) }}</dd></div>
+            <div><dt>{{ __('Balance') }}</dt><dd class="mono">{{ Moeda::formatar($falta) }}</dd></div>
+        </dl>
         @if($os->plano_pagamento)
-            <p class="muted" style="font-size:13px;margin:8px 0 0">Plano: {{ CalculadoraParcelas::labelPlano($os->plano_pagamento) }}</p>
+            <p class="muted">{{ __('Plan: :plan', ['plan' => __(CalculadoraParcelas::labelPlano($os->plano_pagamento))]) }}</p>
         @endif
     @else
-        <p class="muted" style="font-size:14px">
-            @if($os->status === StatusOS::RECUSADO) Orçamento recusado: nada a cobrar; a retirada é sem custo.
-            @else Aprove um orçamento para receber entrada, parcelar e quitar. OS sem valor é entregue com R$ 0,00.
-            @endif
-        </p>
+        <p class="muted">{{ $os->status === StatusOS::RECUSADO ? __('Quote declined: nothing to charge; the device leaves free of charge.') : __('Approve a quote to take a deposit, split and settle. An order without value is handed over at R$ 0,00.') }}</p>
+    @endif
+
+    @if($podeCobrar)
+        <div class="acoes">
+            <button type="button" class="btn btn-sec" data-overlay-open="modal-pagamento">{{ __('Record payment') }}</button>
+            <button type="button" class="btn btn-sec" data-overlay-open="modal-plano">{{ $parcelasPend->isNotEmpty() ? __('Redo plan') : __('Set plan') }}</button>
+        </div>
     @endif
 
     @if($os->parcelas->isNotEmpty())
-        <h3 style="font-size:14px;margin:18px 0 8px">Parcelas</h3>
-        <div class="table-wrap" tabindex="0" style="border:none">
+        <h3>{{ __('Instalments') }}</h3>
+        <div class="table-wrap">
             <table class="tbl">
                 <thead>
-                    <tr><th>Parcela</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Ação</th></tr>
+                    <tr><th>{{ __('Instalment') }}</th><th>{{ __('Due date') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('State') }}</th><th>{{ __('Action') }}</th></tr>
                 </thead>
                 <tbody>
                     @foreach($os->parcelas as $parcela)
                         @php
                             $sit = $parcela->situacaoEfetiva();
                             $waCobranca = $sit === 'vencida' && $waBase
-                                ? $waBase.'?text='.urlencode("Olá, {$os->cliente->nome}! Aqui é da {$os->loja->nome}. Lembrete da {$os->numeroFormatado()}: a parcela {$parcela->rotuloCurto()} de ".Moeda::formatar($parcela->valorAbertoCentavos()).' venceu em '.$parcela->vencimento->format('d/m/Y').'. O pagamento pode ser combinado por aqui.')
+                                ? $waBase.'?text='.urlencode(__('Hello, :customer! This is :shop. Reminder about :number: instalment :instalment of :amount was due on :date. Payment can be arranged here.', ['customer' => $os->cliente->nome, 'shop' => $os->loja->nome, 'number' => $os->numeroFormatado(), 'instalment' => $parcela->rotuloCurto(), 'amount' => Moeda::formatar($parcela->valorAbertoCentavos()), 'date' => $parcela->vencimento->format('d/m/Y')]))
                                 : null;
                         @endphp
                         <tr>
@@ -75,29 +67,22 @@
                             <td class="num mono">
                                 {{ Moeda::formatar($parcela->valor_centavos) }}
                                 @if($sit !== 'paga' && $parcela->valorPagoCentavos() > 0)
-                                    <div class="muted" style="font-size:12px">falta {{ Moeda::formatar($parcela->valorAbertoCentavos()) }}</div>
+                                    <span class="muted bloco">{{ __(':amount left', ['amount' => Moeda::formatar($parcela->valorAbertoCentavos())]) }}</span>
                                 @endif
                             </td>
                             <td>
-                                <span class="selo {{ $sit === 'paga' ? 'st-pronto' : ($sit === 'vencida' ? 'st-atrasado' : 'st-aberto') }}">
-                                    {{ $parcela->situacaoLabel() }}@if($sit === 'vencida') · {{ $parcela->diasAtraso() }} d @endif
-                                </span>
+                                <span class="selo {{ $sit === 'paga' ? 'st-pronto' : ($sit === 'vencida' ? 'st-atrasado' : 'st-aberto') }}">{{ $parcela->situacaoLabel() }}@if($sit === 'vencida') · {{ __(':count d', ['count' => $parcela->diasAtraso()]) }}@endif</span>
                             </td>
                             <td>
                                 @if($sit !== 'paga' && ! $encerrada)
                                     @can('receber', $os)
-                                        <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="stack" style="gap:6px;min-width:150px">
-                                            @csrf
-                                            <input type="hidden" name="parcela_id" value="{{ $parcela->id }}">
-                                            <x-combobox name="forma" id="forma-p{{ $parcela->id }}" label="Forma da parcela {{ $parcela->rotuloCurto() }}" :options="$formasPagamento" :value="array_key_first($formasPagamento)" />
-                                            <button type="submit" class="btn btn-sm" style="white-space:nowrap">Dar baixa</button>
-                                        </form>
+                                        <button type="button" class="btn btn-sec btn-sm" data-overlay-open="modal-parcela-{{ $parcela->id }}">{{ __('Mark as paid') }}</button>
                                     @endcan
                                     @if($waCobranca)
-                                        <a class="btn btn-sec btn-sm" style="margin-top:6px" href="{{ $waCobranca }}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>
+                                        <a class="btn btn-sec btn-sm" href="{{ $waCobranca }}" target="_blank" rel="noopener">{{ __('Remind on WhatsApp') }}</a>
                                     @endif
                                 @elseif($sit === 'paga')
-                                    <span class="muted mono" style="font-size:12px">{{ $parcela->pago_em?->format('d/m/Y') }}</span>
+                                    <span class="muted mono">{{ $parcela->pago_em?->format('d/m/Y') }}</span>
                                 @endif
                             </td>
                         </tr>
@@ -107,72 +92,12 @@
         </div>
     @endif
 
-    @if($podeCobrar)
-        @can('receber', $os)
-            <div class="pagto-acoes">
-                <div x-data="{ aberto: false }">
-                    <button type="button" class="btn btn-sec btn-sm disclosure-btn" :aria-expanded="aberto" @click="aberto = !aberto">Registrar pagamento <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
-                    <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="stack" style="margin-top:14px">
-                        @csrf
-                        <div class="grid-2">
-                            <div class="campo" style="margin:0">
-                                <label for="pg-valor">Valor (R$)</label>
-                                <input id="pg-valor" name="valor" type="text" class="input mono" inputmode="decimal" required value="{{ old('valor') }}" placeholder="{{ Moeda::formatarInput($falta) }}">
-                                <p class="field-hint">Até {{ Moeda::formatar($falta) }}.</p>
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="pg-forma">Forma</label>
-                                <x-combobox name="forma" id="pg-forma" label="Forma" :options="$formasPagamento" :value="old('forma', array_key_first($formasPagamento))" />
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="pg-data">Data</label>
-                                <input id="pg-data" name="recebido_em" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" value="{{ now()->format('d/m/Y') }}">
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="pg-obs">Observação</label>
-                                <input id="pg-obs" name="observacao" type="text" class="input" maxlength="500">
-                            </div>
-                        </div>
-                        <div><button type="submit" class="btn btn-sm">Registrar</button></div>
-                    </form>
-                </div></div>
-
-                <div x-data="{ aberto: false }">
-                    <button type="button" class="btn btn-sec btn-sm disclosure-btn" :aria-expanded="aberto" @click="aberto = !aberto">{{ $parcelasPend->isNotEmpty() ? 'Refazer plano' : 'Definir plano' }} <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
-                    <form method="POST" action="{{ route('os.pagamentos.plano', $os) }}" class="stack" style="margin-top:14px" x-data="{ plano: '{{ CalculadoraParcelas::PLANO_A_VISTA }}' }">
-                        @csrf
-                        <p class="muted" style="font-size:13px;margin:0">O plano cobre o saldo de {{ Moeda::formatar($falta) }}. Parcelas ainda pendentes são substituídas.</p>
-                        <div class="grid-2">
-                            <div class="campo" style="margin:0">
-                                <label for="pl-plano">Plano</label>
-                                @php
-                                    $planosOpcoes = [];
-                                    foreach (CalculadoraParcelas::planos() as $p) { $planosOpcoes[$p] = CalculadoraParcelas::labelPlano($p); }
-                                @endphp
-                                <x-combobox name="plano" id="pl-plano" label="Plano" :options="$planosOpcoes" :value="CalculadoraParcelas::PLANO_A_VISTA" input-attrs='x-model="plano"' />
-                            </div>
-                            <div class="campo" style="margin:0" x-show="plano === '{{ CalculadoraParcelas::PLANO_PARCELADO }}'">
-                                <label for="pl-n">Parcelas (2 a 12)</label>
-                                <input id="pl-n" name="num_parcelas" type="number" min="2" max="12" value="3" class="input mono">
-                            </div>
-                            <div class="campo" style="margin:0">
-                                <label for="pl-venc">Primeiro vencimento</label>
-                                <input id="pl-venc" name="primeiro_vencimento" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" data-date-br class="input mono" required value="{{ now()->format('d/m/Y') }}">
-                            </div>
-                        </div>
-                        <div><button type="submit" class="btn btn-sm">Gerar parcelas</button></div>
-                    </form>
-                </div></div>
-            </div>
-        @endcan
-    @endif
-
-    <h3 style="font-size:14px;margin:18px 0 8px">Pagamentos registrados</h3>
+    <h3>{{ __('Recorded payments') }}</h3>
     @if($os->pagamentos->isNotEmpty())
-        <div class="table-wrap" tabindex="0" style="border:none">
+        <div class="table-wrap">
             <table class="tbl">
                 <thead>
-                    <tr><th>Recibo</th><th>Data</th><th>Tipo</th><th>Forma</th><th class="num">Valor</th><th>Por</th><th>Ações</th></tr>
+                    <tr><th>{{ __('Receipt') }}</th><th>{{ __('Date') }}</th><th>{{ __('Type') }}</th><th>{{ __('Method') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('By') }}</th><th>{{ __('Actions') }}</th></tr>
                 </thead>
                 <tbody>
                     @foreach($os->pagamentos->sortBy('id') as $pg)
@@ -181,26 +106,18 @@
                             <td class="mono">{{ $pg->recebido_em->format('d/m/Y') }}</td>
                             <td>
                                 {{ $pg->tipoLabel() }}@if($pg->rotulo_parcela) <span class="mono muted">{{ $pg->rotulo_parcela }}</span>@endif
-                                @if($pg->estaCancelado()) <span class="selo st-aberto">CANCELADO</span>@endif
+                                @if($pg->estaCancelado()) <span class="selo st-cancelado">{{ __('Cancelled') }}</span>@endif
                             </td>
                             <td>{{ $pg->formaLabel() }}</td>
                             <td class="num mono">{{ Moeda::formatar($pg->valor_centavos) }}</td>
                             <td>{{ $pg->criador->name ?? '—' }}</td>
                             <td>
-                                <a href="{{ route('os.pagamentos.recibo', [$os, $pg]) }}" target="_blank" rel="noopener" class="mono" style="font-size:12px">RECIBO PDF</a>
+                                <a href="{{ route('os.pagamentos.recibo', [$os, $pg]) }}" target="_blank" rel="noopener">{{ __('Receipt PDF') }}</a>
                                 @if($pg->estaCancelado())
-                                    <div class="muted" style="font-size:12px">Motivo: {{ $pg->motivo_cancelamento }}</div>
+                                    <span class="muted bloco">{{ __('Reason: :reason', ['reason' => $pg->motivo_cancelamento]) }}</span>
                                 @elseif($os->status !== StatusOS::ENTREGUE)
                                     @can('estornar', $os)
-                                        <div x-data="{ aberto: false }" style="margin-top:6px">
-                                            <button type="button" class="mono disclosure-btn" style="font-size:12px;color:var(--accent);background:none;border:0;padding:0" :aria-expanded="aberto" @click="aberto = !aberto">ESTORNAR <x-icon name="chevron-down" /></button><div x-show="aberto" x-cloak>
-                                            <form method="POST" action="{{ route('os.pagamentos.cancelar', [$os, $pg]) }}" class="stack" style="margin-top:8px">
-                                                @csrf
-                                                <label class="sr-only" for="motivo-{{ $pg->id }}">Motivo do estorno</label>
-                                                <input id="motivo-{{ $pg->id }}" name="motivo_cancelamento" type="text" class="input" required minlength="3" maxlength="500" placeholder="Motivo do estorno">
-                                                <button type="submit" class="btn btn-danger btn-sm">Confirmar estorno</button>
-                                            </form>
-                                        </div></div>
+                                        <button type="button" class="btn btn-danger btn-sm" data-overlay-open="modal-estorno-{{ $pg->id }}">{{ __('Refund') }}</button>
                                     @endcan
                                 @endif
                             </td>
@@ -210,6 +127,114 @@
             </table>
         </div>
     @else
-        <p class="muted" style="font-size:14px">Nenhum pagamento registrado.</p>
+        <p class="muted">{{ __('No payments recorded.') }}</p>
     @endif
 </section>
+
+@if($podeCobrar)
+    <x-modal id="modal-pagamento" :title="__('Record payment')">
+        <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="modal-form">
+            @csrf
+            <input type="hidden" name="_modal" value="modal-pagamento">
+            <div class="modal-body">
+                <div class="campo">
+                    <label for="pg-valor">{{ __('Amount (R$)') }}</label>
+                    <input id="pg-valor" name="valor" type="text" class="input mono" data-mask="money" required value="{{ old('valor') }}" placeholder="{{ Moeda::formatarInput($falta) }}">
+                    <p class="field-hint">{{ __('Up to :amount.', ['amount' => Moeda::formatar($falta)]) }}</p>
+                </div>
+                <div class="campo">
+                    <span class="rotulo">{{ __('Method') }}</span>
+                    <x-combobox name="forma" id="pg-forma" :label="__('Method')" :options="$formas" :value="old('forma', array_key_first($formas))" />
+                </div>
+                <div class="campo">
+                    <label for="pg-data">{{ __('Date') }}</label>
+                    <input id="pg-data" name="recebido_em" type="text" inputmode="numeric" autocomplete="off" placeholder="{{ __('dd/mm/yyyy') }}" data-date-br class="input mono" value="{{ old('recebido_em', now()->format('d/m/Y')) }}">
+                </div>
+                <div class="campo">
+                    <label for="pg-obs">{{ __('Note') }}</label>
+                    <input id="pg-obs" name="observacao" type="text" class="input" maxlength="500" value="{{ old('observacao') }}">
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-sec" data-overlay-close>{{ __('Cancel') }}</button>
+                <button type="submit" class="btn">{{ __('Record') }}</button>
+            </div>
+        </form>
+    </x-modal>
+
+    <x-modal id="modal-plano" :title="__('Payment plan')">
+        @php
+            $planosOpcoes = [];
+            foreach (CalculadoraParcelas::planos() as $p) { $planosOpcoes[$p] = __(CalculadoraParcelas::labelPlano($p)); }
+            $planoAtual = old('plano', CalculadoraParcelas::PLANO_A_VISTA);
+        @endphp
+        <form method="POST" action="{{ route('os.pagamentos.plano', $os) }}" class="modal-form" x-data="{ plano: @js($planoAtual) }">
+            @csrf
+            <input type="hidden" name="_modal" value="modal-plano">
+            <div class="modal-body">
+                <p class="muted">{{ __('The plan covers the balance of :amount. Pending instalments are replaced.', ['amount' => Moeda::formatar($falta)]) }}</p>
+                <div class="campo">
+                    <span class="rotulo">{{ __('Plan') }}</span>
+                    <x-combobox name="plano" id="pl-plano" :label="__('Plan')" :options="$planosOpcoes" :value="$planoAtual" input-attrs='x-model="plano"' />
+                </div>
+                <div class="campo" x-show="plano === '{{ CalculadoraParcelas::PLANO_PARCELADO }}'">
+                    <label for="pl-n">{{ __('Instalments (2 to 12)') }}</label>
+                    <input id="pl-n" name="num_parcelas" type="number" min="2" max="12" value="{{ old('num_parcelas', 3) }}" class="input mono">
+                </div>
+                <div class="campo">
+                    <label for="pl-venc">{{ __('First due date') }}</label>
+                    <input id="pl-venc" name="primeiro_vencimento" type="text" inputmode="numeric" autocomplete="off" placeholder="{{ __('dd/mm/yyyy') }}" data-date-br class="input mono" required value="{{ old('primeiro_vencimento', now()->format('d/m/Y')) }}">
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-sec" data-overlay-close>{{ __('Cancel') }}</button>
+                <button type="submit" class="btn">{{ __('Create instalments') }}</button>
+            </div>
+        </form>
+    </x-modal>
+@endif
+
+@can('receber', $os)
+    @foreach($parcelasPend as $parcela)
+        <x-modal :id="'modal-parcela-'.$parcela->id" :title="__('Mark :instalment as paid', ['instalment' => $parcela->tipoLabel()])">
+            <form method="POST" action="{{ route('os.pagamentos.store', $os) }}" class="modal-form">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-parcela-{{ $parcela->id }}">
+                <input type="hidden" name="parcela_id" value="{{ $parcela->id }}">
+                <div class="modal-body">
+                    <p class="mono">{{ Moeda::formatar($parcela->valorAbertoCentavos()) }}</p>
+                    <div class="campo">
+                        <span class="rotulo">{{ __('Method') }}</span>
+                        <x-combobox name="forma" id="forma-p{{ $parcela->id }}" :label="__('Method')" :options="$formas" :value="array_key_first($formas)" />
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-sec" data-overlay-close>{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn">{{ __('Confirm payment') }}</button>
+                </div>
+            </form>
+        </x-modal>
+    @endforeach
+@endcan
+
+@can('estornar', $os)
+    @foreach($os->pagamentos->reject->estaCancelado() as $pg)
+        <x-modal :id="'modal-estorno-'.$pg->id" :title="__('Refund :receipt', ['receipt' => $pg->numeroReciboFormatado()])">
+            <form method="POST" action="{{ route('os.pagamentos.cancelar', [$os, $pg]) }}" class="modal-form">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-estorno-{{ $pg->id }}">
+                <div class="modal-body">
+                    <p>{{ __('The payment of :amount stays on record as refunded and the balance reopens.', ['amount' => Moeda::formatar($pg->valor_centavos)]) }}</p>
+                    <div class="campo">
+                        <label for="motivo-{{ $pg->id }}">{{ __('Refund reason') }}</label>
+                        <input id="motivo-{{ $pg->id }}" name="motivo_cancelamento" type="text" class="input" required minlength="3" maxlength="500">
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-sec" data-overlay-close>{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger">{{ __('Confirm refund') }}</button>
+                </div>
+            </form>
+        </x-modal>
+    @endforeach
+@endcan

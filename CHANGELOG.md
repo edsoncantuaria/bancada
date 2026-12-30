@@ -2,6 +2,12 @@
 
 ## [Não publicado]
 
+### Interface, idiomas e links (30/12/2026)
+- Nova identidade visual, navegação (barra superior, lateral, gaveta e menu da conta), landing e telas em abas e modais.
+- Interface, validação, e-mails, páginas públicas e PDFs em inglês (padrão), português e espanhol.
+- Links de orçamento, acompanhamento e convite assinados, com confirmação de identidade, validade, limite de tentativas e renovação do link de acompanhamento. **Links emitidos antes da migração deixam de abrir.**
+- Orçamento com vários itens e cadastro rápido de peça; ajuste de estoque pela tela; visão em lista das OS.
+
 ### Adicionado
 - App Android em Flutter (`mobile/`): login, lista de OS, detalhe com trilho das 7 estações, avanço de etapa, fotos pela câmera/galeria, abertura de OS e mensagem de WhatsApp pronta, em inglês (padrão), português e espanhol, com modo demonstração offline de OS fictícias. API móvel `/api/v1` com token Bearer (hash no banco, expiração de 30 dias, revogação no logout), mesmas policies, isolamento por loja e travas da ficha web; a entrega continua na web, com o recebimento do saldo.
 - Pagamento completo na ficha da OS: plano de pagamento (à vista, entrada de 50% + restante na entrega ou parcelado em 2–12x sem juros, soma fechando exatamente com o total com ajuste de centavos na última parcela), pagamento parcial a qualquer momento com saldo sempre visível (Total · Pago · Falta), baixa por parcela com vencimento mensal, entrega somente com saldo zero (restante recebido no mesmo passo da confirmação), recibo PDF por pagamento (número REC-0000, parcela x/y, saldo após o pagamento), estorno com motivo obrigatório (restaura as parcelas abatidas, recibo marcado como CANCELADO, nunca apaga o registro) e "Cobrar no WhatsApp" na parcela vencida.

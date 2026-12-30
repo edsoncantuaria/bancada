@@ -8,9 +8,12 @@
 
 ## Escolhas que merecem explicação
 
+- **Identidade atual (30/12/2026)**: marinho e âmbar, Zilla Slab/Hanken Grotesk/Fragment Mono, ícones Fluent e etiqueta de custódia. Substitui o registro de diferenciação visual de 13/12/2026 no fim desta lista.
+- **Link público assinado**: o banco guarda só o SHA-256 do token e uma cópia cifrada para a equipe recopiar; nada do cliente aparece antes da confirmação (4 dígitos do WhatsApp ou documento, ou PIN). Trocar `APP_KEY` invalida os links.
+- **Idioma**: chaves em inglês em `lang/*.json`; a API móvel fixa pt-BR para não quebrar o contrato do app.
+
 - **PWA em vez de app nativo**: reaproveita o kit de autenticação, modal e PDF já validado e evita builds de Android pesados; o service worker só guarda ativos estáticos.
 - **Orçamento versionado com link público**: alterar o orçamento depois de enviado invalida o link e a aprovação anteriores, para o cliente nunca aprovar o que não viu.
-- **Números da landing vêm do código** (`StatusOS::transicoes()`), e um teste confere, para não envelhecerem.
 - **Pagamento sem gateway, com plano e recibo por pagamento**: a oficina combina à vista, entrada de 50% ou parcelas 2–12x sem juros; a calculadora é domínio puro (`app/Domain/Pagamento/CalculadoraParcelas`) e a soma das parcelas fecha exatamente com o total (centavos na última). Cada pagamento ganha número de recibo por loja e PDF próprio; estorno é registro (nunca apaga) e reabre a parcela, mantendo a linha do tempo auditável. A entrega só aceita saldo zero, então "entregue" significa quitado por definição — é por isso que OSs entregues nunca aparecem no "A receber".
 - **Diagnóstico técnico obrigatório antes do orçamento**: o passo 02 não é só um clique; o texto fica na ficha, vira nota na linha do tempo e trava o envio do orçamento (`TransicaoOSService`).
 - **Aprovação pelo balcão registra a decisão (B1)**: o cliente também aprova por telefone ou WhatsApp, então "Mover para: Aprovado" continua existindo. A transição exige uma versão enviada, marca-a como aprovada (`decidido_por`), anota na linha do tempo e reserva as peças, tudo em `TransicaoOSService` (mesmo caminho do link público). Conserto sem custo usa orçamento de R$ 0,00. A migração `000004` corrige OSs abertas aprovadas por fora quando há o evento de aprovação e uma versão enviada; OS já entregue não é reescrita.

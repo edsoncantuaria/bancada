@@ -7,8 +7,8 @@ use App\Domain\OS\StatusOS;
 use App\Models\OrdemServico;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
+use App\Support\LinkAssinado;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrcamentoService
@@ -29,7 +29,7 @@ class OrcamentoService
     ): VersaoOrcamento {
         if (! $os->podeOrcar()) {
             throw ValidationException::withMessages([
-                'orcamento' => 'O orçamento só pode ser criado ou alterado enquanto a OS estiver em Recebido, Em diagnóstico ou Aguardando aprovação.',
+                'orcamento' => __('A quote can only be created or changed while the order is received, in diagnosis or awaiting approval.'),
             ]);
         }
 
@@ -72,21 +72,23 @@ class OrcamentoService
         $os = $versao->ordemServico;
 
         if ($versao->status !== VersaoOrcamento::STATUS_RASCUNHO) {
-            throw ValidationException::withMessages(['orcamento' => 'Apenas um rascunho pode ser enviado.']);
+            throw ValidationException::withMessages(['orcamento' => __('Only a draft can be sent.')]);
         }
 
         if ($versao->itens()->count() === 0) {
-            throw ValidationException::withMessages(['orcamento' => 'Adicione ao menos um item ao orçamento antes de enviar.']);
+            throw ValidationException::withMessages(['orcamento' => __('Add at least one item to the quote before sending it.')]);
         }
 
         $validadeDias = $os->loja->validade_orcamento_dias ?: 7;
 
         return DB::transaction(function () use ($os, $versao, $usuario, $validadeDias): VersaoOrcamento {
+            $token = LinkAssinado::gerar(LinkAssinado::ORCAMENTO);
             $this->invalidarVersoesVigentes($os, $versao->id);
 
             $versao->update([
                 'status' => VersaoOrcamento::STATUS_ENVIADO,
-                'token_publico' => Str::random(48),
+                'token_publico' => LinkAssinado::hash($token),
+                'token_publico_cifrado' => $token,
                 'token_expira_em' => now()->addDays($validadeDias),
                 'enviado_em' => now(),
             ]);
@@ -94,12 +96,12 @@ class OrcamentoService
             if (in_array($os->status, [StatusOS::RECEBIDO, StatusOS::EM_DIAGNOSTICO], true)) {
                 // Avança pelo fluxo até aguardando aprovação.
                 if ($os->status === StatusOS::RECEBIDO) {
-                    $os = $this->transicao->transicionar($os, StatusOS::EM_DIAGNOSTICO, $usuario, 'Orçamento preparado.');
+                    $os = $this->transicao->transicionar($os, StatusOS::EM_DIAGNOSTICO, $usuario, __('Quote prepared.'));
                 }
-                $this->transicao->transicionar($os, StatusOS::AGUARDANDO_APROVACAO, $usuario, 'Orçamento enviado ao cliente.');
+                $this->transicao->transicionar($os, StatusOS::AGUARDANDO_APROVACAO, $usuario, __('Quote sent to the customer.'));
             } elseif ($os->status !== StatusOS::AGUARDANDO_APROVACAO) {
                 throw ValidationException::withMessages([
-                    'orcamento' => 'O orçamento só pode ser enviado quando a OS estiver em diagnóstico ou aguardando aprovação.',
+                    'orcamento' => __('A quote can only be sent while the order is in diagnosis or awaiting approval.'),
                 ]);
             }
 
@@ -113,35 +115,35 @@ class OrcamentoService
     public function decidirPublico(string $token, string $decisao, ?string $ip, ?string $userAgent): array
     {
         if (! in_array($decisao, ['aprovar', 'recusar'], true)) {
-            throw ValidationException::withMessages(['decisao' => 'Decisão inválida.']);
+            throw ValidationException::withMessages(['decisao' => __('Invalid decision.')]);
         }
 
         return DB::transaction(function () use ($token, $decisao, $ip, $userAgent): array {
             $versao = VersaoOrcamento::query()
-                ->where('token_publico', $token)
+                ->where('token_publico', LinkAssinado::hash($token))
                 ->lockForUpdate()
                 ->first();
 
             if ($versao === null) {
-                throw ValidationException::withMessages(['link' => 'Este link de orçamento não é válido.']);
+                throw ValidationException::withMessages(['link' => __('This quote link is not valid.')]);
             }
 
             if ($versao->decidida()) {
-                throw ValidationException::withMessages(['link' => 'Este orçamento já foi respondido.']);
+                throw ValidationException::withMessages(['link' => __('This quote has already been answered.')]);
             }
 
             if ($versao->status !== VersaoOrcamento::STATUS_ENVIADO) {
-                throw ValidationException::withMessages(['link' => 'Este link de orçamento não está mais válido.']);
+                throw ValidationException::withMessages(['link' => __('This quote link is no longer valid.')]);
             }
 
             if ($versao->tokenExpirado()) {
-                throw ValidationException::withMessages(['link' => 'Este link de orçamento expirou. Peça um novo orçamento à assistência.']);
+                throw ValidationException::withMessages(['link' => __('This quote link has expired. Ask the workshop for a new quote.')]);
             }
 
             $os = OrdemServico::query()->lockForUpdate()->findOrFail($versao->ordem_servico_id);
 
             if ($os->status !== StatusOS::AGUARDANDO_APROVACAO) {
-                throw ValidationException::withMessages(['link' => 'Esta OS não está aguardando aprovação no momento.']);
+                throw ValidationException::withMessages(['link' => __('This order is not awaiting approval right now.')]);
             }
 
             $vigente = $os->versoesOrcamento()
@@ -150,7 +152,7 @@ class OrcamentoService
                 ->first();
 
             if ($vigente === null || $vigente->id !== $versao->id) {
-                throw ValidationException::withMessages(['link' => 'Este link de orçamento não é mais a versão vigente.']);
+                throw ValidationException::withMessages(['link' => __('This quote link is no longer the current version.')]);
             }
 
             $statusVersao = $decisao === 'aprovar' ? VersaoOrcamento::STATUS_APROVADO : VersaoOrcamento::STATUS_RECUSADO;
@@ -163,8 +165,8 @@ class OrcamentoService
 
             $statusOS = $decisao === 'aprovar' ? StatusOS::APROVADO : StatusOS::RECUSADO;
             $nota = $decisao === 'aprovar'
-                ? 'Orçamento aprovado pelo cliente pelo link público.'
-                : 'Orçamento recusado pelo cliente pelo link público.';
+                ? __('Quote approved by the customer through the link.')
+                : __('Quote declined by the customer through the link.');
 
             $os = $this->transicao->transicionar($os, $statusOS, null, $nota);
 

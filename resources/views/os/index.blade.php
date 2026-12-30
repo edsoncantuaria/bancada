@@ -1,150 +1,131 @@
-@extends('layouts.app', ['wideMain' => true])
+@extends('layouts.app', ['wideMain' => true, 'title' => __('Service orders')])
 
 @section('content')
 @php
     use App\Domain\OS\StatusOS;
+    use App\Domain\Pagamento\Moeda;
+
+    $etapasOpcoes = ['' => __('All stages')];
+    foreach (StatusOS::todos() as $st) { $etapasOpcoes[$st] = __(StatusOS::label($st)); }
+    $prioridades = ['' => __('All priorities'), 'urgente' => __('Urgent'), 'atrasada' => __('Late'), 'normal' => __('Normal')];
+    $filtrado = $filtros['q'] || $filtros['status'] || $filtros['tecnico'] || $filtros['prioridade'];
+    $podeAbrir = auth()->user()->can('create', \App\Models\OrdemServico::class);
+    $movida = session('movida');
 @endphp
 
 <div class="page-head">
-    <div>
-        <div class="eyebrow">Quadro da oficina</div>
-        <h1>Quadro de ordens</h1>
-        <p class="page-lead">Acompanhe cada ficha por estação e avance etapas direto do cartão.</p>
-    </div>
+    <h1>{{ __('Service orders') }}</h1>
     <div class="head-actions">
-        <a href="{{ route('os.index', array_merge(request()->query(), ['encerradas' => $mostrarEncerradas ? null : 1])) }}" class="btn btn-sec btn-sm">
-            {{ $mostrarEncerradas ? 'Ocultar recusadas/canceladas' : 'Mostrar recusadas/canceladas' }}
-        </a>
-        @can('create', \App\Models\OrdemServico::class)
-            <a href="{{ route('os.create') }}" class="btn">+ Nova OS</a>
-        @endcan
+        <div class="seg" role="group" aria-label="{{ __('View') }}">
+            <a href="{{ request()->fullUrlWithQuery(['view' => null]) }}" @if($visao === 'board') aria-current="true" @endif>{{ __('Board') }}</a>
+            <a href="{{ request()->fullUrlWithQuery(['view' => 'list']) }}" @if($visao === 'list') aria-current="true" @endif>{{ __('List') }}</a>
+        </div>
     </div>
 </div>
 
-@php
-    $etapasOpcoes = ['' => 'Todas as etapas'];
-    foreach (StatusOS::todos() as $st) {
-        $etapasOpcoes[$st] = StatusOS::label($st);
-    }
-    $chips = [];
-    if ($filtros['q']) $chips[] = ['rotulo' => 'Busca: '.$filtros['q'], 'url' => request()->fullUrlWithQuery(['q' => null])];
-    if ($filtros['status']) $chips[] = ['rotulo' => 'Etapa: '.StatusOS::label($filtros['status']), 'url' => request()->fullUrlWithQuery(['status' => null])];
-    if ($filtros['tecnico']) {
-        $tec = $tecnicos->firstWhere('id', (int) $filtros['tecnico']);
-        $chips[] = ['rotulo' => 'Técnico: '.($tec?->name ?? $filtros['tecnico']), 'url' => request()->fullUrlWithQuery(['tecnico' => null])];
-    }
-    if ($filtros['prioridade']) $chips[] = ['rotulo' => 'Prioridade: '.(['urgente' => 'Urgentes', 'atrasada' => 'Atrasadas', 'normal' => 'Normal'][$filtros['prioridade']] ?? $filtros['prioridade']), 'url' => request()->fullUrlWithQuery(['prioridade' => null])];
-@endphp
-<form method="GET" action="{{ route('os.index') }}" class="filtros-bar" aria-label="Filtrar ordens de serviço">
-    <label for="q" class="sr-only">Buscar OS</label>
-    <input id="q" name="q" type="search" class="input" data-filtro-busca value="{{ $filtros['q'] }}" placeholder="Buscar OS, cliente, aparelho ou IMEI...">
-
-    <div style="min-width:210px">
-        <x-combobox name="status" label="Etapa" :options="$etapasOpcoes" :value="$filtros['status']" placeholder="Todas as etapas" :autosubmit="true" />
-    </div>
-
-    @if($mostrarEncerradas)
-        <input type="hidden" name="encerradas" value="1">
-    @endif
-
-    @foreach($chips as $chip)
-        <a href="{{ $chip['url'] }}" class="filtro-chip">{{ $chip['rotulo'] }} <span class="chip-x" aria-hidden="true">&times;</span><span class="sr-only">Remover filtro</span></a>
-    @endforeach
-    @if(!empty($chips))
-        <a href="{{ route('os.index') }}" class="btn btn-ghost btn-sm">Limpar</a>
-    @endif
-    <span class="mono muted" style="font-size:12px;margin-left:auto">{{ $ordens->count() }} OS exibida(s)</span>
+<form method="GET" action="{{ route('os.index') }}" class="filtros-bar" aria-label="{{ __('Filter service orders') }}">
+    <label for="q" class="sr-only">{{ __('Filter by order, customer, device or IMEI') }}</label>
+    <input id="q" name="q" type="search" class="input" data-filtro-busca value="{{ $filtros['q'] }}" placeholder="{{ __('Order, customer, device or IMEI') }}">
+    <x-combobox name="status" :label="__('Stage')" :options="$etapasOpcoes" :value="$filtros['status']" :autosubmit="true" />
+    <x-combobox name="prioridade" id="filtro-prioridade" :label="__('Priority')" :options="$prioridades" :value="$filtros['prioridade']" :autosubmit="true" />
+    @if($mostrarEncerradas)<input type="hidden" name="encerradas" value="1">@endif
+    @if($visao === 'list')<input type="hidden" name="view" value="list">@endif
+    @if($filtros['tecnico'])<input type="hidden" name="tecnico" value="{{ $filtros['tecnico'] }}">@endif
+    @if($filtrado)<a href="{{ route('os.index', array_filter(['view' => $visao === 'list' ? 'list' : null])) }}" class="btn btn-sec btn-sm">{{ __('Clear filters') }}</a>@endif
+    <a href="{{ request()->fullUrlWithQuery(['encerradas' => $mostrarEncerradas ? null : 1]) }}" class="filtros-link">{{ $mostrarEncerradas ? __('Hide declined and cancelled') : __('Show declined and cancelled') }}</a>
+    <span class="mono muted filtros-total">{{ __(':count order(s)', ['count' => $ordens->count()]) }}</span>
 </form>
 
-<div class="kanban-wrap">
-    <div class="kanban-scroll">
-        <div class="kanban-board" aria-label="Quadro por etapa">
-            @foreach($colunas as $coluna)
-                @php
-                    $lista = $ordensPorStatus->get($coluna, collect());
-                    $colCls = $coluna === StatusOS::EM_CONSERTO ? 'col-ativa' : ($coluna === StatusOS::PRONTO ? 'col-pronto' : '');
-                @endphp
-                <section class="kanban-col {{ $colCls }}" aria-labelledby="col-{{ $coluna }}">
-                    <header class="kanban-col-head">
-                        <h2 id="col-{{ $coluna }}" class="kanban-col-title">
-                            
-                            {{ StatusOS::labelCurta($coluna) }}
-                        </h2>
-                        <span class="kanban-count">{{ $lista->count() }}</span>
-                    </header>
-
-                    <div class="kanban-cards">
+@if($ordens->isEmpty())
+    <div class="vazio">
+        <p>{{ $filtrado ? __('No order matches these filters.') : __('No service orders yet.') }}</p>
+        @if($filtrado)
+            <a href="{{ route('os.index') }}" class="btn btn-sec">{{ __('Clear filters') }}</a>
+        @elseif($podeAbrir)
+            <a href="{{ route('os.create') }}" class="btn btn-sec">{{ __('New service order') }}</a>
+        @endif
+    </div>
+@elseif($visao === 'list')
+    <div class="table-wrap">
+        <table class="tbl">
+            <thead>
+                <tr><th>{{ __('Order') }}</th><th>{{ __('Device / Customer') }}</th><th>{{ __('Stage') }}</th><th>{{ __('Technician') }}</th><th>{{ __('Due date') }}</th><th class="num">{{ __('Quote') }}</th></tr>
+            </thead>
+            <tbody>
+                @foreach($ordens as $os)
+                    @php $orc = $os->ultimaVersaoOrcamento(); @endphp
+                    <tr>
+                        <td class="mono"><a href="{{ route('os.show', $os) }}"><strong>{{ $os->numeroFormatado() }}</strong></a></td>
+                        <td><strong>{{ $os->aparelho->descricaoCurta() ?: __('Device') }}</strong><span class="muted bloco">{{ $os->cliente->nome }}</span></td>
+                        <td>
+                            <span class="selo st-{{ $os->status }}">{{ __(StatusOS::labelCurta($os->status)) }}</span>
+                            @if($os->prioridade === 'urgente')<span class="selo st-urgente">{{ __('Urgent') }}</span>@endif
+                            @if($os->estaAtrasada())<span class="selo st-atrasado">{{ __('Late') }}</span>@endif
+                        </td>
+                        <td>{{ $os->tecnico->name ?? __('No technician') }}</td>
+                        <td class="mono">{{ $os->prazo_estimado?->format('d/m/Y') ?? '—' }}</td>
+                        <td class="num mono">{{ $orc ? Moeda::formatar($orc->total_centavos) : '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@else
+    @php $primeiraCheia = collect($colunas)->first(fn ($c) => $ordensPorStatus->has($c)) ?? $colunas[0]; @endphp
+    <div data-etapa-quadro>
+        <div class="campo etapa-seletor">
+            <span class="rotulo">{{ __('Stage shown') }}</span>
+            @php
+                $colunasOpcoes = [];
+                foreach ($colunas as $c) { $colunasOpcoes[$c] = __(StatusOS::labelCurta($c)).' ('.$ordensPorStatus->get($c, collect())->count().')'; }
+            @endphp
+            <x-combobox name="" id="etapa-visivel" :label="__('Stage shown')" :options="$colunasOpcoes" :value="$primeiraCheia" input-attrs="data-etapa-select" />
+        </div>
+        <div class="kanban-scroll" tabindex="0" role="region" aria-label="{{ __('Board by stage') }}">
+            <div class="kanban-board">
+                @foreach($colunas as $coluna)
+                    @php $lista = $ordensPorStatus->get($coluna, collect()); @endphp
+                    <section class="kanban-col {{ $coluna === $primeiraCheia ? 'is-active' : '' }}" data-coluna="{{ $coluna }}" aria-labelledby="col-{{ $coluna }}">
+                        <header class="kanban-col-head">
+                            <h2 id="col-{{ $coluna }}">{{ __(StatusOS::labelCurta($coluna)) }}</h2>
+                            <span class="mono muted">{{ $lista->count() }}</span>
+                        </header>
                         @forelse($lista as $os)
                             @php
                                 $orc = $os->ultimaVersaoOrcamento();
                                 $proximas = StatusOS::transicoes()[$os->status] ?? [];
+                                $avancar = $proximas[0] ?? null;
                             @endphp
-                            <article class="k-card" data-stage="{{ $os->status }}">
-                                <div class="ficha-topo">
+                            <article class="k-card {{ (int) $movida === $os->id ? 'movida' : '' }}">
+                                <div class="k-card-topo">
                                     <a href="{{ route('os.show', $os) }}" class="os-codigo">{{ $os->numeroFormatado() }}</a>
-                                    <span class="os-tempo {{ $os->estaAtrasada() ? 'atrasada' : '' }}">{{ $os->diasNaBancada() }}d</span>
+                                    <span class="mono muted">{{ __(':count d', ['count' => $os->diasNaBancada()]) }}</span>
                                 </div>
-
-                                <div class="k-card-title">
-                                    <a href="{{ route('os.show', $os) }}">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}</a>
-                                </div>
-                                <div class="k-card-sub">{{ $os->cliente->nome }} · {{ \Illuminate\Support\Str::limit($os->defeito_relatado, 54) }}</div>
-
+                                <p class="k-card-title">{{ $os->aparelho->descricaoCurta() ?: __('Device') }}</p>
+                                <p class="muted">{{ $os->cliente->nome }} · {{ \Illuminate\Support\Str::limit($os->defeito_relatado, 54) }}</p>
                                 @if($os->prioridade === 'urgente' || $os->estaAtrasada())
-                                    <div style="display:flex;gap:6px;flex-wrap:wrap">
-                                        @if($os->prioridade === 'urgente')
-                                            <span class="flag-urgente">URGENTE</span>
-                                        @endif
-                                        @if($os->estaAtrasada())
-                                            <span class="selo st-atrasado">ATRASADO</span>
-                                        @endif
-                                    </div>
+                                    <p>
+                                        @if($os->prioridade === 'urgente')<span class="selo st-urgente">{{ __('Urgent') }}</span>@endif
+                                        @if($os->estaAtrasada())<span class="selo st-atrasado">{{ __('Late') }}</span>@endif
+                                    </p>
                                 @endif
-
-                                <div class="k-card-meta">
-                                    <span>{{ $os->tecnico->name ?? 'Sem técnico' }}</span>
-                                    <span>{{ $orc ? 'R$ '.number_format($orc->total_centavos / 100, 2, ',', '.') : 'Sem orç.' }}</span>
-                                </div>
-
-                                @if(!empty($proximas))
-                                    @php $avancar = $proximas[0]; $demais = array_slice($proximas, 1); @endphp
-                                    <div style="display:flex;gap:6px;align-items:center" x-data="{ menu: false }">
-                                        <form method="POST" action="{{ route('os.transicionar', $os) }}" style="flex:1">
-                                            @csrf
-                                            <input type="hidden" name="status" value="{{ $avancar }}">
-                                            <button type="submit" class="btn btn-sec btn-sm" style="width:100%">Avançar</button>
-                                        </form>
-                                        @if(!empty($demais))
-                                            <div style="position:relative">
-                                                <button type="button" class="btn btn-ghost btn-sm" @click="menu = !menu" :aria-expanded="menu" aria-label="Outros destinos">&hellip;</button>
-                                                <div x-show="menu" x-cloak @click.away="menu = false" class="k-menu" style="min-width:200px">
-                                                    @foreach($demais as $destino)
-                                                        <form method="POST" action="{{ route('os.transicionar', $os) }}">
-                                                            @csrf
-                                                            <input type="hidden" name="status" value="{{ $destino }}">
-                                                            <button type="submit">{{ StatusOS::label($destino) }}</button>
-                                                        </form>
-                                                    @endforeach
-                                                </div>
-                                            </div>
-                                        @endif
-                                    </div>
-                                @else
-                                    <div class="mono muted" style="font-size:11px">Etapa final</div>
+                                <p class="k-card-meta"><span>{{ $os->tecnico->name ?? __('No technician') }}</span><span class="mono">{{ $orc ? Moeda::formatar($orc->total_centavos) : __('No quote') }}</span></p>
+                                @if($avancar && $avancar !== StatusOS::ENTREGUE && auth()->user()->can('transicionar', $os))
+                                    <form method="POST" action="{{ route('os.transicionar', $os) }}">
+                                        @csrf
+                                        <input type="hidden" name="status" value="{{ $avancar }}">
+                                        <input type="hidden" name="origem" value="quadro">
+                                        <button type="submit" class="btn btn-sec btn-sm">{{ __('Move to :stage', ['stage' => __(StatusOS::labelCurta($avancar))]) }}</button>
+                                    </form>
                                 @endif
                             </article>
                         @empty
-                            <div class="kanban-vazio">
-                                <p style="margin:0 0 10px">Nenhuma OS nesta estação</p>
-                                @can('create', \App\Models\OrdemServico::class)
-                                    <a href="{{ route('os.create') }}" class="btn btn-sec btn-sm">Nova OS</a>
-                                @endcan
-                            </div>
+                            <p class="kanban-vazio">{{ __('No orders at this stage.') }}</p>
                         @endforelse
-                    </div>
-                </section>
-            @endforeach
+                    </section>
+                @endforeach
+            </div>
         </div>
     </div>
-</div>
+@endif
 @endsection

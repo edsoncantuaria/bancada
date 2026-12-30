@@ -15,7 +15,7 @@ class CpfOrCnpj implements ValidationRule
 
         if ($length === 14) {
             if (! Cnpj::isValid((string) $value)) {
-                $fail('O CNPJ informado é inválido.');
+                $fail(__('The CNPJ is not valid.'));
             }
 
             return;
@@ -23,7 +23,7 @@ class CpfOrCnpj implements ValidationRule
 
         $validator = Validator::make([$attribute => $value], [$attribute => [new Cpf]]);
         if ($validator->fails()) {
-            $fail($length === 11 ? 'O CPF informado é inválido.' : 'Informe um CPF (11 dígitos) ou um CNPJ (14 dígitos).');
+            $fail($length === 11 ? __('The CPF is not valid.') : __('Enter a CPF (11 digits) or a CNPJ (14 digits).'));
         }
     }
 }

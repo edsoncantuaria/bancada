@@ -37,13 +37,13 @@ class OrcamentoController extends Controller
         foreach ($validated['itens'] as $item) {
             $valor = Moeda::paraCentavos($item['valor_unitario']);
             if ($valor === null || $valor < 0) {
-                return back()->withErrors(['orcamento' => 'Valor unitário inválido no orçamento.'])->withInput();
+                return back()->withErrors(['orcamento' => __('Invalid unit price in the quote.')])->withInput();
             }
             $custo = isset($item['custo']) && trim((string) $item['custo']) !== ''
                 ? Moeda::paraCentavos((string) $item['custo'])
                 : null;
             if (isset($item['custo']) && trim((string) $item['custo']) !== '' && ($custo === null || $custo < 0)) {
-                return back()->withErrors(['orcamento' => 'Custo inválido no orçamento.'])->withInput();
+                return back()->withErrors(['orcamento' => __('Invalid cost in the quote.')])->withInput();
             }
             $itens[] = [
                 'peca_id' => isset($item['peca_id']) && $item['peca_id'] !== '' ? (int) $item['peca_id'] : null,
@@ -62,12 +62,12 @@ class OrcamentoController extends Controller
             if ($descontoTipo === 'percentual') {
                 $descontoValor = (int) round((float) str_replace(',', '.', $descontoValorRaw));
                 if ($descontoValor < 0 || $descontoValor > 100) {
-                    return back()->withErrors(['desconto_valor' => 'O desconto percentual deve ser entre 0 e 100.'])->withInput();
+                    return back()->withErrors(['desconto_valor' => __('A percentage discount must be between 0 and 100.')])->withInput();
                 }
             } else {
                 $parsed = Moeda::paraCentavos($descontoValorRaw);
                 if ($parsed === null || $parsed < 0) {
-                    return back()->withErrors(['desconto_valor' => 'Valor de desconto inválido.'])->withInput();
+                    return back()->withErrors(['desconto_valor' => __('Invalid discount amount.')])->withInput();
                 }
                 $descontoValor = $parsed;
             }
@@ -85,7 +85,7 @@ class OrcamentoController extends Controller
             $validated['observacoes'] ?? null,
         );
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Orçamento salvo como rascunho.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'quote')->with('status', __('Quote saved as a draft.'));
     }
 
     public function enviar(Request $request, OrdemServico $ordemServico, VersaoOrcamento $versao, OrcamentoService $orcamento): RedirectResponse
@@ -95,6 +95,6 @@ class OrcamentoController extends Controller
 
         $orcamento->enviar($versao, $request->user());
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Orçamento enviado. O link público está pronto para o cliente.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'quote')->with('status', __('Quote sent. The customer link is ready.'));
     }
 }

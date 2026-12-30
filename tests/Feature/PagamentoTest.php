@@ -302,7 +302,7 @@ class PagamentoTest extends TestCase
         $this->assertSame(1, $aReceber['parcelas_vencidas_count']);
         $this->assertSame(0, $aReceber['vencer_7_dias_centavos']);
         $res->assertSee('A receber');
-        $res->assertSee('VENCIDA');
+        $res->assertSee('Vencida');
 
         $this->actingAs($this->dono)->get(route('relatorios.index'))->assertOk()->assertViewHas('aReceber');
 

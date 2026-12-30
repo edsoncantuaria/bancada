@@ -44,13 +44,13 @@ class TransicaoOSService
 
         if (! StatusOS::podeTransicionar($de, $para)) {
             throw ValidationException::withMessages([
-                'status' => 'Não é possível mover a OS de "'.StatusOS::label($de).'" para "'.StatusOS::label($para).'".',
+                'status' => __('The order cannot move from ":from" to ":to".', ['from' => __(StatusOS::label($de)), 'to' => __(StatusOS::label($para))]),
             ]);
         }
 
         if (StatusOS::exigeMotivo($para) && blank($nota)) {
             throw ValidationException::withMessages([
-                'motivo' => 'Informe o motivo do cancelamento.',
+                'motivo' => __('Enter the reason for the cancellation.'),
             ]);
         }
 
@@ -58,12 +58,12 @@ class TransicaoOSService
         if ($para === StatusOS::PRONTO && $de === StatusOS::EM_CONSERTO) {
             if (! $os->checklistSaidaCompleto()) {
                 throw ValidationException::withMessages([
-                    'checklist_saida' => 'Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.',
+                    'checklist_saida' => __('Finish the 6 exit checklist tests before marking the order as ready.'),
                 ]);
             }
             if (blank($os->laudo_tecnico)) {
                 throw ValidationException::withMessages([
-                    'laudo_tecnico' => 'Preencha o laudo técnico antes de marcar a OS como Pronto.',
+                    'laudo_tecnico' => __('Fill in the technical report before marking the order as ready.'),
                 ]);
             }
         }
@@ -71,22 +71,23 @@ class TransicaoOSService
         // Trava de diagnóstico: orçamento só segue ao cliente com o diagnóstico técnico registrado.
         if ($para === StatusOS::AGUARDANDO_APROVACAO && blank($os->diagnostico_tecnico)) {
             throw ValidationException::withMessages([
-                'diagnostico_tecnico' => 'Registre o diagnóstico técnico na ficha antes de enviar o orçamento ao cliente.',
+                'diagnostico_tecnico' => __('Record the diagnosis before sending the quote to the customer.'),
             ]);
         }
 
         // Trava de quitação: não entrega OS com saldo pendente.
         if ($para === StatusOS::ENTREGUE && $os->saldoRestanteCentavos() > 0) {
             throw ValidationException::withMessages([
-                'pagamento' => 'Não é possível entregar a OS com saldo pendente de '.Moeda::formatar($os->saldoRestanteCentavos()).'. Registre o pagamento restante antes de confirmar a entrega.',
+                'pagamento' => __('The order still has :amount outstanding. Record the remaining payment before confirming handover.', ['amount' => Moeda::formatar($os->saldoRestanteCentavos())]),
             ]);
         }
 
         // Dinheiro recebido não pode ficar numa OS cancelada: estorna antes.
         if ($para === StatusOS::CANCELADO && $os->totalPagoCentavos() > 0) {
-            $valor = $usuario?->can('receber', $os) ? ' de '.Moeda::formatar($os->totalPagoCentavos()) : '';
             throw ValidationException::withMessages([
-                'status' => "Esta OS tem pagamento recebido{$valor}. O dono precisa estornar em Pagamentos antes de cancelar.",
+                'status' => $usuario?->can('receber', $os)
+                    ? __('This order has :amount received. The owner must refund it under Payments before cancelling.', ['amount' => Moeda::formatar($os->totalPagoCentavos())])
+                    : __('This order has a payment received. The owner must refund it under Payments before cancelling.'),
             ]);
         }
 
@@ -95,8 +96,10 @@ class TransicaoOSService
             if ($decideOrcamento) {
                 $versaoBalcao = $this->registrarDecisaoDoOrcamento($os, $para, $usuario);
                 if ($versaoBalcao !== null && blank($nota)) {
-                    $nota = 'Orçamento v'.$versaoBalcao->numero_versao.' ('.Moeda::formatar($versaoBalcao->total_centavos).') '
-                        .($para === StatusOS::APROVADO ? 'aprovado' : 'recusado').' pelo cliente, registrado no balcão.';
+                    $dadosNota = ['version' => $versaoBalcao->numero_versao, 'amount' => Moeda::formatar($versaoBalcao->total_centavos)];
+                    $nota = $para === StatusOS::APROVADO
+                        ? __('Quote v:version (:amount) approved by the customer, recorded at the front desk.', $dadosNota)
+                        : __('Quote v:version (:amount) declined by the customer, recorded at the front desk.', $dadosNota);
                 }
             }
 
@@ -148,7 +151,7 @@ class TransicaoOSService
         if ($versao === null) {
             if ($para === StatusOS::APROVADO) {
                 throw ValidationException::withMessages([
-                    'status' => 'Envie o orçamento antes de aprovar. Para conserto sem custo, envie um orçamento de R$ 0,00.',
+                    'status' => __('Send the quote before approving it. For a free repair, send a quote of R$ 0,00.'),
                 ]);
             }
 

@@ -1,166 +1,199 @@
-@extends('layouts.app', ['publicLayout' => true, 'landingLayout' => true])
+@extends('layouts.base')
 
+@section('body-class', 'lp')
+
+@section('pagina')
 @php
-    $etapas = [
-        ['nome' => 'Recebido', 'texto' => 'Checklist de entrada, fotos e etiqueta com QR.'],
-        ['nome' => 'Diagnóstico', 'texto' => 'Laudo técnico antes de qualquer orçamento.'],
-        ['nome' => 'Aprovação', 'texto' => 'Cliente aprova ou recusa por link no celular.'],
-        ['nome' => 'Aprovado', 'texto' => 'Peça reservada e plano de pagamento definido.'],
-        ['nome' => 'Conserto', 'texto' => 'Reparo com acompanhamento público ao vivo.'],
-        ['nome' => 'Pronto', 'texto' => 'Testes finais conferidos e baixa no estoque.'],
-        ['nome' => 'Entregue', 'texto' => 'Saldo quitado, termo de entrega e garantia.'],
+    $fluxos = [
+        [
+            'icone' => 'chat', 'titulo' => __('Quote approval by link'),
+            'texto' => __('The customer confirms who they are, reads items and total on the phone and answers. The answer is stored with version and date.'),
+            'detalhes' => [
+                __('New version') => __('Editing a sent quote cancels the previous link and approval.'),
+                __('Parts') => __('Approving reserves the part; moving to Ready deducts it from stock.'),
+                __('Privacy') => __('The link shows no customer data before the confirmation.'),
+            ],
+        ],
+        [
+            'icone' => 'receipt', 'titulo' => __('Payments on the service order'),
+            'texto' => __('Money received at the counter is recorded on the order, with the balance always visible and a PDF receipt for each payment.'),
+            'detalhes' => [
+                __('Plans') => __('Full payment, deposit plus balance, or instalments that add up exactly to the total.'),
+                __('Handover') => __('The device only leaves with a zero balance.'),
+                __('Refunds') => __('Payments are never deleted: they are refunded with a reason.'),
+            ],
+        ],
+    ];
+    $equipe = [
+        'balcao' => [__('Front desk'), __('Receives the device, keeps the customer informed and closes the handover.'), [
+            ['clipboard-task', __('Opens service orders with photos and label')],
+            ['people', __('Registers and updates customers')],
+            ['receipt', __('Records payments and hands the device over')],
+            ['arrow-sync', __('Renews the tracking link')],
+        ]],
+        'tecnico' => [__('Technician'), __('Works on the device and never sees the finances.'), [
+            ['wrench', __('Records the diagnosis')],
+            ['document', __('Builds the quote with parts and labor')],
+            ['checkmark-circle', __('Completes the exit checklist and report')],
+            ['box', __('Manages parts stock')],
+        ]],
+        'dono' => [__('Owner'), __('Sees the whole workshop and decides who gets in.'), [
+            ['data-bar-vertical', __('Follows revenue, receivables and times, with CSV export')],
+            ['person-add', __('Invites and deactivates members')],
+            ['settings', __('Sets shop details, warranty and quote validity')],
+            ['delete', __('Refunds payments')],
+        ]],
+    ];
+    $faz = [
+        __('Stages of the repair with an auditable timeline.'),
+        __('Parts stock with automatic reservation and deduction.'),
+        __('Device history grouped by IMEI or serial number.'),
+        __('PDF documents, a receipt per payment, QR label and CSV.'),
+    ];
+    $fora = [
+        __('Does not issue tax invoices or talk to tax authorities.'),
+        __('Does not charge online: payment is recorded on the order, at the counter.'),
+        __('Does not store the device passcode: it only records whether it was given.'),
+        __('Does not integrate with ERPs or promise external sync.'),
     ];
 @endphp
 
-@section('content')
-<div class="lp">
+<header class="lp-nav">
+    <div class="lp-wrap">
+        <a href="{{ route('home') }}"><x-marca /></a>
+        <nav class="lp-links" aria-label="{{ __('Sections') }}">
+            <a href="#how-it-works">{{ __('How it works') }}</a>
+            <a href="#team">{{ __('Team') }}</a>
+            <a href="#scope">{{ __('Scope') }}</a>
+        </nav>
+        <x-idioma />
+        @auth
+            <a href="{{ route('painel') }}" class="lp-entrar">{{ __('Dashboard') }}</a>
+        @else
+            <a href="{{ route('login') }}" class="lp-entrar">{{ __('Sign in') }}</a>
+            <a href="{{ route('register') }}" class="btn btn-sm lp-criar">{{ __('Create account') }}</a>
+        @endauth
+    </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
     <section class="lp-hero" aria-labelledby="lp-titulo">
-        <div class="wrap">
-            <div class="lp-hero-grid">
-                <div>
-                    <p class="lp-kicker"><span class="lp-kicker-dot" aria-hidden="true"></span><span>Assistência técnica · Ordens de serviço</span></p>
-                    <h1 id="lp-titulo" class="lp-title">Cada aparelho entra com registro. Sai entregue, com garantia.</h1>
-                    <p class="lp-lede">Entrada identificada por IMEI, diagnóstico obrigatório, orçamento aprovado por link no celular, peça com baixa automática e pagamento registrado na ordem — do balcão à retirada.</p>
-                    <div class="lp-cta">
-                        <a class="btn lp-btn-primary" href="{{ route('register') }}">Criar conta da assistência</a>
-                        <a class="btn lp-btn-ghost" href="{{ route('login') }}">Entrar</a>
-                    </div>
-                </div>
-                <figure class="lp-hero-foto">
-                    <img src="/images/placa-celular.jpg" alt="Placa principal de celular aberta sobre fundo claro, com componentes e conectores visíveis" width="900" height="1350" fetchpriority="high">
-                    <figcaption>Foto: Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons.</figcaption>
-                </figure>
+        <div class="lp-wrap">
+            <h1 id="lp-titulo" class="an an-1">{{ __('Every device in your care, tracked until handover.') }}</h1>
+            <p class="lp-lede an an-2">{{ __('Record the intake, get quotes approved by customers, and deliver each device with its receipt and warranty.') }}</p>
+            <div class="lp-cta an an-3">
+                <a class="btn btn-grande" href="{{ route('register') }}">{{ __('Create account') }}</a>
+                <a class="lp-cta-link" href="{{ route('login') }}">{{ __('Sign in') }}</a>
             </div>
+        </div>
+    </section>
 
-            <div class="lp-etapas" aria-label="Etapas do conserto">
-                <ol class="lp-etapas-lista">
-                    @foreach ($etapas as $etapa)
-                        <li class="lp-etapa" data-lp-etapa>
-                            <span class="lp-etapa-nome">{{ $etapa['nome'] }}</span>
-                            <span class="lp-etapa-texto">{{ $etapa['texto'] }}</span>
-                        </li>
+    <div class="lp-wrap lp-cena">
+        <img class="lp-foto" src="/images/reparo-tecnico.webp" srcset="/images/reparo-tecnico-800.webp 800w, /images/reparo-tecnico.webp 1600w" sizes="(max-width: 767px) 100vw, 1200px" width="1600" height="1200" fetchpriority="high" alt="{{ __('Technician soldering a component on an opened electronic device.') }}">
+
+        <aside class="custodia" data-tabs aria-labelledby="custodia-legenda">
+            <span class="custodia-furo" aria-hidden="true"></span>
+            <p class="custodia-os mono">OS-0013</p>
+            <div class="custodia-abas" role="tablist" aria-label="{{ __('Order record') }}">
+                @foreach(['intake' => __('Intake'), 'quote' => __('Quote'), 'handover' => __('Handover')] as $chave => $rotulo)
+                    <button type="button" role="tab" id="aba-{{ $chave }}" aria-controls="painel-{{ $chave }}" data-tab="{{ $chave }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $rotulo }}</button>
+                @endforeach
+            </div>
+            @foreach([
+                'intake' => [__('Device') => 'Galaxy A54', __('Reported issue') => __('Battery drains quickly'), __('Accessories') => __('Charger')],
+                'quote' => [__('Diagnosis') => __('Battery replacement'), __('Parts and labor') => 'R$ 280,00', __('Status') => __('Awaiting customer approval')],
+                'handover' => [__('Final checklist') => __('Passed'), __('Balance') => 'R$ 0,00', __('Warranty') => __(':count days', ['count' => 90])],
+            ] as $chave => $linhas)
+                <div id="painel-{{ $chave }}" role="tabpanel" aria-labelledby="aba-{{ $chave }}" data-panel="{{ $chave }}" class="custodia-painel {{ $loop->first ? 'is-active' : '' }}">
+                <dl>
+                    @foreach($linhas as $termo => $valor)
+                        <div><dt>{{ $termo }}</dt><dd>{{ $valor }}</dd></div>
                     @endforeach
-                </ol>
-            </div>
-        </div>
-    </section>
-
-    <section class="lp-sec" aria-labelledby="lp-ciclo">
-        <div class="wrap">
-            <header class="lp-reveal">
-                <p class="lp-kicker"><span class="lp-kicker-dot" aria-hidden="true"></span><span>Do balcão à garantia</span></p>
-                <h2 id="lp-ciclo" class="lp-h2">Aprovação e pagamento sem papel solto.</h2>
-                <p class="lp-sec-lede">O orçamento é versionado: editou um item, o link anterior perde validade. O pagamento é registrado na ordem, com saldo ao vivo e recibo em PDF a cada parcela.</p>
-            </header>
-
-            <div class="lp-duo">
-                <article class="lp-cartao lp-reveal">
-                    <h3><x-icon name="smartphone" /> Aprovação por link</h3>
-                    <p>O cliente abre o link no celular, confere itens e total e decide em dois toques. A decisão fica registrada com versão e data; a peça é reservada na aprovação.</p>
-                    <div class="lp-slip" aria-label="Exemplo fictício de orçamento no celular do cliente">
-                        <div class="lp-slip-head">
-                            <span class="mono">OS-0001 · Exemplo fictício</span>
-                            <span class="lp-slip-badge">Aguardando aprovação</span>
-                        </div>
-                        <table class="lp-slip-tbl">
-                            <caption class="sr-only">Itens do orçamento fictício de exemplo</caption>
-                            <thead><tr><th scope="col">Item</th><th scope="col" class="num">Valor</th></tr></thead>
-                            <tbody>
-                                <tr><td>Troca de conector USB-C</td><td class="num">R$&nbsp;150,00</td></tr>
-                                <tr><td>Bateria nova</td><td class="num">R$&nbsp;170,00</td></tr>
-                            </tbody>
-                            <tfoot><tr><th scope="row">Total · Garantia de 90 dias</th><td class="num">R$&nbsp;320,00</td></tr></tfoot>
-                        </table>
-                        <div class="lp-slip-actions" aria-hidden="true">
-                            <span class="lp-slip-btn-ok">Aprovar conserto</span>
-                            <span class="lp-slip-btn-no">Recusar</span>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="lp-cartao lp-reveal">
-                    <h3><x-icon name="receipt-text" /> Pagamento na ordem</h3>
-                    <p>À vista, entrada com restante na retirada, parcelado ou parcial: o plano soma exato ao total, o saldo aparece ao vivo e a entrega só libera com saldo zero.</p>
-                    <div class="lp-pay-card" aria-label="Exemplo fictício de pagamentos de uma ordem">
-                        <div class="lp-pay-top">
-                            <span class="mono">OS-0013 · Exemplo fictício</span>
-                            <span>Entrada de 50%</span>
-                        </div>
-                        <div class="lp-pay-stamps">
-                            <div class="lp-pay-stamp is-paid">
-                                <span>Entrada paga · Recibo REC-0004</span>
-                                <strong>R$&nbsp;100,00</strong>
-                            </div>
-                            <div class="lp-pay-stamp">
-                                <span>Restante na retirada</span>
-                                <strong>R$&nbsp;100,00</strong>
-                            </div>
-                            <div class="lp-pay-stamp">
-                                <span>Total da ordem</span>
-                                <strong>R$&nbsp;200,00</strong>
-                            </div>
-                        </div>
-                    </div>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    <section class="lp-sec" aria-labelledby="lp-papeis">
-        <div class="wrap">
-            <header class="lp-reveal">
-                <p class="lp-kicker"><span class="lp-kicker-dot" aria-hidden="true"></span><span>Equipe</span></p>
-                <h2 id="lp-papeis" class="lp-h2">Cada papel vê só o que precisa.</h2>
-            </header>
-            <div class="lp-papeis">
-                <article class="lp-papel lp-reveal">
-                    <h3><x-icon name="inbox" /> Atendente</h3>
-                    <p>Abre a ordem com fotos e etiqueta QR, recebe no balcão e entrega com termo assinado.</p>
-                </article>
-                <article class="lp-papel lp-reveal">
-                    <h3><x-icon name="wrench" /> Técnico</h3>
-                    <p>Registra diagnóstico, monta o orçamento e confere os testes finais — sem acesso ao financeiro.</p>
-                </article>
-                <article class="lp-papel lp-reveal">
-                    <h3><x-icon name="chart-column" /> Dono</h3>
-                    <p>Acompanha receita, valores a receber, tempo por técnico, taxa de aprovação e estoque, com exportação em CSV.</p>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    <section aria-labelledby="lp-limites">
-        <div class="wrap">
-            <div class="lp-limites lp-reveal">
-                <div class="lp-limites-head">
-                    <div>
-                        <p class="lp-kicker"><span class="lp-kicker-dot" aria-hidden="true"></span><span>Escopo honesto</span></p>
-                        <h2 id="lp-limites" class="lp-h2">O que o sistema faz — e o que não faz.</h2>
-                    </div>
-                    <a class="btn lp-btn-primary" href="{{ route('register') }}">Criar conta da assistência</a>
+                </dl>
                 </div>
-                <div class="lp-limites-cols">
+            @endforeach
+            <p class="custodia-legenda" id="custodia-legenda">{{ __('Illustrative example') }}</p>
+        </aside>
+    </div>
+
+    <section id="how-it-works" class="lp-sec revelar" aria-labelledby="lp-como">
+        <div class="lp-wrap">
+            <h2 id="lp-como">{{ __('How it works') }}</h2>
+            @foreach($fluxos as $fluxo)
+                <article class="lp-linha">
+                    <h3><x-icon :name="$fluxo['icone']" />{{ $fluxo['titulo'] }}</h3>
                     <div>
-                        <h3>Faz</h3>
-                        <ul class="ok">
-                            <li><x-icon name="check" /><span>Etapas do conserto com linha do tempo auditável.</span></li>
-                            <li><x-icon name="check" /><span>Estoque de peças com reserva e baixa automática.</span></li>
-                            <li><x-icon name="check" /><span>Histórico do aparelho agrupado por IMEI ou número de série.</span></li>
-                            <li><x-icon name="check" /><span>Documentos em PDF, recibo por pagamento, etiqueta com QR e CSV.</span></li>
-                        </ul>
+                        <p>{{ $fluxo['texto'] }}</p>
+                        <dl class="fatos">
+                            @foreach($fluxo['detalhes'] as $termo => $valor)
+                                <div><dt>{{ $termo }}</dt><dd>{{ $valor }}</dd></div>
+                            @endforeach
+                        </dl>
                     </div>
-                    <div>
-                        <h3>Fora de escopo</h3>
-                        <ul class="nao">
-                            <li><x-icon name="x" /><span>Não emite nota fiscal nem fala com prefeitura ou SEFAZ.</span></li>
-                            <li><x-icon name="x" /><span>Não cobra online: o pagamento é registrado na ordem, no balcão.</span></li>
-                            <li><x-icon name="x" /><span>Não guarda a senha do aparelho: só registra se foi informada.</span></li>
-                            <li><x-icon name="x" /><span>Não integra com ERP nem promete sincronização externa.</span></li>
-                        </ul>
-                    </div>
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+    <section id="team" class="lp-sec lp-equipe revelar" aria-labelledby="lp-time">
+        <div class="lp-wrap" data-tabs>
+            <div>
+                <h2 id="lp-time">{{ __('Each role sees only what it needs.') }}</h2>
+                <div class="lp-papeis" role="tablist" aria-label="{{ __('Team') }}">
+                    @foreach($equipe as $chave => [$nome])
+                        <button type="button" role="tab" id="aba-{{ $chave }}" aria-controls="painel-{{ $chave }}" data-tab="{{ $chave }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $nome }}</button>
+                    @endforeach
                 </div>
             </div>
+            <div>
+                @foreach($equipe as $chave => [$nome, $descricao, $permissoes])
+                    <div id="painel-{{ $chave }}" role="tabpanel" aria-labelledby="aba-{{ $chave }}" data-panel="{{ $chave }}" class="painel {{ $loop->first ? 'is-active' : '' }}">
+                        <h3>{{ $nome }}</h3>
+                        <p>{{ $descricao }}</p>
+                        <ul class="lista-icones">
+                            @foreach($permissoes as [$icone, $texto])
+                                <li><x-icon :name="$icone" />{{ $texto }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </div>
         </div>
     </section>
-</div>
+
+    <section id="scope" class="lp-sec lp-escopo revelar" aria-label="{{ __('Scope') }}">
+        <div class="lp-wrap lp-escopo-cols">
+            <div>
+                <h2>{{ __('What Bancada does') }}</h2>
+                <ul class="lista-icones">
+                    @foreach($faz as $item)<li><x-icon name="checkmark" />{{ $item }}</li>@endforeach
+                </ul>
+            </div>
+            <div>
+                <h2>{{ __('Outside its scope') }}</h2>
+                <ul class="lista-icones">
+                    @foreach($fora as $item)<li><x-icon name="dismiss" />{{ $item }}</li>@endforeach
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-sec revelar" aria-labelledby="lp-fim">
+        <div class="lp-wrap">
+            <div class="lp-final">
+                <h2 id="lp-fim">{{ __('Open your first service order') }}</h2>
+                <a class="btn btn-grande" href="{{ route('register') }}">{{ __('Create account') }}</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-footer">
+    <div class="lp-wrap">
+        <x-marca />
+        <a href="https://www.pexels.com/photo/close-up-of-technician-repairing-electronics-with-soldering-iron-38264269/" target="_blank" rel="noopener">{{ __('Photo: Pexels') }}</a>
+        <a href="/licenses/fluent-MIT.txt">{{ __('Icon licence (MIT)') }}</a>
+        <x-idioma />
+    </div>
+</footer>
 @endsection

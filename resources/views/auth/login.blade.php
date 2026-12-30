@@ -1,34 +1,26 @@
-@extends('layouts.app', ['publicLayout' => true, 'title' => 'Entrar'])
+@extends('layouts.auth', ['title' => __('Sign in')])
 
 @section('content')
-<div class="wrap main-enter" style="padding-top:44px;padding-bottom:56px">
-    <div class="recibo-card" style="max-width:460px;margin:0 auto">
-        <p class="eyebrow">Acesso à oficina</p>
-        <h1 style="font-size:28px;margin-top:4px">Entrar</h1>
-        <p class="muted" style="margin:6px 0 20px">Acesse a bancada da sua assistência.</p>
-
-        <form method="POST" action="{{ route('login') }}">
-            @csrf
-            <div class="campo">
-                <label for="email">E-mail</label>
-                <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autofocus autocomplete="email">
-            </div>
-            <div class="campo">
-                <label for="password">Senha</label>
-                <input id="password" name="password" type="password" class="input" required autocomplete="current-password">
-            </div>
-            <label class="check-item" style="margin-bottom:16px">
-                <input id="remember" type="checkbox" name="remember" value="1">
-                <span>Lembrar de mim</span>
-            </label>
-            <button type="submit" class="btn btn-block">Entrar</button>
-        </form>
-
-        <hr class="picote">
-        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px">
-            <a href="{{ route('password.request') }}">Recuperar senha</a>
-            <a href="{{ route('register') }}">Criar conta</a>
-        </div>
+<h1>{{ __('Sign in') }}</h1>
+<p class="muted">{{ __('Access your workshop.') }}</p>
+<form method="POST" action="{{ route('login') }}">
+    @csrf
+    <div class="campo">
+        <label for="email">{{ __('E-mail') }}</label>
+        <input id="email" name="email" type="email" class="input" value="{{ old('email') }}" required autofocus autocomplete="email">
     </div>
-</div>
+    <div class="campo">
+        <label for="password">{{ __('Password') }}</label>
+        <input id="password" name="password" type="password" class="input" required autocomplete="current-password">
+    </div>
+    <label class="check-item">
+        <input id="remember" type="checkbox" name="remember" value="1">
+        <span>{{ __('Remember me') }}</span>
+    </label>
+    <button type="submit" class="btn btn-block">{{ __('Sign in') }}</button>
+</form>
+<p class="acesso-links">
+    <a href="{{ route('password.request') }}">{{ __('Recover password') }}</a>
+    <a href="{{ route('register') }}">{{ __('Create account') }}</a>
+</p>
 @endsection

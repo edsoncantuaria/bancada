@@ -29,15 +29,20 @@ class Convite extends Model
         'email',
         'papel',
         'token',
+        'token_cifrado',
         'expira_em',
         'aceito_em',
         'convidado_por',
     ];
 
+    /** @var list<string> */
+    protected $hidden = ['token', 'token_cifrado'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
+            'token_cifrado' => 'encrypted',
             'expira_em' => 'datetime',
             'aceito_em' => 'datetime',
         ];
@@ -53,6 +58,13 @@ class Convite extends Model
     public function convidadoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'convidado_por');
+    }
+
+    public function link(): ?string
+    {
+        $token = $this->token_cifrado;
+
+        return $token === null ? null : route('convite.show', ['token' => $token, 'lang' => app()->getLocale()]);
     }
 
     public function pendente(): bool

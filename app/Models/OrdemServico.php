@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\OS\StatusOS;
+use App\Support\LinkAssinado;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,13 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * @property array<string, bool>|null $checklist_estado
  * @property array<string, bool>|null $checklist_saida
  * @property Carbon|null $prazo_estimado
  * @property Carbon|null $entregue_em
+ * @property Carbon|null $token_acompanhamento_expira_em
  */
 class OrdemServico extends Model
 {
@@ -24,12 +25,23 @@ class OrdemServico extends Model
 
     /** @var array<string, string> */
     public const CHECKLIST_SAIDA_OPCOES = [
-        'liga_normal' => 'Liga e inicializa sem falhas',
-        'tela_touch' => 'Display, brilho e toque conferidos',
-        'carga_ok' => 'Carga e consumo na fonte estáveis',
-        'audio_mic' => 'Áudio, alto-falante e microfone ok',
-        'sensores_camera' => 'Câmeras, Wi-Fi e sensores ok',
-        'limpeza_lacre' => 'Limpeza final e lacre de garantia',
+        'liga_normal' => 'Powers on and boots without faults',
+        'tela_touch' => 'Display, brightness and touch checked',
+        'carga_ok' => 'Charging and power draw stable',
+        'audio_mic' => 'Audio, speaker and microphone OK',
+        'sensores_camera' => 'Cameras, Wi-Fi and sensors OK',
+        'limpeza_lacre' => 'Final cleaning and warranty seal',
+    ];
+
+    /** @var array<string, string> */
+    public const CHECKLIST_ENTRADA_OPCOES = [
+        'tela_trincada' => 'Cracked screen',
+        'riscos' => 'Scratches on the case',
+        'oxidacao' => 'Signs of corrosion or liquid',
+        'nao_liga' => 'Does not power on',
+        'lacre_violado' => 'Broken seal',
+        'sem_bateria' => 'No battery',
+        'sem_carregador' => 'No charger',
     ];
 
     protected $table = 'ordens_servico';
@@ -38,7 +50,7 @@ class OrdemServico extends Model
     {
         static::creating(function (OrdemServico $os): void {
             if (empty($os->token_acompanhamento)) {
-                $os->token_acompanhamento = Str::random(32);
+                $os->emitirLinkAcompanhamento();
             }
         });
     }
@@ -50,6 +62,8 @@ class OrdemServico extends Model
         'tecnico_id',
         'numero',
         'token_acompanhamento',
+        'token_acompanhamento_cifrado',
+        'token_acompanhamento_expira_em',
         'status',
         'prioridade',
         'defeito_relatado',
@@ -71,10 +85,16 @@ class OrdemServico extends Model
         'os_original_id',
     ];
 
+    /** @var list<string> */
+    protected $hidden = ['token_acompanhamento', 'token_acompanhamento_cifrado', 'pin_confirmacao'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
+            'token_acompanhamento_cifrado' => 'encrypted',
+            'token_acompanhamento_expira_em' => 'datetime',
+            'pin_confirmacao' => 'encrypted',
             'numero' => 'integer',
             'checklist_estado' => 'array',
             'checklist_saida' => 'array',
@@ -165,6 +185,36 @@ class OrdemServico extends Model
     public function reaberturasGarantia(): HasMany
     {
         return $this->hasMany(OrdemServico::class, 'os_original_id');
+    }
+
+    /** Gera um novo link de acompanhamento (30 dias); o anterior deixa de abrir. */
+    public function emitirLinkAcompanhamento(): void
+    {
+        $token = LinkAssinado::gerar(LinkAssinado::ACOMPANHAMENTO);
+        $this->token_acompanhamento = LinkAssinado::hash($token);
+        $this->token_acompanhamento_cifrado = $token;
+        $this->token_acompanhamento_expira_em = now()->addDays(30);
+    }
+
+    public function linkAcompanhamento(): ?string
+    {
+        $token = $this->token_acompanhamento_cifrado;
+        if ($token === null || $this->token_acompanhamento_expira_em?->isPast()) {
+            return null;
+        }
+
+        return route('acompanhamento.publico', ['token' => $token, 'lang' => app()->getLocale()]);
+    }
+
+    /** PIN de 6 dígitos para clientes sem telefone nem documento. */
+    public function pinConfirmacao(): string
+    {
+        if ($this->pin_confirmacao === null) {
+            $this->pin_confirmacao = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $this->saveQuietly();
+        }
+
+        return (string) $this->pin_confirmacao;
     }
 
     public function numeroFormatado(): string

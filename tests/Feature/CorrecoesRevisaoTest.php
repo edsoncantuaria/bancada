@@ -233,7 +233,7 @@ class CorrecoesRevisaoTest extends TestCase
         $this->mover($os->fresh(), StatusOS::CANCELADO, null, ['motivo' => 'desistiu'])->assertSessionHasNoErrors();
 
         $this->assertSame(StatusOS::CANCELADO, $os->fresh()->status);
-        $this->actingAs($this->dono)->get(route('os.show', $os))->assertSee('RECIBO PDF');
+        $this->actingAs($this->dono)->get(route('os.show', $os))->assertSee('Recibo em PDF');
     }
 
     public function test_a3_os_ja_cancelada_com_dinheiro_mostra_estorno_e_recibo(): void
@@ -243,7 +243,7 @@ class CorrecoesRevisaoTest extends TestCase
         $os->update(['status' => StatusOS::CANCELADO]);
 
         $this->actingAs($this->dono)->get(route('os.show', $os))
-            ->assertSee('A ESTORNAR R$ 100,00')->assertSee('ESTORNAR')->assertSee('RECIBO PDF');
+            ->assertSee('A estornar R$ 100,00')->assertSee('Estornar')->assertSee('Recibo em PDF');
     }
 
     // ── M1 / M5 ──────────────────────────────────────────────────────────

@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; }
-h1 { font-size: 18px; margin: 0 0 4px; color: #1A1D21; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; padding-bottom: 4px; color: #1A1D21; }
-.muted { color: #5F6B7A; }
-.accent { color: #2F5D8A; }
-.box { border: 1px solid #E3E6EA; border-left: 3px solid #1A1D21; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #18203F; margin: 24px; }
+h1 { font-size: 18px; margin: 0 0 4px; color: #18203F; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #7D839B; padding-bottom: 4px; color: #18203F; }
+.muted { color: #4C5370; }
+.accent { color: #18203F; }
+.box { border: 1px solid #E6E8EF; border-left: 3px solid #18203F; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
 .grid { width: 100%; border-collapse: collapse; }
 .grid td { padding: 4px 6px; vertical-align: top; }
-.label { color: #5F6B7A; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-.assinatura { margin-top: 40px; border-top: 1px solid #1A1D21; padding-top: 6px; width: 70%; }
-.small { font-size: 10px; color: #5F6B7A; }
+.label { color: #4C5370; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.assinatura { margin-top: 40px; border-top: 1px solid #18203F; padding-top: 6px; width: 70%; }
+.small { font-size: 10px; color: #4C5370; }
 </style>
 </head>
 <body>
@@ -22,39 +22,39 @@ h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; pad
             <td>
                 <h1>{{ $loja->nome }}</h1>
                 <div class="muted">{{ $loja->endereco }}</div>
-                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.$loja->telefone_whatsapp : '' }}</div>
+                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.\App\Support\Formato::telefone($loja->telefone_whatsapp) : '' }}</div>
             </td>
             <td style="text-align:right;">
-                <div class="label accent">Termo de entrega e garantia</div>
+                <div class="label accent">{{ __('Handover and warranty receipt') }}</div>
                 <div style="font-size:20px; font-weight:bold;">{{ $os->numeroFormatado() }}</div>
-                <div class="muted">Entrega: {{ optional($os->entregue_em)->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i') }}</div>
+                <div class="muted">{{ __('Handover: :date', ['date' => optional($os->entregue_em)->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i')]) }}</div>
             </td>
         </tr>
     </table>
 
-    <h2>Cliente e aparelho</h2>
+    <h2>{{ __('Customer and device') }}</h2>
     <div class="box">
         <strong>{{ $os->cliente->nome }}</strong><br>
-        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }} {{ $os->aparelho->serie_imei ? ' · Série/IMEI: '.$os->aparelho->serie_imei : '' }}</span>
+        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: __('Device') }} {{ $os->aparelho->serie_imei ? ' · '.__('Serial / IMEI').': '.$os->aparelho->serie_imei : '' }}</span>
     </div>
 
-    <h2>Serviço realizado e laudo técnico</h2>
+    <h2>{{ __('Work done and technical report') }}</h2>
     <div class="box">
-        <div><span class="label">Defeito relatado</span><br>{{ $os->defeito_relatado }}</div>
+        <div><span class="label">{{ __('Reported issue') }}</span><br>{{ $os->defeito_relatado }}</div>
         @if($os->laudo_tecnico)
-            <div style="margin-top:8px;"><span class="label">Laudo técnico</span><br>{!! nl2br(e($os->laudo_tecnico)) !!}</div>
+            <div style="margin-top:8px;"><span class="label">{{ __('Technical report') }}</span><br>{!! nl2br(e($os->laudo_tecnico)) !!}</div>
         @endif
     </div>
 
     @if($verFinanceiro ?? false)
-    <h2>Pagamento</h2>
+    <h2>{{ __('Payment') }}</h2>
     <div class="box">
         @php $ativos = $os->pagamentos->whereNull('cancelado_em')->sortBy('id'); @endphp
         @if($ativos->isEmpty())
-            <span class="muted">Sem cobrança nesta OS (R$ 0,00).</span>
+            <span class="muted">{{ __('No charge on this order (R$ 0,00).') }}</span>
         @else
             <table class="grid">
-                <tr><td class="label">Recibo</td><td class="label">Data</td><td class="label">Tipo</td><td class="label">Forma</td><td class="label" style="text-align:right">Valor</td></tr>
+                <tr><td class="label">{{ __('Receipt') }}</td><td class="label">{{ __('Date') }}</td><td class="label">{{ __('Type') }}</td><td class="label">{{ __('Method') }}</td><td class="label" style="text-align:right">{{ __('Amount') }}</td></tr>
                 @foreach($ativos as $pg)
                     <tr>
                         <td>{{ $pg->numeroReciboFormatado() }}</td>
@@ -64,23 +64,23 @@ h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; pad
                         <td style="text-align:right">{{ \App\Domain\Pagamento\Moeda::formatar($pg->valor_centavos) }}</td>
                     </tr>
                 @endforeach
-                <tr><td colspan="4"><strong>Total pago</strong></td><td style="text-align:right"><strong>{{ \App\Domain\Pagamento\Moeda::formatar((int) $ativos->sum('valor_centavos')) }}</strong></td></tr>
+                <tr><td colspan="4"><strong>{{ __('Total paid') }}</strong></td><td style="text-align:right"><strong>{{ \App\Domain\Pagamento\Moeda::formatar((int) $ativos->sum('valor_centavos')) }}</strong></td></tr>
             </table>
         @endif
     </div>
 
     @endif
 
-    <h2>Garantia</h2>
+    <h2>{{ __('Warranty') }}</h2>
     <div class="box">
         @php $dias = $os->garantia_dias ?? $loja->garantia_padrao_dias; $fim = $os->entregue_em ? $os->entregue_em->copy()->addDays($dias) : now()->addDays($dias); @endphp
-        Garantia de {{ $dias }} dias sobre o serviço executado, válida até {{ $fim->format('d/m/Y') }}.
-        <div class="small" style="margin-top:6px;">A garantia cobre o serviço executado e não cobre mau uso, quedas, líquidos ou violação por terceiros.</div>
+        {{ __('Warranty of :days days on the work done, valid until :date.', ['days' => $dias, 'date' => $fim->format('d/m/Y')]) }}
+        <div class="small" style="margin-top:6px;">{{ __('The warranty covers the work done. It does not cover misuse, drops, liquids or tampering by third parties.') }}</div>
     </div>
 
     <div class="assinatura">
-        Assinatura do cliente — {{ $os->cliente->nome }}
+        {{ __('Customer signature') }} — {{ $os->cliente->nome }}
     </div>
-    <p class="small">Documento gerado pela Bancada em {{ now()->format('d/m/Y H:i') }}.</p>
+    <p class="small">{{ __('Document generated by Bancada on :date.', ['date' => now()->format('d/m/Y H:i')]) }}</p>
 </body>
 </html>

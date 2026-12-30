@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class EventoOS extends Model
 {
@@ -40,5 +41,11 @@ class EventoOS extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
+    }
+
+    /** Registro de pagamento ou plano: o técnico não vê. Cobre as notas gravadas em cada idioma. */
+    public function ehFinanceiro(): bool
+    {
+        return Str::startsWith((string) $this->nota, ['Payment ', 'Pagamento ', 'Plano de pagamento', 'Pago ', 'Plan de pago']);
     }
 }

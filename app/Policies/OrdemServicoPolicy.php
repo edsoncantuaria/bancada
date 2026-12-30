@@ -56,6 +56,11 @@ class OrdemServicoPolicy
         return $this->entregar($user, $ordemServico);
     }
 
+    public function renovarLink(User $user, OrdemServico $ordemServico): bool
+    {
+        return $this->entregar($user, $ordemServico);
+    }
+
     public function estornar(User $user, OrdemServico $ordemServico): bool
     {
         return $this->mesmaLoja($user, $ordemServico) && $user->papel === User::PAPEL_DONO;

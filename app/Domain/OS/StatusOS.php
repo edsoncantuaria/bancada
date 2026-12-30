@@ -79,15 +79,15 @@ final class StatusOS
     public static function label(string $status): string
     {
         return match ($status) {
-            self::RECEBIDO => 'Recebido',
-            self::EM_DIAGNOSTICO => 'Em diagnóstico',
-            self::AGUARDANDO_APROVACAO => 'Aguardando aprovação',
-            self::APROVADO => 'Aprovado',
-            self::EM_CONSERTO => 'Em conserto',
-            self::PRONTO => 'Pronto',
-            self::ENTREGUE => 'Entregue',
-            self::RECUSADO => 'Recusado',
-            self::CANCELADO => 'Cancelado',
+            self::RECEBIDO => 'Received',
+            self::EM_DIAGNOSTICO => 'In diagnosis',
+            self::AGUARDANDO_APROVACAO => 'Awaiting approval',
+            self::APROVADO => 'Approved',
+            self::EM_CONSERTO => 'In repair',
+            self::PRONTO => 'Ready',
+            self::ENTREGUE => 'Delivered',
+            self::RECUSADO => 'Declined',
+            self::CANCELADO => 'Cancelled',
             default => throw new InvalidArgumentException("Status de OS inválido: {$status}"),
         };
     }
@@ -113,15 +113,15 @@ final class StatusOS
     public static function labelCurta(string $status): string
     {
         return match ($status) {
-            self::RECEBIDO => 'Recebido',
-            self::EM_DIAGNOSTICO => 'Diagnóstico',
-            self::AGUARDANDO_APROVACAO => 'Aprovação',
-            self::APROVADO => 'Aprovado',
-            self::EM_CONSERTO => 'Conserto',
-            self::PRONTO => 'Pronto',
-            self::ENTREGUE => 'Entregue',
-            self::RECUSADO => 'Recusado',
-            self::CANCELADO => 'Cancelado',
+            self::RECEBIDO => 'Received',
+            self::EM_DIAGNOSTICO => 'Diagnosis',
+            self::AGUARDANDO_APROVACAO => 'Approval',
+            self::APROVADO => 'Approved',
+            self::EM_CONSERTO => 'Repair',
+            self::PRONTO => 'Ready',
+            self::ENTREGUE => 'Delivered',
+            self::RECUSADO => 'Declined',
+            self::CANCELADO => 'Cancelled',
             default => throw new InvalidArgumentException("Status de OS inválido: {$status}"),
         };
     }
@@ -143,15 +143,15 @@ final class StatusOS
     public static function descricaoPublica(string $status): string
     {
         return match ($status) {
-            self::RECEBIDO => 'Aparelho conferido no balcão com checklist de entrada.',
-            self::EM_DIAGNOSTICO => 'Técnico avaliando o defeito na bancada.',
-            self::AGUARDANDO_APROVACAO => 'Orçamento pronto, aguardando sua aprovação.',
-            self::APROVADO => 'Orçamento aprovado; preparando início do conserto.',
-            self::EM_CONSERTO => 'Reparo em execução na bancada técnica.',
-            self::PRONTO => 'Testes finais concluídos; aparelho pronto para retirada.',
-            self::ENTREGUE => 'Aparelho entregue com termo de garantia.',
-            self::RECUSADO => 'Orçamento recusado; aguardando retirada do aparelho.',
-            self::CANCELADO => 'Ordem de serviço cancelada.',
+            self::RECEBIDO => 'Device checked in at the front desk with an intake checklist.',
+            self::EM_DIAGNOSTICO => 'A technician is assessing the issue.',
+            self::AGUARDANDO_APROVACAO => 'The quote is ready and waiting for your approval.',
+            self::APROVADO => 'Quote approved; the repair is about to start.',
+            self::EM_CONSERTO => 'Repair in progress at the workshop.',
+            self::PRONTO => 'Final tests done; the device is ready for pickup.',
+            self::ENTREGUE => 'Device handed over with its warranty terms.',
+            self::RECUSADO => 'Quote declined; the device is waiting for pickup.',
+            self::CANCELADO => 'Service order cancelled.',
             default => '',
         };
     }

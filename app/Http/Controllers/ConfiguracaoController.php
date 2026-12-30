@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Document\Cnpj;
 use App\Rules\CpfOrCnpj;
+use App\Rules\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,7 +27,7 @@ class ConfiguracaoController extends Controller
         $validated = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'cnpj_cpf' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
-            'telefone_whatsapp' => ['nullable', 'string', 'max:20'],
+            'telefone_whatsapp' => ['nullable', 'string', 'max:20', new Telefone],
             'endereco' => ['nullable', 'string', 'max:255'],
             'termo_entrada_padrao' => ['nullable', 'string', 'max:2000'],
             'garantia_padrao_dias' => ['required', 'integer', 'min:0', 'max:3650'],
@@ -44,6 +45,6 @@ class ConfiguracaoController extends Controller
             'validade_orcamento_dias' => $validated['validade_orcamento_dias'],
         ]);
 
-        return redirect()->route('configuracoes.edit')->with('status', 'Configurações salvas.');
+        return redirect()->route('configuracoes.edit')->with('status', __('Settings saved.'));
     }
 }

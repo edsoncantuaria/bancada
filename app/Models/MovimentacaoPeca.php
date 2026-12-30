@@ -57,10 +57,10 @@ class MovimentacaoPeca extends Model
     public function tipoLabel(): string
     {
         return match ($this->tipo) {
-            self::TIPO_ENTRADA => 'Entrada fornecedor',
-            self::TIPO_RESERVA => 'Reserva p/ OS',
-            self::TIPO_BAIXA_AUTOMATICA => 'Baixa automática',
-            self::TIPO_AJUSTE => 'Ajuste manual',
+            self::TIPO_ENTRADA => __('Supplier entry'),
+            self::TIPO_RESERVA => __('Reserved for order'),
+            self::TIPO_BAIXA_AUTOMATICA => __('Automatic deduction'),
+            self::TIPO_AJUSTE => __('Manual adjustment'),
             default => $this->tipo,
         };
     }

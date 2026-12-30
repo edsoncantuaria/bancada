@@ -6,10 +6,12 @@ use App\Domain\Pagamento\Moeda;
 use App\Models\MovimentacaoPeca;
 use App\Models\Peca;
 use App\Services\EstoquePecaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PecaController extends Controller
@@ -73,7 +75,7 @@ class PecaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorize('create', Peca::class);
         $lojaId = (int) $request->user()->loja_id;
@@ -96,14 +98,14 @@ class PecaController extends Controller
         $custo = Moeda::paraCentavos((string) ($validated['custo'] ?? '')) ?? 0;
         $venda = Moeda::paraCentavos((string) $validated['venda']);
         if ($venda === null || $venda < 0) {
-            return back()->withErrors(['venda' => 'Informe um preço de venda válido.'])->withInput();
+            throw ValidationException::withMessages(['venda' => __('Enter a valid sale price.')]);
         }
 
         $peca = Peca::query()->create([
             'loja_id' => $lojaId,
             'sku' => strtoupper(trim($validated['sku'])),
             'nome' => trim($validated['nome']),
-            'categoria' => $validated['categoria'] ? trim($validated['categoria']) : null,
+            'categoria' => isset($validated['categoria']) ? trim($validated['categoria']) : null,
             'saldo' => (int) $validated['saldo'],
             'minimo' => (int) $validated['minimo'],
             'custo_centavos' => max(0, $custo),
@@ -117,11 +119,16 @@ class PecaController extends Controller
                 'usuario_id' => $request->user()->id,
                 'tipo' => MovimentacaoPeca::TIPO_ENTRADA,
                 'quantidade' => $peca->saldo,
-                'referencia' => 'Saldo inicial',
+                'referencia' => __('Opening balance'),
             ]);
         }
 
-        return redirect()->route('pecas.index')->with('status', "Peça {$peca->sku} cadastrada.");
+        // Cadastro rápido de dentro do orçamento: devolve a opção para ser selecionada sem recarregar.
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $peca->id, 'label' => "{$peca->sku} — {$peca->nome} ({$peca->saldo})"], 201);
+        }
+
+        return redirect()->route('pecas.index')->with('status', __('Part :sku added.', ['sku' => $peca->sku]));
     }
 
     public function entrada(Request $request, Peca $peca, EstoquePecaService $estoque): RedirectResponse
@@ -140,7 +147,7 @@ class PecaController extends Controller
             $validated['referencia'] ?? null,
         );
 
-        return redirect()->route('pecas.index')->with('status', "Entrada registrada: +{$validated['quantidade']} un. em {$peca->sku}.");
+        return redirect()->route('pecas.index')->with('status', __('Entry recorded: +:count of :sku.', ['count' => $validated['quantidade'], 'sku' => $peca->sku]));
     }
 
     public function ajuste(Request $request, Peca $peca, EstoquePecaService $estoque): RedirectResponse
@@ -151,12 +158,12 @@ class PecaController extends Controller
             'quantidade' => ['required', 'integer', 'not_in:0', 'between:-99999,99999'],
             'motivo' => ['required', 'string', 'min:3', 'max:160'],
         ], [
-            'motivo.required' => 'Informe o motivo do ajuste (ex.: perda, quebra, contagem).',
-            'quantidade.not_in' => 'Informe uma quantidade diferente de zero (negativa para saída).',
+            'motivo.required' => __('Enter the reason for the adjustment (loss, damage, count).'),
+            'quantidade.not_in' => __('Enter a quantity other than zero (negative removes stock).'),
         ]);
 
         $estoque->registrarAjuste($peca, (int) $validated['quantidade'], $validated['motivo'], $request->user());
 
-        return redirect()->route('pecas.index')->with('status', "Ajuste registrado em {$peca->sku}: {$validated['quantidade']} un.");
+        return redirect()->route('pecas.index')->with('status', __('Adjustment recorded for :sku: :count.', ['sku' => $peca->sku, 'count' => $validated['quantidade']]));
     }
 }

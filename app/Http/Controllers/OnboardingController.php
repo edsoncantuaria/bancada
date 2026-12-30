@@ -6,6 +6,7 @@ use App\Domain\Document\Cnpj;
 use App\Models\Loja;
 use App\Models\User;
 use App\Rules\CpfOrCnpj;
+use App\Rules\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,7 +32,7 @@ class OnboardingController extends Controller
         $validated = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'cnpj_cpf' => ['nullable', 'string', 'max:18', new CpfOrCnpj],
-            'telefone_whatsapp' => ['nullable', 'string', 'max:20'],
+            'telefone_whatsapp' => ['nullable', 'string', 'max:20', new Telefone],
             'endereco' => ['nullable', 'string', 'max:255'],
             'termo_entrada_padrao' => ['nullable', 'string', 'max:2000'],
             'garantia_padrao_dias' => ['required', 'integer', 'min:0', 'max:3650'],
@@ -51,7 +52,7 @@ class OnboardingController extends Controller
 
         $user->update(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
 
-        return redirect()->route('painel')->with('status', 'Loja criada. Bem-vindo à Bancada.');
+        return redirect()->route('painel')->with('status', __('Shop created. Welcome to Bancada.'));
     }
 
     private function soDigitos(?string $valor): ?string

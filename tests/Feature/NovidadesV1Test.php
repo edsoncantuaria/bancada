@@ -63,7 +63,7 @@ class NovidadesV1Test extends TestCase
         $this->actingAs($tecnico)->post(route('os.orcamento.enviar', [$os, $versao]))->assertRedirect();
         $versao->refresh();
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'])->assertRedirect();
+        $this->post(route('orcamento.publico.decidir', $this->confirmarOrcamento($versao)), ['decisao' => 'aprovar'])->assertRedirect();
         $this->assertDatabaseHas('movimentacoes_peca', [
             'peca_id' => $peca->id,
             'ordem_servico_id' => $os->id,
@@ -91,7 +91,16 @@ class NovidadesV1Test extends TestCase
         $this->actingAs($tecnico)->get(route('pecas.index', ['filtro' => 'alerta']))
             ->assertOk()
             ->assertSee('PEC-900')
-            ->assertSee('ABAIXO DO MÍNIMO');
+            ->assertSee('Abaixo do mínimo');
+    }
+
+    public function test_cadastro_rapido_de_peca_sem_categoria_devolve_a_opcao(): void
+    {
+        $dono = User::factory()->create(['loja_id' => Loja::factory()->create()->id, 'papel' => User::PAPEL_DONO]);
+
+        $this->actingAs($dono)->postJson(route('pecas.store'), ['sku' => 'pec-rapida', 'nome' => 'Alto-falante', 'saldo' => 1, 'minimo' => 0, 'venda' => '40,00'])
+            ->assertCreated()
+            ->assertJsonPath('label', 'PEC-RAPIDA — Alto-falante (1)');
     }
 
     public function test_idor_pecas_bloqueia_outra_loja(): void
@@ -132,7 +141,7 @@ class NovidadesV1Test extends TestCase
         ]);
         Aparelho::factory()->create(['ordem_servico_id' => $os->id, 'marca' => 'Samsung', 'modelo' => 'Galaxy A54']);
 
-        $this->get(route('acompanhamento.publico', $os->token_acompanhamento))
+        $this->get(route('acompanhamento.publico', $this->confirmarAcompanhamento($os)))
             ->assertOk()
             ->assertSee($os->numeroFormatado())
             ->assertSee('Samsung Galaxy A54')

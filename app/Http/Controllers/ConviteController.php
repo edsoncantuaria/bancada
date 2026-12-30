@@ -2,21 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AbrePorLink;
 use App\Mail\ConviteEquipeMail;
 use App\Models\Convite;
 use App\Models\User;
+use App\Services\AcessoPublico;
+use App\Support\LinkAssinado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\View\View;
 
 class ConviteController extends Controller
 {
+    use AbrePorLink;
+
     public function store(Request $request): RedirectResponse
     {
         $loja = $request->user()->loja;
@@ -32,46 +36,72 @@ class ConviteController extends Controller
 
         $jaMembro = User::query()->where('loja_id', $loja->id)->where('email', $email)->exists();
         if ($jaMembro) {
-            return back()->withErrors(['email' => 'Esta pessoa já faz parte da equipe.'])->withInput();
+            return back()->withErrors(['email' => __('This person is already on the team.')])->withInput();
         }
 
+        $token = LinkAssinado::gerar(LinkAssinado::CONVITE);
         $convite = Convite::query()->create([
             'loja_id' => $loja->id,
             'nome' => $validated['nome'],
             'email' => $email,
             'papel' => $validated['papel'],
-            'token' => Str::random(48),
+            'token' => LinkAssinado::hash($token),
+            'token_cifrado' => $token,
             'expira_em' => now()->addDays(3),
             'convidado_por' => $request->user()->id,
         ]);
 
         $convite->load('loja');
-        Mail::to($convite->email)->send(new ConviteEquipeMail($convite));
+        Mail::to($convite->email)->locale(app()->getLocale())->send(new ConviteEquipeMail($convite));
 
-        return back()->with('status', 'Convite enviado para '.$convite->email.'.');
+        return back()->with('status', __('Invitation sent to :email.', ['email' => $convite->email]));
     }
 
-    public function show(string $token): View|RedirectResponse
+    public function show(string $token, AcessoPublico $acesso): Response|RedirectResponse
     {
-        $convite = Convite::query()->where('token', $token)->with('loja')->firstOrFail();
-
+        $convite = $this->localizar($token);
+        if ($convite === null) {
+            return $this->indisponivel(null, 404);
+        }
         if ($convite->aceito_em !== null) {
-            return redirect()->route('login')->with('status', 'Este convite já foi usado. Entre com sua senha.');
+            return redirect()->route('login')->with('status', __('This invitation was already used. Sign in with your password.'));
         }
-
         if ($convite->expira_em->isPast()) {
-            return view('auth.convite-expirado', ['convite' => $convite]);
+            return $this->indisponivel($convite->loja, 410);
+        }
+        if (! $acesso->confirmado($token)) {
+            return $this->pedirConfirmacao($convite->loja, __('Team invitation'), $convite->expira_em->format('d/m/Y H:i'),
+                'email', $this->url('convite.confirmar', $token));
         }
 
-        return view('auth.convite', ['convite' => $convite]);
+        return response()->view('auth.convite', ['convite' => $convite, 'action' => $this->url('convite.aceitar', $token)]);
     }
 
-    public function aceitar(Request $request, string $token): RedirectResponse
+    public function confirmar(Request $request, string $token, AcessoPublico $acesso): Response|RedirectResponse
     {
-        $convite = Convite::query()->where('token', $token)->firstOrFail();
-
+        $convite = $this->localizar($token);
+        if ($convite === null) {
+            return $this->indisponivel(null, 404);
+        }
         if ($convite->aceito_em !== null || $convite->expira_em->isPast()) {
-            return redirect()->route('login')->withErrors(['email' => 'Este convite não é mais válido.']);
+            return $this->indisponivel($convite->loja, 410);
+        }
+
+        return $this->conferirIdentidade($request, $acesso, $convite->loja, $token, $convite->email, $this->url('convite.show', $token));
+    }
+
+    public function aceitar(Request $request, string $token, AcessoPublico $acesso): Response|RedirectResponse
+    {
+        $convite = $this->localizar($token);
+        if ($convite === null) {
+            return $this->indisponivel(null, 404);
+        }
+        if ($convite->aceito_em !== null || $convite->expira_em->isPast()) {
+            return redirect()->route('login')->withErrors(['email' => __('This invitation is no longer valid.')]);
+        }
+        $volta = $this->url('convite.show', $token);
+        if (! $acesso->confirmado($token)) {
+            return redirect($volta)->withErrors(['codigo' => __('Confirm your identity again to continue.')]);
         }
 
         $validated = $request->validate([
@@ -81,7 +111,7 @@ class ConviteController extends Controller
         $user = User::query()->where('email', $convite->email)->first();
         if ($user) {
             if ($user->loja_id !== null && (int) $user->loja_id !== (int) $convite->loja_id) {
-                return back()->withErrors(['email' => 'Este e-mail já está vinculado a outra loja.']);
+                return redirect($volta)->withErrors(['email' => __('This e-mail already belongs to another shop.')]);
             }
             $user->update([
                 'loja_id' => $convite->loja_id,
@@ -106,6 +136,20 @@ class ConviteController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('painel')->with('status', 'Convite aceito. Bem-vindo à equipe.');
+        return redirect()->route('painel')->with('status', __('Invitation accepted. Welcome to the team.'));
+    }
+
+    private function localizar(string $token): ?Convite
+    {
+        if (! LinkAssinado::valido(LinkAssinado::CONVITE, $token)) {
+            return null;
+        }
+
+        return Convite::query()->where('token', LinkAssinado::hash($token))->with('loja')->first();
+    }
+
+    private function url(string $rota, string $token): string
+    {
+        return route($rota, ['token' => $token, 'lang' => app()->getLocale()]);
     }
 }

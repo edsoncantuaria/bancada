@@ -23,7 +23,7 @@ class FotoOSController extends Controller
 
         $max = (int) config('bancada.foto_max_por_os');
         if ($ordemServico->fotos()->count() >= $max) {
-            throw ValidationException::withMessages(['foto' => "Esta OS já tem o máximo de {$max} fotos."]);
+            throw ValidationException::withMessages(['foto' => __('This order already has the maximum of :max photos.', ['max' => $max])]);
         }
 
         $foto = $request->file('foto');
@@ -34,7 +34,7 @@ class FotoOSController extends Controller
             || str_starts_with($assinatura, "\x89PNG\r\n\x1a\n")
             || (str_starts_with($assinatura, 'RIFF') && substr($conteudo, 8, 4) === 'WEBP');
         if (! $valida) {
-            throw ValidationException::withMessages(['foto' => 'O arquivo enviado não é uma imagem válida.']);
+            throw ValidationException::withMessages(['foto' => __('The uploaded file is not a valid image.')]);
         }
 
         $ext = match ($mime) {
@@ -53,7 +53,7 @@ class FotoOSController extends Controller
             'tamanho_bytes' => $foto->getSize() ?: strlen($conteudo),
         ]);
 
-        return back()->with('status', 'Foto adicionada.');
+        return back()->with('tab', 'files')->with('status', __('Photo added.'));
     }
 
     public function show(Request $request, FotoOS $foto): BinaryFileResponse
@@ -76,6 +76,6 @@ class FotoOSController extends Controller
         Storage::disk('local')->delete($foto->caminho);
         $foto->delete();
 
-        return back()->with('status', 'Foto removida.');
+        return back()->with('tab', 'files')->with('status', __('Photo removed.'));
     }
 }

@@ -18,7 +18,7 @@ class ConviteEquipeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Convite para a equipe da '.$this->convite->loja->nome.' na Bancada',
+            subject: __('Invitation to the :shop team on Bancada', ['shop' => $this->convite->loja->nome]),
         );
     }
 
@@ -28,7 +28,7 @@ class ConviteEquipeMail extends Mailable
             view: 'emails.convite-equipe',
             with: [
                 'convite' => $this->convite,
-                'url' => route('convite.show', $this->convite->token),
+                'url' => $this->convite->link(),
             ],
         );
     }

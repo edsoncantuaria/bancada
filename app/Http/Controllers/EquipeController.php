@@ -32,11 +32,11 @@ class EquipeController extends Controller
         abort_unless((int) $usuario->loja_id === (int) $loja->id, 404);
 
         if ($usuario->ehDono()) {
-            return back()->withErrors(['equipe' => 'O dono não pode ser removido.']);
+            return back()->withErrors(['equipe' => __('The owner cannot be removed.')]);
         }
 
         $usuario->update(['ativo' => false]);
 
-        return back()->with('status', 'Membro desativado.');
+        return back()->with('status', __('Member deactivated.'));
     }
 }

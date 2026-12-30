@@ -1,13 +1,16 @@
 <!doctype html>
-<html lang="pt-BR">
-<body style="font-family: Inter, -apple-system, sans-serif; background: #F7F8FA; color: #1A1D21; padding: 24px;">
-    <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E3E6EA; border-top: 4px solid #2F5D8A; border-radius: 4px; padding: 24px;">
-        <p style="font-family: monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #5F6B7A; margin: 0 0 6px;">Bancada · Convite de equipe</p>
-        <h1 style="font-size: 20px; margin: 0 0 12px; color: #1A1D21;">Convite para a Bancada</h1>
-        <p style="margin: 0 0 10px;">Olá, {{ $convite->nome }}.</p>
-        <p style="margin: 0 0 18px;">Você foi convidado para entrar na equipe da <strong>{{ $convite->loja->nome }}</strong> como <strong>{{ $convite->papel }}</strong>.</p>
-        <p style="margin: 0 0 18px;"><a href="{{ $url }}" style="display: inline-block; background: #2F5D8A; color: #FFFFFF; text-decoration: none; padding: 10px 18px; border-radius: 4px; font-weight: 600;">Aceitar convite</a></p>
-        <p style="font-size: 12px; color: #5F6B7A; margin: 0;">Este link de uso único expira em {{ $convite->expira_em->format('d/m/Y H:i') }}.</p>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<body style="font-family: 'Hanken Grotesk', Arial, sans-serif; background: #F0F1F5; color: #18203F; padding: 24px; margin: 0;">
+    <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E6E8EF; border-radius: 12px; overflow: hidden;">
+        <div style="background: #18203F; color: #FFFFFF; padding: 16px 24px; font-family: 'Zilla Slab', Georgia, serif; font-weight: 700; font-size: 18px;">{{ $convite->loja->nome }}</div>
+        <div style="padding: 24px;">
+            <h1 style="font-family: 'Zilla Slab', Georgia, serif; font-size: 22px; margin: 0 0 12px;">{{ __('Team invitation') }}</h1>
+            <p style="margin: 0 0 10px;">{{ __('Hello, :name.', ['name' => $convite->nome]) }}</p>
+            <p style="margin: 0 0 18px;">{{ __('You were invited to the team of :shop as :role.', ['shop' => $convite->loja->nome, 'role' => __($convite->papel === 'tecnico' ? 'Technician' : 'Front desk')]) }}</p>
+            <p style="margin: 0 0 18px;"><a href="{{ $url }}" style="display: inline-block; background: #F5C842; color: #18203F; text-decoration: none; padding: 12px 20px; border-radius: 8px; border: 1px solid #C9A01E; font-weight: 600;">{{ __('Accept invitation') }}</a></p>
+            <p style="font-size: 12px; color: #4C5370; margin: 0;">{{ __('This single-use link expires on :date.', ['date' => $convite->expira_em->format('d/m/Y H:i')]) }}</p>
+        </div>
+        <p style="padding: 0 24px 16px; font-size: 12px; color: #4C5370; margin: 0;">Bancada</p>
     </div>
 </body>
 </html>

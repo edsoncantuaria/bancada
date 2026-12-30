@@ -36,20 +36,20 @@ class PagamentoService
 
             if (in_array($os->status, [StatusOS::CANCELADO, StatusOS::RECUSADO, StatusOS::ENTREGUE], true)) {
                 throw ValidationException::withMessages([
-                    'plano' => 'Não é possível definir plano de pagamento para uma OS encerrada.',
+                    'plano' => __('A closed order cannot get a payment plan.'),
                 ]);
             }
 
             if ($os->totalAPagarCentavos() <= 0) {
                 throw ValidationException::withMessages([
-                    'plano' => 'Aprove um orçamento antes de definir o plano de pagamento.',
+                    'plano' => __('Approve a quote before setting a payment plan.'),
                 ]);
             }
 
             $saldo = $os->saldoRestanteCentavos();
             if ($saldo <= 0) {
                 throw ValidationException::withMessages([
-                    'plano' => 'Esta OS já está quitada.',
+                    'plano' => __('This order is already paid.'),
                 ]);
             }
 
@@ -60,7 +60,7 @@ class PagamentoService
             try {
                 $itens = CalculadoraParcelas::gerar($saldo, $plano, $numParcelas, $primeiroVencimento, $dataRestante);
             } catch (InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['plano' => $e->getMessage()]);
+                throw ValidationException::withMessages(['plano' => __($e->getMessage())]);
             }
 
             // Nada é apagado: as parcelas abertas saem do plano e as pagas ficam, renumeradas.
@@ -101,9 +101,9 @@ class PagamentoService
             ]);
 
             $descricaoPlano = match ($plano) {
-                CalculadoraParcelas::PLANO_A_VISTA => 'À vista ('.Moeda::formatar($saldo).')',
-                CalculadoraParcelas::PLANO_ENTRADA_50 => 'Entrada 50% + restante na entrega ('.Moeda::formatar($saldo).')',
-                default => "Parcelado em {$numParcelas}x sem juros (".Moeda::formatar($saldo).')',
+                CalculadoraParcelas::PLANO_A_VISTA => __('Paid in full').' ('.Moeda::formatar($saldo).')',
+                CalculadoraParcelas::PLANO_ENTRADA_50 => __('50% deposit + balance on handover').' ('.Moeda::formatar($saldo).')',
+                default => __(':count interest-free instalments', ['count' => $numParcelas]).' ('.Moeda::formatar($saldo).')',
             };
 
             EventoOS::query()->create([
@@ -111,7 +111,7 @@ class PagamentoService
                 'usuario_id' => $usuario->id,
                 'de_status' => $os->status,
                 'para_status' => $os->status,
-                'nota' => "Plano de pagamento definido: {$descricaoPlano}.",
+                'nota' => __('Payment plan set: :plan.', ['plan' => $descricaoPlano]),
             ]);
 
             return $criadas;
@@ -137,21 +137,21 @@ class PagamentoService
 
             if (in_array($os->status, [StatusOS::CANCELADO, StatusOS::RECUSADO], true)) {
                 throw ValidationException::withMessages([
-                    'valor' => 'Não é possível registrar pagamento em OS recusada ou cancelada.',
+                    'valor' => __('Payments cannot be recorded on declined or cancelled orders.'),
                 ]);
             }
 
             $totalAPagar = $os->totalAPagarCentavos();
             if ($totalAPagar <= 0) {
                 throw ValidationException::withMessages([
-                    'valor' => 'Esta OS não possui orçamento aprovado para receber pagamento.',
+                    'valor' => __('This order has no approved quote to receive payment against.'),
                 ]);
             }
 
             $saldoRestante = $os->saldoRestanteCentavos();
             if ($saldoRestante <= 0) {
                 throw ValidationException::withMessages([
-                    'valor' => 'Esta OS já está totalmente quitada.',
+                    'valor' => __('This order is already fully paid.'),
                 ]);
             }
 
@@ -159,23 +159,23 @@ class PagamentoService
             if ($parcela !== null) {
                 $parcelaLocked = Parcela::query()->lockForUpdate()->findOrFail($parcela->id);
                 if ((int) $parcelaLocked->ordem_servico_id !== (int) $os->id || $parcelaLocked->substituida_em !== null) {
-                    throw ValidationException::withMessages(['parcela' => 'Parcela não pertence ao plano atual desta OS.']);
+                    throw ValidationException::withMessages(['parcela' => __('This instalment is not part of the current plan.')]);
                 }
                 if ($parcelaLocked->estaPaga()) {
-                    throw ValidationException::withMessages(['parcela' => 'Esta parcela já foi baixada.']);
+                    throw ValidationException::withMessages(['parcela' => __('This instalment has already been paid.')]);
                 }
                 $valorCentavos = $parcelaLocked->valorAbertoCentavos();
             }
 
             if ($valorCentavos <= 0) {
                 throw ValidationException::withMessages([
-                    'valor' => 'Informe um valor de pagamento maior que zero.',
+                    'valor' => __('Enter a payment amount greater than zero.'),
                 ]);
             }
 
             if ($valorCentavos > $saldoRestante) {
                 throw ValidationException::withMessages([
-                    'valor' => 'O valor informado ('.Moeda::formatar($valorCentavos).') ultrapassa o saldo restante de '.Moeda::formatar($saldoRestante).'.',
+                    'valor' => __('The amount (:amount) is above the remaining balance of :balance.', ['amount' => Moeda::formatar($valorCentavos), 'balance' => Moeda::formatar($saldoRestante)]),
                 ]);
             }
 
@@ -213,13 +213,13 @@ class PagamentoService
                 'forma_pagamento' => $forma,
             ]);
 
-            $detalheParcela = $pagamento->rotulo_parcela !== null ? " (parcela {$pagamento->rotulo_parcela})" : '';
+            $detalheParcela = $pagamento->rotulo_parcela !== null ? ' ('.__('instalment :number', ['number' => $pagamento->rotulo_parcela]).')' : '';
             EventoOS::query()->create([
                 'ordem_servico_id' => $os->id,
                 'usuario_id' => $usuario->id,
                 'de_status' => $os->status,
                 'para_status' => $os->status,
-                'nota' => "Pagamento {$pagamento->numeroReciboFormatado()} registrado: ".Moeda::formatar($valorCentavos)." via {$pagamento->formaLabel()} · {$pagamento->tipoLabel()}{$detalheParcela}.",
+                'nota' => __('Payment :receipt recorded: :amount via :method · :type:detail.', ['receipt' => $pagamento->numeroReciboFormatado(), 'amount' => Moeda::formatar($valorCentavos), 'method' => $pagamento->formaLabel(), 'type' => $pagamento->tipoLabel(), 'detail' => $detalheParcela]),
             ]);
 
             return $pagamento;
@@ -238,7 +238,7 @@ class PagamentoService
         $motivo = trim($motivo);
         if ($motivo === '') {
             throw ValidationException::withMessages([
-                'motivo_cancelamento' => 'Informe o motivo do estorno.',
+                'motivo_cancelamento' => __('Enter the reason for the refund.'),
             ]);
         }
 
@@ -248,16 +248,16 @@ class PagamentoService
             $pagamento = Pagamento::query()->lockForUpdate()->findOrFail($pagamento->id);
 
             if ((int) $pagamento->ordem_servico_id !== (int) $os->id) {
-                throw ValidationException::withMessages(['pagamento' => 'Pagamento não pertence a esta OS.']);
+                throw ValidationException::withMessages(['pagamento' => __('This payment does not belong to the order.')]);
             }
 
             if ($pagamento->estaCancelado()) {
-                throw ValidationException::withMessages(['pagamento' => 'Este pagamento já foi cancelado.']);
+                throw ValidationException::withMessages(['pagamento' => __('This payment has already been cancelled.')]);
             }
 
             if ($os->status === StatusOS::ENTREGUE) {
                 throw ValidationException::withMessages([
-                    'pagamento' => 'OS já entregue: o estorno não é permitido porque a entrega exige saldo zero. Reabra por garantia se necessário.',
+                    'pagamento' => __('The order was delivered, so it cannot be refunded: handover requires a zero balance. Reopen it under warranty if needed.'),
                 ]);
             }
 
@@ -288,7 +288,7 @@ class PagamentoService
                 'usuario_id' => $usuario->id,
                 'de_status' => $os->status,
                 'para_status' => $os->status,
-                'nota' => "Pagamento {$pagamento->numeroReciboFormatado()} estornado (".Moeda::formatar($pagamento->valor_centavos)."). Motivo: {$motivo}",
+                'nota' => __('Payment :receipt refunded (:amount). Reason: :reason', ['receipt' => $pagamento->numeroReciboFormatado(), 'amount' => Moeda::formatar($pagamento->valor_centavos), 'reason' => $motivo]),
             ]);
 
             return $pagamento->refresh();

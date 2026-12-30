@@ -1,124 +1,96 @@
-@extends('layouts.app', ['publicLayout' => true, 'publicBrand' => $loja->nome, 'hideAuthNav' => true, 'title' => 'Orçamento '.$os->numeroFormatado()])
+@extends('layouts.publico', ['emissor' => $loja->nome, 'title' => __('Quote :number', ['number' => $os->numeroFormatado()]), 'semIndice' => true])
 
 @section('content')
 @php
+    use App\Domain\Pagamento\Moeda;
     use App\Models\VersaoOrcamento;
 @endphp
+<article class="painel">
+    <div class="painel-topo">
+        <h1>{{ __('Quote :number', ['number' => $os->numeroFormatado()]) }}</h1>
+        <span class="selo st-aberto">v{{ $versao->numero_versao }}</span>
+    </div>
+    <p class="muted">{{ $os->aparelho?->descricaoCurta() ?: __('Device') }} · {{ $os->cliente->nome }}</p>
 
-<div class="approval-page main-enter">
-    <article class="recibo-card">
-        <div class="ficha-topo">
-            <span class="eyebrow" style="margin-bottom:0">{{ $loja->nome }}</span>
-            <span class="selo st-aberto">v{{ $versao->numero_versao }}</span>
+    @if($versao->decidida())
+        <div class="decisao-banner {{ $versao->status === VersaoOrcamento::STATUS_RECUSADO ? 'recusado' : '' }}" role="status">
+            <strong>{{ $versao->status === VersaoOrcamento::STATUS_APROVADO ? __('Quote approved.') : __('Quote declined.') }}</strong>
+            {{ __('The workshop has been told.') }}
+            <span class="mono">{{ __('Answered on :date.', ['date' => $versao->decidido_em?->format('d/m/Y H:i')]) }}</span>
         </div>
+    @elseif($versao->status !== VersaoOrcamento::STATUS_ENVIADO)
+        <div class="decisao-banner recusado" role="status">
+            {{ $versao->status === VersaoOrcamento::STATUS_INVALIDADO
+                ? __('This quote was updated. Ask the workshop for the new link to see the current version.')
+                : __('This quote link is no longer valid.') }}
+        </div>
+    @endif
 
-        <h1 class="page-title" style="font-size:clamp(24px,5vw,32px);margin-top:8px">Orçamento {{ $os->numeroFormatado() }}</h1>
-        <p class="muted" style="margin-top:6px">{{ $os->aparelho?->descricaoCurta() ?: 'Aparelho' }} · {{ $os->cliente->nome }}</p>
-
-        @if($versao->decidida())
-            <div class="decisao-banner {{ $versao->status === VersaoOrcamento::STATUS_RECUSADO ? 'recusado' : '' }}" role="status" style="margin-top:16px">
-                @if($versao->status === VersaoOrcamento::STATUS_APROVADO)
-                    <p><strong>Orçamento aprovado.</strong> A assistência já foi avisada.</p>
-                @else
-                    <p><strong>Orçamento recusado.</strong> A assistência já foi avisada.</p>
-                @endif
-                <p class="mono muted" style="margin-top:6px;font-size:12.5px">Respondido em {{ $versao->decidido_em?->format('d/m/Y H:i') }}.</p>
-            </div>
-        @elseif($versao->tokenExpirado() || $versao->status !== VersaoOrcamento::STATUS_ENVIADO)
-            <div class="decisao-banner recusado" role="status" style="margin-top:16px">
-                @if($versao->status === VersaoOrcamento::STATUS_INVALIDADO)
-                    <p><strong>Este orçamento foi atualizado.</strong> Peça o novo link à assistência para ver a versão atual.</p>
-                @else
-                    <p><strong>Este link de orçamento não está mais válido.</strong> Peça um novo link à assistência.</p>
-                @endif
-            </div>
-        @endif
-
-        <hr class="picote">
-
-        <div class="table-wrap" style="border:none">
-            <table class="tbl orcamento-table">
-                <thead>
+    <div class="table-wrap">
+        <table class="tbl orcamento-table">
+            <thead>
+                <tr>
+                    <th class="col-desc">{{ __('Description') }}</th>
+                    <th class="num col-qtd">{{ __('Qty') }}</th>
+                    <th class="num col-unit">{{ __('Unit price') }}</th>
+                    <th class="num">{{ __('Total') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($versao->itens as $item)
                     <tr>
-                        <th class="col-desc">Descrição</th>
-                        <th class="num col-qtd">Qtd.</th>
-                        <th class="num col-unit">Unitário</th>
-                        <th class="num">Total</th>
+                        <td class="col-desc">
+                            <strong>{{ $item->descricao }}</strong>
+                            <span class="muted">({{ $item->tipo === 'peca' ? __('Part') : __('Service') }})</span>
+                            <span class="muted item-meta-mobile">{{ $item->quantidade }} &times; {{ Moeda::formatar($item->valor_unitario_centavos) }}</span>
+                        </td>
+                        <td class="num mono col-qtd">{{ $item->quantidade }}</td>
+                        <td class="num mono col-unit">{{ Moeda::formatar($item->valor_unitario_centavos) }}</td>
+                        <td class="num mono"><strong>{{ Moeda::formatar($item->totalCentavos()) }}</strong></td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach($versao->itens as $item)
-                        <tr>
-                            <td class="col-desc">
-                                <strong>{{ $item->descricao }}</strong>
-                                <span class="muted" style="font-size:12.5px">({{ $item->tipo === 'peca' ? 'peça' : 'serviço' }})</span>
-                                <span class="muted item-meta-mobile">{{ $item->quantidade }} &times; R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</span>
-                            </td>
-                            <td class="num mono col-qtd">{{ $item->quantidade }}</td>
-                            <td class="num mono col-unit">R$&nbsp;{{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
-                            <td class="num mono"><strong>R$&nbsp;{{ number_format($item->totalCentavos() / 100, 2, ',', '.') }}</strong></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    <dl class="totais">
+        <div><dt>{{ __('Subtotal') }}</dt><dd class="mono">{{ Moeda::formatar($versao->subtotal_centavos) }}</dd></div>
+        <div><dt>{{ __('Discount') }}</dt><dd class="mono">{{ Moeda::formatar(max(0, $versao->subtotal_centavos - $versao->total_centavos)) }}</dd></div>
+        <div class="total"><dt>{{ __('Total') }}</dt><dd class="approval-total mono">{{ Moeda::formatar($versao->total_centavos) }}</dd></div>
+    </dl>
+
+    @if($versao->garantia_dias !== null || $versao->prazo_entrega_dias !== null || $versao->observacoes)
+        <dl class="fatos">
+            @if($versao->garantia_dias !== null)
+                <div><dt>{{ __('Warranty') }}</dt><dd>{{ __(':count days', ['count' => $versao->garantia_dias]) }}</dd></div>
+            @endif
+            @if($versao->prazo_entrega_dias !== null)
+                <div><dt>{{ __('Turnaround after approval') }}</dt><dd>{{ __(':count days', ['count' => $versao->prazo_entrega_dias]) }}</dd></div>
+            @endif
+            @if($versao->observacoes)
+                <div><dt>{{ __('Notes') }}</dt><dd>{{ $versao->observacoes }}</dd></div>
+            @endif
+        </dl>
+    @endif
+
+    @if($podeDecidir)
+        <p class="muted">{{ __('Payment terms are agreed with the workshop. Nothing is charged through this link.') }}</p>
+        <div class="decisoes">
+            <form method="POST" action="{{ $action }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="{{ __('Approve repair') }}" data-confirm-message="{{ __('Approve this quote? The workshop will be told.') }}" data-confirm-label="{{ __('Approve') }}">
+                @csrf
+                <input type="hidden" name="decisao" value="aprovar">
+                <button type="submit" class="btn btn-block btn-grande">{{ __('Approve repair') }}</button>
+            </form>
+            <form method="POST" action="{{ $action }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="{{ __('Decline quote') }}" data-confirm-message="{{ __('Decline this quote? The workshop will be told.') }}" data-confirm-label="{{ __('Decline') }}" data-confirm-danger>
+                @csrf
+                <input type="hidden" name="decisao" value="recusar">
+                <button type="submit" class="btn btn-sec btn-block btn-grande">{{ __('Decline') }}</button>
+            </form>
         </div>
+    @endif
 
-        <div style="margin-top:16px;max-width:340px;margin-left:auto">
-            <div class="total-row">
-                <span class="muted">Subtotal</span>
-                <span class="mono">R$&nbsp;{{ number_format($versao->subtotal_centavos / 100, 2, ',', '.') }}</span>
-            </div>
-            <div class="total-row">
-                <span class="muted">Desconto</span>
-                <span class="mono">R$&nbsp;{{ number_format(max(0, $versao->subtotal_centavos - $versao->total_centavos) / 100, 2, ',', '.') }}</span>
-            </div>
-            <hr class="picote" style="margin:10px 0">
-            <div class="total-row">
-                <span style="font-weight:700">Total</span>
-                <span class="approval-total mono">R$&nbsp;{{ number_format($versao->total_centavos / 100, 2, ',', '.') }}</span>
-            </div>
-        </div>
-
-        @if($versao->garantia_dias !== null || $versao->prazo_entrega_dias !== null || $versao->observacoes)
-            <hr class="picote">
-            <div class="kv-list">
-                @if($versao->garantia_dias !== null)
-                    <div class="kv"><span class="k">Garantia</span><span class="v mono">{{ $versao->garantia_dias }} dias</span></div>
-                @endif
-                @if($versao->prazo_entrega_dias !== null)
-                    <div class="kv"><span class="k">Prazo após aprovação</span><span class="v mono">{{ $versao->prazo_entrega_dias }} dia(s)</span></div>
-                @endif
-                @if($versao->observacoes)
-                    <div class="kv"><span class="k">Observações</span><span class="v">{{ $versao->observacoes }}</span></div>
-                @endif
-            </div>
-        @endif
-
-        @if($podeDecidir)
-            <hr class="picote">
-            <p class="muted" style="font-size:13.5px;margin:0">A forma de pagamento e a entrada são combinadas com a oficina. Não há cobrança neste link.</p>
-            <div class="stack" style="margin-top:8px">
-                <form method="POST" action="{{ route('orcamento.publico.decidir', $versao->token_publico) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Aprovar conserto" data-confirm-message="Confirma a aprovação deste orçamento? A assistência será avisada." data-confirm-label="Aprovar">
-                    @csrf
-                    <input type="hidden" name="decisao" value="aprovar">
-                    <button type="submit" class="btn btn-block" style="min-height:52px;font-size:16px">Aprovar conserto</button>
-                </form>
-
-                <form method="POST" action="{{ route('orcamento.publico.decidir', $versao->token_publico) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Recusar orçamento" data-confirm-message="Confirma a recusa deste orçamento? A assistência será avisada." data-confirm-label="Recusar">
-                    @csrf
-                    <input type="hidden" name="decisao" value="recusar">
-                    <button type="submit" class="btn btn-sec btn-block" style="min-height:52px;font-size:16px">Recusar</button>
-                </form>
-            </div>
-            <p class="muted" style="margin-top:16px;font-size:13.5px;text-align:center">Se tiver dúvidas, fale com a assistência antes de decidir. Nenhum valor será cobrado por este link.</p>
-        @endif
-
-        @if($os->token_acompanhamento)
-            <hr class="picote">
-            <p style="text-align:center;margin:0">
-                <a href="{{ route('acompanhamento.publico', $os->token_acompanhamento) }}" class="mono" style="font-size:12.5px">ACOMPANHAR CONSERTO AO VIVO &rarr;</a>
-            </p>
-        @endif
-    </article>
-</div>
+    @if($os->linkAcompanhamento())
+        <p class="centro"><a href="{{ $os->linkAcompanhamento() }}">{{ __('Track the repair') }}</a></p>
+    @endif
+</article>
 @endsection

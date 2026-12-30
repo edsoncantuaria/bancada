@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Landing: titular, foto real de una placa de celular y las etapas de la reparación" width="760">
+  <img src="docs/screenshots/hero.png" alt="Landing: titular y botón de registro sobre la foto de un banco de reparación" width="760">
 </p>
 
 <h1 align="center">Bancada</h1>
@@ -16,11 +16,11 @@
 > [!IMPORTANT]
 > Producto en portugués de Brasil con datos ficticios de demostración. Bancada no emite factura fiscal, no cobra en línea ni se integra con ERP. Las credenciales de prueba solo viven en el seeder.
 
-<p align="center"><img src="docs/assets/preview.gif" alt="Etapas de la reparación encendiéndose en secuencia, de Recibido a Entregado" width="760"></p>
+<p align="center"><img src="docs/assets/preview.gif" alt="Etiqueta de custodia que alterna entre ingreso, presupuesto y entrega" width="760"></p>
 
 ## Qué es
 
-Una aplicación web en portugués para talleres de reparación de celulares, informática, electrodomésticos y talleres ligeros. Identidad visual: tablero de etapas del mostrador — campo gris frío (`#EAECEF`), barra superior clara (el tablero ocupa el ancho), cobalto contenido (`#1D4ED8`) en la acción principal y en la etapa actual y tipografía Titillium Web autoalojada. El hero de la landing es una foto real de una placa de celular (Raimond Spekking, CC BY-SA 4.0, vía Wikimedia Commons, incrustada en `public/images/placa-celular.jpg`). Cada aparato se convierte en una orden de servicio que avanza por las etapas; el cliente aprueba el presupuesto desde un enlace en el celular; la entrega sale con término, garantía, informe técnico, recibos y etiqueta con QR. Los pagos se registran a mano en el mostrador: planes (al contado, entrada del 50% + resto en la entrega o 2–12 cuotas sin intereses), liquidación por cuota con vencimiento, pagos parciales con saldo siempre visible, recibo PDF por pago, anulaciones con motivo obligatorio y panel "A receber" (por cobrar) — sin pasarela en línea.
+Una aplicación web en inglés (predeterminado), portugués de Brasil y español para talleres de celulares, informática, electrodomésticos y talleres ligeros. Identidad visual: azul marino y ámbar, una etiqueta de custodia como firma de la landing, Zilla Slab, Hanken Grotesk y Fragment Mono incluidas e iconos Fluent. La foto de la landing es de [Pexels](https://www.pexels.com/photo/close-up-of-technician-repairing-electronics-with-soldering-iron-38264269/). Cada equipo se convierte en una orden de servicio que pasa por las etapas de reparación; el cliente confirma su identidad en un enlace firmado y aprueba el presupuesto desde el teléfono; la entrega genera las condiciones de garantía con informe técnico, recibos y etiqueta QR. Los pagos se registran a mano en el mostrador: planes (pago único, anticipo del 50% + saldo en la entrega o 2–12 cuotas sin interés), pago por cuota con vencimiento, pagos parciales con saldo visible, recibo PDF por pago, reembolso con motivo obligatorio y panel "por cobrar" — sin pasarela en línea.
 
 ## Qué no es
 
@@ -73,7 +73,7 @@ Salida esperada de `composer check` (formateo, análisis estático y pruebas):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
+{"tool":"phpunit","result":"passed","tests":177,"passed":177,"assertions":2327,...}
 ```
 
 ## App móvil (Flutter)
@@ -82,14 +82,14 @@ Salida esperada de `composer check` (formateo, análisis estático y pruebas):
 
 ## Qué valida
 
-- **Máquina de estados**: toda transición válida e inválida está probada; la landing muestra el recuento de transiciones leído del propio código.
-- **Ciclo completo en el navegador**: OS creada → diagnóstico registrado → presupuesto → aprobación por el enlace público → entrada del 50% → reparación con bloqueo de checklist/informe → lista → resto recibido en la entrega con recibo PDF verificado → reapertura por garantía en nueva OS; y la rama rechazada (presupuesto rechazado → lista → entrega con R$ 0,00), en claro/oscuro, 360/768/1440, con axe, sin errores de consola y sin desbordamiento.
+- **Máquina de estados**: toda transición válida e inválida está probada.
+- **Ciclo completo en el navegador**: OS creada → diagnóstico registrado → presupuesto → aprobación por el enlace público → entrada del 50% → reparación con bloqueo de checklist/informe → lista → resto recibido en la entrega con recibo PDF verificado → reapertura por garantía en nueva OS; y la rama rechazada (presupuesto rechazado → lista → entrega con R$ 0,00), en claro/oscuro, 390/768/1024/1280/1440, con axe, sin errores de consola y sin desbordamiento.
 - **Presupuesto**: total siempre calculado en el servidor (ítems, descuento en valor y en %); editar un presupuesto enviado invalida el enlace y la aprobación anteriores.
 - **Pago**: el plan cuadra con el total (centavos ajustados en la última cuota), el pago por encima del saldo está bloqueado, la entrega con saldo pendiente está bloqueada, la anulación restaura las cuotas descontadas y el recibo PDF muestra la cuota y el saldo tras el pago.
 - **Acceso por tienda**: prueba de IDOR en toda ruta autenticada; fotos solo por ruta autenticada.
 - **Enlace público**: token incorrecto, expirado, versión antigua y decisión ya tomada.
 - **Interfaz**: axe con `color-contrast` activado en las pantallas y en la landing, prueba de contraste calculado en todo botón y enlace, sin desplazamiento horizontal en 360, 768 y 1440, tema claro y oscuro.
-- **Landing**: movimiento reducido, pausa de la animación, contadores que llegan al valor del código y nunca se vuelven negativos, enlaces internos, metadatos Open Graph.
+- **Landing**: movimiento reducido, contenido visible sin JavaScript, etiqueta de custodia con clic y teclado, enlaces internos, metadatos Open Graph.
 
 ## Cómo probar
 
@@ -110,7 +110,7 @@ PHP 8.3+ (el CI ejecuta 8.5) y Laravel 13, SQLite, Blade + Alpine.js + Tailwind 
 | --- | --- |
 | `APP_KEY` | Clave de cifrado de la aplicación (generada por `composer setup`) |
 | `APP_URL` | URL pública de la aplicación (`.env.example` usa `http://localhost:8000`) |
-| `APP_LOCALE`, `APP_FALLBACK_LOCALE` | Idioma e idioma de reserva (por defecto `pt_BR`) |
+| `APP_LOCALE`, `APP_FALLBACK_LOCALE` | Idioma e idioma de reserva (por defecto `en`; se puede elegir EN, PT o ES) |
 | `DB_CONNECTION` | Driver de la base de datos (`sqlite` por defecto) |
 | `MAIL_MAILER` y `MAIL_*` | Correos salientes (invitaciones de equipo y recuperación de contraseña); `.env.example` usa `log` en desarrollo |
 | `BANCADA_RATE_LIMIT` | Intentos por minuto en inicio de sesión, registro, recuperación de contraseña y aprobación pública (por defecto 5; la suite e2e usa 1000) |

@@ -20,17 +20,35 @@ use App\Http\Controllers\PagamentoController;
 use App\Http\Controllers\PainelController;
 use App\Http\Controllers\PecaController;
 use App\Http\Controllers\RelatorioController;
+use App\Http\Middleware\PaginaPrivada;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome', [
-    'description' => 'Bancada: a ficha de cada aparelho da entrada à entrega, com orçamento aprovado pelo cliente por link, documentos em PDF e etiqueta com QR. Para assistência técnica e oficinas.',
-])->name('home');
+Route::view('/', 'welcome')->name('home');
 
-Route::get('/orcamento/{token}', [OrcamentoPublicoController::class, 'show'])->name('orcamento.publico');
-Route::post('/orcamento/{token}', [OrcamentoPublicoController::class, 'decidir'])
-    ->middleware('throttle:aprovacao-publica')
-    ->name('orcamento.publico.decidir');
-Route::get('/acompanhar/{token}', [AcompanhamentoPublicoController::class, 'show'])->name('acompanhamento.publico');
+Route::get('/language/{locale}', function (string $locale) {
+    abort_unless(isset(SetLocale::LOCALES[$locale]), 404);
+
+    return redirect()->back()->withCookie(cookie()->forever(SetLocale::COOKIE, $locale));
+})->name('idioma');
+
+Route::middleware(PaginaPrivada::class)->group(function (): void {
+    Route::get('/orcamento/{token}', [OrcamentoPublicoController::class, 'show'])->name('orcamento.publico');
+    Route::post('/orcamento/{token}/confirmar', [OrcamentoPublicoController::class, 'confirmar'])->name('orcamento.publico.confirmar');
+    Route::post('/orcamento/{token}', [OrcamentoPublicoController::class, 'decidir'])
+        ->middleware('throttle:aprovacao-publica')
+        ->name('orcamento.publico.decidir');
+    Route::get('/acompanhar/{token}', [AcompanhamentoPublicoController::class, 'show'])->name('acompanhamento.publico');
+    Route::post('/acompanhar/{token}/confirmar', [AcompanhamentoPublicoController::class, 'confirmar'])->name('acompanhamento.publico.confirmar');
+
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/convite/{token}', [ConviteController::class, 'show'])->name('convite.show');
+        Route::post('/convite/{token}/confirmar', [ConviteController::class, 'confirmar'])->name('convite.confirmar');
+        Route::post('/convite/{token}', [ConviteController::class, 'aceitar'])
+            ->middleware('throttle:register')
+            ->name('convite.aceitar');
+    });
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/cadastro', [RegisteredUserController::class, 'create'])->name('register');
@@ -48,11 +66,6 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/redefinir-senha', [NewPasswordController::class, 'store'])
         ->middleware('throttle:password-reset')
         ->name('password.update');
-
-    Route::get('/convite/{token}', [ConviteController::class, 'show'])->name('convite.show');
-    Route::post('/convite/{token}', [ConviteController::class, 'aceitar'])
-        ->middleware('throttle:register')
-        ->name('convite.aceitar');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -72,6 +85,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/os/{ordemServico}', [OrdemServicoController::class, 'show'])->name('os.show');
         Route::post('/os/{ordemServico}/status', [OrdemServicoController::class, 'transicionar'])->name('os.transicionar');
         Route::post('/os/{ordemServico}/laudo', [OrdemServicoController::class, 'salvarLaudo'])->name('os.laudo.salvar');
+        Route::post('/os/{ordemServico}/acompanhamento/renovar', [OrdemServicoController::class, 'renovarLink'])->name('os.acompanhamento.renovar');
         Route::post('/os/{ordemServico}/entregar', [OrdemServicoController::class, 'entregar'])->name('os.entregar');
         Route::put('/os/{ordemServico}', [OrdemServicoController::class, 'atualizar'])->name('os.atualizar');
         Route::post('/os/{ordemServico}/diagnostico', [OrdemServicoController::class, 'salvarDiagnostico'])->name('os.diagnostico.salvar');
@@ -117,3 +131,6 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/configuracoes', [ConfiguracaoController::class, 'update'])->name('configuracoes.update');
     });
 });
+
+// Sem rota casada o grupo web não roda; o fallback mantém o 404 no idioma escolhido.
+Route::fallback(fn () => abort(404));

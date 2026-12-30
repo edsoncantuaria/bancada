@@ -45,11 +45,11 @@ class Pagamento extends Model
     /** @var array<string, string> */
     public const FORMAS = [
         'pix' => 'Pix',
-        'dinheiro' => 'Dinheiro',
-        'cartao_debito' => 'Cartão de débito',
-        'cartao_credito' => 'Cartão de crédito',
-        'transferencia' => 'Transferência',
-        'outro' => 'Outro',
+        'dinheiro' => 'Cash',
+        'cartao_debito' => 'Debit card',
+        'cartao_credito' => 'Credit card',
+        'transferencia' => 'Bank transfer',
+        'outro' => 'Other',
     ];
 
     /** @var list<string> */
@@ -129,17 +129,17 @@ class Pagamento extends Model
 
     public function formaLabel(): string
     {
-        return self::FORMAS[$this->forma] ?? ucfirst(str_replace('_', ' ', $this->forma));
+        return isset(self::FORMAS[$this->forma]) ? __(self::FORMAS[$this->forma]) : ucfirst(str_replace('_', ' ', $this->forma));
     }
 
     public function tipoLabel(): string
     {
         return match ($this->tipo) {
-            self::TIPO_A_VISTA => 'À vista',
-            self::TIPO_ENTRADA => 'Entrada',
-            self::TIPO_PARCELA => 'Parcela',
-            self::TIPO_RESTO => 'Restante',
-            self::TIPO_PARCIAL => 'Parcial',
+            self::TIPO_A_VISTA => __('Paid in full'),
+            self::TIPO_ENTRADA => __('Deposit'),
+            self::TIPO_PARCELA => __('Instalment'),
+            self::TIPO_RESTO => __('Remaining balance'),
+            self::TIPO_PARCIAL => __('Partial'),
             default => ucfirst(str_replace('_', ' ', $this->tipo)),
         };
     }

@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #18203F; margin: 24px; }
 h1 { font-size: 18px; margin: 0 0 4px; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; padding-bottom: 4px; }
-.muted { color: #5F6B7A; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #7D839B; padding-bottom: 4px; }
+.muted { color: #4C5370; }
 table.items { width: 100%; border-collapse: collapse; margin-top: 8px; }
-table.items th, table.items td { border-bottom: 1px solid #E3E6EA; padding: 6px 4px; text-align: left; }
-table.items th { font-size: 10px; text-transform: uppercase; color: #5F6B7A; }
+table.items th, table.items td { border-bottom: 1px solid #E6E8EF; padding: 6px 4px; text-align: left; }
+table.items th { font-size: 10px; text-transform: uppercase; color: #4C5370; }
 .right { text-align: right; }
-.total { font-size: 16px; font-weight: bold; color: #2F5D8A; }
-.box { border: 1px solid #E3E6EA; border-left: 3px solid #2F5D8A; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
-.small { font-size: 10px; color: #5F6B7A; }
+.total { font-size: 16px; font-weight: bold; color: #18203F; }
+.box { border: 1px solid #E6E8EF; border-left: 3px solid #18203F; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+.small { font-size: 10px; color: #4C5370; }
 </style>
 </head>
 <body>
@@ -21,36 +21,36 @@ table.items th { font-size: 10px; text-transform: uppercase; color: #5F6B7A; }
         <tr>
             <td>
                 <h1>{{ $loja->nome }}</h1>
-                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.$loja->telefone_whatsapp : '' }}</div>
+                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.\App\Support\Formato::telefone($loja->telefone_whatsapp) : '' }}</div>
             </td>
             <td style="text-align:right;">
-                <div class="muted">Orçamento da {{ $os->numeroFormatado() }} — versão {{ $versao->numero_versao }}</div>
-                <div class="muted">Emitido em {{ now()->format('d/m/Y') }}</div>
+                <div class="muted">{{ __('Quote for :number — version :version', ['number' => $os->numeroFormatado(), 'version' => $versao->numero_versao]) }}</div>
+                <div class="muted">{{ __('Issued on :date', ['date' => now()->format('d/m/Y')]) }}</div>
             </td>
         </tr>
     </table>
 
-    <h2>Cliente e aparelho</h2>
+    <h2>{{ __('Customer and device') }}</h2>
     <div class="box">
         <strong>{{ $os->cliente->nome }}</strong><br>
-        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }} {{ $os->aparelho->serie_imei ? ' · Série/IMEI: '.$os->aparelho->serie_imei : '' }}</span>
+        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: __('Device') }} {{ $os->aparelho->serie_imei ? ' · '.__('Serial / IMEI').': '.$os->aparelho->serie_imei : '' }}</span>
     </div>
 
-    <h2>Itens</h2>
+    <h2>{{ __('Items') }}</h2>
     <table class="items">
         <thead>
             <tr>
-                <th>Tipo</th>
-                <th>Descrição</th>
-                <th class="right">Qtd.</th>
-                <th class="right">Valor unit.</th>
-                <th class="right">Total</th>
+                <th>{{ __('Type') }}</th>
+                <th>{{ __('Description') }}</th>
+                <th class="right">{{ __('Qty') }}</th>
+                <th class="right">{{ __('Unit price') }}</th>
+                <th class="right">{{ __('Total') }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach($versao->itens as $item)
                 <tr>
-                    <td>{{ $item->tipo === 'peca' ? 'Peça' : 'Serviço' }}</td>
+                    <td>{{ $item->tipo === 'peca' ? __('Part') : __('Service') }}</td>
                     <td>{{ $item->descricao }}</td>
                     <td class="right">{{ $item->quantidade }}</td>
                     <td class="right">R$ {{ number_format($item->valor_unitario_centavos / 100, 2, ',', '.') }}</td>
@@ -64,25 +64,25 @@ table.items th { font-size: 10px; text-transform: uppercase; color: #5F6B7A; }
         <tr>
             <td style="width:60%; vertical-align:top;" class="small">
                 @if($versao->garantia_dias !== null)
-                    Garantia: {{ $versao->garantia_dias }} dias.<br>
+                    {{ __('Warranty of :count days', ['count' => $versao->garantia_dias]) }}.<br>
                 @endif
                 @if($versao->prazo_entrega_dias !== null)
-                    Prazo estimado: {{ $versao->prazo_entrega_dias }} dias.<br>
+                    {{ __('Turnaround after approval') }}: {{ __(':count days', ['count' => $versao->prazo_entrega_dias]) }}.<br>
                 @endif
                 @if($versao->observacoes)
-                    Observações: {{ $versao->observacoes }}
+                    {{ __('Notes') }}: {{ $versao->observacoes }}
                 @endif
             </td>
             <td style="width:40%;">
                 <table style="width:100%;">
-                    <tr><td>Subtotal</td><td class="right">R$ {{ number_format($versao->subtotal_centavos / 100, 2, ',', '.') }}</td></tr>
-                    <tr><td>Desconto</td><td class="right">- R$ {{ number_format(max(0, $versao->subtotal_centavos - $versao->total_centavos) / 100, 2, ',', '.') }}</td></tr>
-                    <tr><td class="total">Total</td><td class="right total">R$ {{ number_format($versao->total_centavos / 100, 2, ',', '.') }}</td></tr>
+                    <tr><td>{{ __('Subtotal') }}</td><td class="right">R$ {{ number_format($versao->subtotal_centavos / 100, 2, ',', '.') }}</td></tr>
+                    <tr><td>{{ __('Discount') }}</td><td class="right">- R$ {{ number_format(max(0, $versao->subtotal_centavos - $versao->total_centavos) / 100, 2, ',', '.') }}</td></tr>
+                    <tr><td class="total">{{ __('Total') }}</td><td class="right total">R$ {{ number_format($versao->total_centavos / 100, 2, ',', '.') }}</td></tr>
                 </table>
             </td>
         </tr>
     </table>
 
-    <p class="small" style="margin-top:30px;">Orçamento válido conforme o prazo informado pela assistência. Valores em reais. Documento gerado pela Bancada em {{ now()->format('d/m/Y H:i') }}.</p>
+    <p class="small" style="margin-top:30px;">{{ __('Quote valid for the period informed by the workshop. Amounts in Brazilian reais.') }} {{ __('Document generated by Bancada on :date.', ['date' => now()->format('d/m/Y H:i')]) }}</p>
 </body>
 </html>

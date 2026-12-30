@@ -40,32 +40,32 @@ class RelatorioController extends Controller
             // BOM UTF-8
             fwrite($out, "\xEF\xBB\xBF");
 
-            fputcsv($out, ['Relatório Bancada'], ';');
-            fputcsv($out, ['Gerado em', now()->format('d/m/Y H:i')], ';');
+            fputcsv($out, [__('Bancada report')], ';');
+            fputcsv($out, [__('Generated on'), now()->format('d/m/Y H:i')], ';');
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['OS por etapa'], ';');
-            fputcsv($out, ['Etapa', 'Quantidade'], ';');
+            fputcsv($out, [__('Orders by stage')], ';');
+            fputcsv($out, [__('Stage'), __('Quantity')], ';');
             foreach ($dados['porEtapa'] as $linha) {
-                fputcsv($out, [$linha['label'], $linha['total']], ';');
+                fputcsv($out, [__($linha['label']), $linha['total']], ';');
             }
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['Resumo financeiro'], ';');
-            fputcsv($out, ['Receita do mês', Moeda::formatar($dados['receitaMes'])], ';');
-            fputcsv($out, ['Receita do ano', Moeda::formatar($dados['receitaAno'])], ';');
-            fputcsv($out, ['Ticket médio (entregues)', Moeda::formatar($dados['ticketMedio'])], ';');
-            fputcsv($out, ['Taxa de aprovação de orçamento', $dados['taxaAprovacao'].'%'], ';');
+            fputcsv($out, [__('Financial summary')], ';');
+            fputcsv($out, [__('Revenue this month'), Moeda::formatar($dados['receitaMes'])], ';');
+            fputcsv($out, [__('Revenue this year'), Moeda::formatar($dados['receitaAno'])], ';');
+            fputcsv($out, [__('Average ticket (delivered)'), Moeda::formatar($dados['ticketMedio'])], ';');
+            fputcsv($out, [__('Quote approval rate'), $dados['taxaAprovacao'].'%'], ';');
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['A receber'], ';');
-            fputcsv($out, ['Pendente', Moeda::formatar($dados['aReceber']['total_pendente_centavos'])], ';');
-            fputcsv($out, ['Vencido', Moeda::formatar($dados['aReceber']['total_vencido_centavos'])], ';');
-            fputcsv($out, ['A vencer em 7 dias', Moeda::formatar($dados['aReceber']['vencer_7_dias_centavos'])], ';');
+            fputcsv($out, [__('Receivables')], ';');
+            fputcsv($out, [__('Pending'), Moeda::formatar($dados['aReceber']['total_pendente_centavos'])], ';');
+            fputcsv($out, [__('Overdue'), Moeda::formatar($dados['aReceber']['total_vencido_centavos'])], ';');
+            fputcsv($out, [__('Due within 7 days'), Moeda::formatar($dados['aReceber']['vencer_7_dias_centavos'])], ';');
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['Pagamentos do mês'], ';');
-            fputcsv($out, ['Recibo', 'Data', 'OS', 'Tipo', 'Parcela', 'Forma', 'Valor', 'Situação'], ';');
+            fputcsv($out, [__('Payments this month')], ';');
+            fputcsv($out, [__('Receipt'), __('Date'), __('Order'), __('Type'), __('Instalment'), __('Method'), __('Amount'), __('State')], ';');
             foreach ($dados['pagamentosMes'] as $pg) {
                 fputcsv($out, [
                     $pg->numeroReciboFormatado(),
@@ -75,22 +75,22 @@ class RelatorioController extends Controller
                     $pg->rotulo_parcela ?? '',
                     $pg->formaLabel(),
                     Moeda::formatar($pg->valor_centavos),
-                    $pg->estaCancelado() ? 'Cancelado' : 'Recebido',
+                    $pg->estaCancelado() ? __('Cancelled') : __('Received'),
                 ], ';');
             }
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['Tempo médio na bancada por técnico (dias)'], ';');
-            fputcsv($out, ['Técnico', 'OS entregues', 'Média (dias)'], ';');
+            fputcsv($out, [__('Average days in the workshop by technician')], ';');
+            fputcsv($out, [__('Technician'), __('Delivered orders'), __('Average (days)')], ';');
             foreach ($dados['tempoPorTecnico'] as $linha) {
                 fputcsv($out, [$linha['nome'], $linha['quantidade'], $linha['media_dias']], ';');
             }
             fputcsv($out, [], ';');
 
-            fputcsv($out, ['Peças e serviços mais usados'], ';');
-            fputcsv($out, ['Tipo', 'Descrição', 'Quantidade'], ';');
+            fputcsv($out, [__('Most used parts and services')], ';');
+            fputcsv($out, [__('Type'), __('Description'), __('Quantity')], ';');
             foreach ($dados['itensMaisUsados'] as $item) {
-                fputcsv($out, [$item->tipo === 'peca' ? 'Peça' : 'Serviço', $item->descricao, $item->quantidade_total], ';');
+                fputcsv($out, [$item->tipo === 'peca' ? __('Part') : __('Service'), $item->descricao, $item->quantidade_total], ';');
             }
 
             fclose($out);
@@ -139,7 +139,7 @@ class RelatorioController extends Controller
             ->orderByDesc('total')
             ->get()
             ->map(fn (object $r): array => [
-                'forma' => Pagamento::FORMAS[$r->forma] ?? (string) $r->forma,
+                'forma' => __(Pagamento::FORMAS[$r->forma] ?? (string) $r->forma),
                 'total' => (int) $r->total,
                 'quantidade' => (int) $r->quantidade,
             ])

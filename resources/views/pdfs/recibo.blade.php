@@ -1,20 +1,20 @@
 @php use App\Domain\Pagamento\Moeda; @endphp
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
 <meta charset="utf-8">
 <style>
-body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1A1D21; margin: 24px; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #18203F; margin: 24px; }
 h1 { font-size: 18px; margin: 0 0 4px; }
-h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; padding-bottom: 4px; }
-.muted { color: #5F6B7A; }
-.accent { color: #2F5D8A; }
-.box { border: 1px solid #E3E6EA; border-left: 3px solid #1A1D21; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
+h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #7D839B; padding-bottom: 4px; }
+.muted { color: #4C5370; }
+.accent { color: #18203F; }
+.box { border: 1px solid #E6E8EF; border-left: 3px solid #18203F; padding: 10px; border-radius: 2px; margin-bottom: 10px; }
 .grid { width: 100%; border-collapse: collapse; }
 .grid td { padding: 4px 6px; vertical-align: top; }
-.label { color: #5F6B7A; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-.small { font-size: 10px; color: #5F6B7A; }
-.cancelado { border: 2px solid #2F5D8A; color: #2F5D8A; padding: 8px 12px; font-weight: bold; font-size: 16px; text-align: center; margin: 12px 0; }
+.label { color: #4C5370; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.small { font-size: 10px; color: #4C5370; }
+.cancelado { border: 2px solid #18203F; color: #18203F; padding: 8px 12px; font-weight: bold; font-size: 16px; text-align: center; margin: 12px 0; }
 .valor { font-size: 22px; font-weight: bold; }
 </style>
 </head>
@@ -24,10 +24,10 @@ h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; pad
             <td>
                 <h1>{{ $loja->nome }}</h1>
                 <div class="muted">{{ $loja->endereco }}</div>
-                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.$loja->telefone_whatsapp : '' }}</div>
+                <div class="muted">{{ $loja->telefone_whatsapp ? 'WhatsApp: '.\App\Support\Formato::telefone($loja->telefone_whatsapp) : '' }}</div>
             </td>
             <td style="text-align:right;">
-                <div class="label accent">Recibo de pagamento</div>
+                <div class="label accent">{{ __('Payment receipt') }}</div>
                 <div style="font-size:20px; font-weight:bold;">{{ $pagamento->numeroReciboFormatado() }}</div>
                 <div class="muted">{{ $os->numeroFormatado() }}</div>
             </td>
@@ -35,44 +35,44 @@ h2 { font-size: 13px; margin: 18px 0 6px; border-bottom: 1px dashed #CBD2DA; pad
     </table>
 
     @if($pagamento->estaCancelado())
-        <div class="cancelado">CANCELADO em {{ $pagamento->cancelado_em->format('d/m/Y H:i') }}<br>
-            <span style="font-size:11px;font-weight:normal">Motivo: {{ $pagamento->motivo_cancelamento }}@if($pagamento->canceladoPor) · por {{ $pagamento->canceladoPor->name }}@endif</span>
+        <div class="cancelado">{{ __('Cancelled on :date', ['date' => $pagamento->cancelado_em->format('d/m/Y H:i')]) }}<br>
+            <span style="font-size:11px;font-weight:normal">{{ __('Reason: :reason', ['reason' => $pagamento->motivo_cancelamento]) }}@if($pagamento->canceladoPor) · {{ $pagamento->canceladoPor->name }}@endif</span>
         </div>
     @endif
 
-    <h2>Cliente e aparelho</h2>
+    <h2>{{ __('Customer and device') }}</h2>
     <div class="box">
         <strong>{{ $os->cliente->nome }}</strong><br>
-        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: 'Aparelho' }}{{ $os->aparelho->serie_imei ? ' · Série/IMEI: '.$os->aparelho->serie_imei : '' }}</span>
+        <span class="muted">{{ $os->aparelho->descricaoCurta() ?: __('Device') }}{{ $os->aparelho->serie_imei ? ' · '.__('Serial / IMEI').': '.$os->aparelho->serie_imei : '' }}</span>
     </div>
 
-    <h2>Pagamento</h2>
+    <h2>{{ __('Payment') }}</h2>
     <div class="box">
         <table class="grid">
             <tr>
-                <td><span class="label">Valor</span><br><span class="valor">{{ Moeda::formatar($pagamento->valor_centavos) }}</span></td>
-                <td><span class="label">Forma</span><br>{{ $pagamento->formaLabel() }}</td>
-                <td><span class="label">Data</span><br>{{ $pagamento->recebido_em->format('d/m/Y') }}</td>
+                <td><span class="label">{{ __('Amount') }}</span><br><span class="valor">{{ Moeda::formatar($pagamento->valor_centavos) }}</span></td>
+                <td><span class="label">{{ __('Method') }}</span><br>{{ $pagamento->formaLabel() }}</td>
+                <td><span class="label">{{ __('Date') }}</span><br>{{ $pagamento->recebido_em->format('d/m/Y') }}</td>
             </tr>
             <tr>
-                <td><span class="label">Referente a</span><br>{{ $pagamento->tipoLabel() }}@if($pagamento->rotulo_parcela) · parcela {{ $pagamento->rotulo_parcela }}@endif</td>
-                <td><span class="label">Recebido por</span><br>{{ $pagamento->criador->name ?? '—' }}</td>
-                <td><span class="label">Observação</span><br>{{ $pagamento->observacao ?: '—' }}</td>
+                <td><span class="label">{{ __('Refers to') }}</span><br>{{ $pagamento->tipoLabel() }}@if($pagamento->rotulo_parcela) · {{ __('Instalment') }} {{ $pagamento->rotulo_parcela }}@endif</td>
+                <td><span class="label">{{ __('Received by') }}</span><br>{{ $pagamento->criador->name ?? '—' }}</td>
+                <td><span class="label">{{ __('Note') }}</span><br>{{ $pagamento->observacao ?: '—' }}</td>
             </tr>
         </table>
     </div>
 
-    <h2>Situação da OS após este pagamento</h2>
+    <h2>{{ __('Order balance after this payment') }}</h2>
     <div class="box">
         <table class="grid">
             <tr>
-                <td><span class="label">Total da OS</span><br>{{ Moeda::formatar($saldo['total_os_centavos']) }}</td>
-                <td><span class="label">Pago até aqui</span><br>{{ Moeda::formatar($saldo['pago_ate_este_centavos']) }}</td>
-                <td><span class="label">Saldo restante</span><br><strong>{{ Moeda::formatar($saldo['saldo_apos_centavos']) }}</strong></td>
+                <td><span class="label">{{ __('Order total') }}</span><br>{{ Moeda::formatar($saldo['total_os_centavos']) }}</td>
+                <td><span class="label">{{ __('Paid so far') }}</span><br>{{ Moeda::formatar($saldo['pago_ate_este_centavos']) }}</td>
+                <td><span class="label">{{ __('Balance left') }}</span><br><strong>{{ Moeda::formatar($saldo['saldo_apos_centavos']) }}</strong></td>
             </tr>
         </table>
     </div>
 
-    <p class="small">Documento gerado pela Bancada em {{ now()->format('d/m/Y H:i') }}.</p>
+    <p class="small">{{ __('Document generated by Bancada on :date.', ['date' => now()->format('d/m/Y H:i')]) }}</p>
 </body>
 </html>

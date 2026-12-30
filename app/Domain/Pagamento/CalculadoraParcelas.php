@@ -31,10 +31,10 @@ final class CalculadoraParcelas
     public static function labelPlano(?string $plano): string
     {
         return match ($plano) {
-            self::PLANO_A_VISTA => 'À vista',
-            self::PLANO_ENTRADA_50 => 'Entrada 50% + restante na entrega',
-            self::PLANO_PARCELADO => 'Parcelado sem juros',
-            default => 'Não definido',
+            self::PLANO_A_VISTA => 'Paid in full',
+            self::PLANO_ENTRADA_50 => '50% deposit + balance on handover',
+            self::PLANO_PARCELADO => 'Interest-free instalments',
+            default => 'Not set',
         };
     }
 
@@ -51,11 +51,11 @@ final class CalculadoraParcelas
         ?CarbonInterface $dataRestante = null,
     ): array {
         if ($saldoCentavos <= 0) {
-            throw new InvalidArgumentException('O valor a parcelar deve ser maior que zero.');
+            throw new InvalidArgumentException('The amount to split must be greater than zero.');
         }
 
         if (! in_array($plano, self::planos(), true)) {
-            throw new InvalidArgumentException("Plano de pagamento inválido: {$plano}");
+            throw new InvalidArgumentException('Invalid payment plan.');
         }
 
         if ($plano === self::PLANO_A_VISTA) {
@@ -104,12 +104,12 @@ final class CalculadoraParcelas
 
         // Parcelado em N vezes (2 a 12, sem juros, ajuste de centavos na última parcela)
         if ($numParcelas < 2 || $numParcelas > 12) {
-            throw new InvalidArgumentException('O número de parcelas deve ser entre 2 e 12.');
+            throw new InvalidArgumentException('The number of instalments must be between 2 and 12.');
         }
 
         $base = intdiv($saldoCentavos, $numParcelas);
         if ($base < 1) {
-            throw new InvalidArgumentException('O saldo é pequeno demais para essa quantidade de parcelas.');
+            throw new InvalidArgumentException('The balance is too small for that many instalments.');
         }
 
         $ultima = $saldoCentavos - ($base * ($numParcelas - 1));

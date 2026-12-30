@@ -117,7 +117,7 @@ class OrdemServicoTest extends TestCase
         $this->assertNotNull($versao->token_publico);
 
         // cliente aprova no link público
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'])
+        $this->post(route('orcamento.publico.decidir', $this->confirmarOrcamento($versao)), ['decisao' => 'aprovar'])
             ->assertRedirect();
         $os->refresh();
         $this->assertSame(StatusOS::APROVADO, $os->status);

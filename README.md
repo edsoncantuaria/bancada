@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Landing page: headline, a real photo of a phone main board and the repair stages" width="760">
+  <img src="docs/screenshots/hero.png" alt="Landing page: headline and sign-up call to action above a photo of a repair bench" width="760">
 </p>
 
 <h1 align="center">Bancada</h1>
@@ -14,13 +14,13 @@
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a> · <a href="README.es.md">Español</a></p>
 
 > [!IMPORTANT]
-> Brazilian-Portuguese product with fictional demo data. It does not issue tax invoices, take online payments or integrate with ERPs. The demo credentials live only in the seeder.
+> Brazilian product with fictional demo data in Portuguese. It does not issue tax invoices, take online payments or integrate with ERPs. The demo credentials live only in the seeder.
 
-<p align="center"><img src="docs/assets/preview.gif" alt="Repair stages lighting up in sequence, from Received to Delivered" width="760"></p>
+<p align="center"><img src="docs/assets/preview.gif" alt="Custody tag switching between intake, quote and handover" width="760"></p>
 
 ## What it is
 
-A Portuguese-language web application for repair shops covering phones, computers, home appliances and light workshops. Visual identity: a stage board for the repair counter — cold gray work field (`#EAECEF`), a light top bar (the board gets the width), contained cobalt (`#1D4ED8`) for the primary action and the current stage, and self-hosted Titillium Web. The landing hero is a real photo of a phone main board (Raimond Spekking, CC BY-SA 4.0, via Wikimedia Commons, embedded in `public/images/placa-celular.jpg`). Each device becomes a service order that moves through the repair stages; the customer approves the quote from a link on their phone; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and a "to receive" panel — no online gateway.
+A web application in English (default), Brazilian Portuguese and Spanish for repair shops covering phones, computers, home appliances and light workshops. Visual identity: navy and amber, a custody tag as the landing signature, self-hosted Zilla Slab, Hanken Grotesk and Fragment Mono, and Fluent icons. The landing photo comes from [Pexels](https://www.pexels.com/photo/close-up-of-technician-repairing-electronics-with-soldering-iron-38264269/). Each device becomes a service order that moves through the repair stages; the customer confirms their identity on a signed link and approves the quote from their phone; delivery produces a warranty term with technical report, receipts and a QR label. Payments are recorded by hand at the counter: plans (cash, 50% down payment + rest on delivery, or 2–12 interest-free installments), per-installment settlement with due dates, partial payments with a live balance, a PDF receipt per payment, refunds with a required reason, and a "to receive" panel — no online gateway.
 
 ## What it is not
 
@@ -73,7 +73,7 @@ Expected output of `composer check` (formatting, static analysis and tests):
 ```text
 {"tool":"pint","result":"passed"}
 {"tool":"phpstan","result":"passed","errors":0}
-{"tool":"phpunit","result":"passed","tests":159,"passed":159,"assertions":659,...}
+{"tool":"phpunit","result":"passed","tests":177,"passed":177,"assertions":2327,...}
 ```
 
 ## Mobile app (Flutter)
@@ -82,14 +82,15 @@ Expected output of `composer check` (formatting, static analysis and tests):
 
 ## What it validates
 
-- **State machine:** every valid and invalid transition is tested; the landing page reads its transition count from the code.
-- **Full cycle in the browser:** ticket created → diagnosis recorded → quote → approval through the public link → 50% down payment → repair with checklist/report lock → ready → rest collected at delivery with the PDF receipt verified → warranty reopening as a new ticket; plus the refused branch (quote refused → ready → R$ 0.00 delivery), in light/dark, 360/768/1440, with axe, zero console errors and no overflow.
+- **State machine:** every valid and invalid transition is tested.
+- **Full cycle in the browser:** ticket created → diagnosis recorded → quote → approval through the public link → 50% down payment → repair with checklist/report lock → ready → rest collected at delivery with the PDF receipt verified → warranty reopening as a new ticket; plus the refused branch (quote refused → ready → R$ 0.00 delivery), in light/dark, 390/768/1024/1280/1440, with axe, zero console errors and no overflow.
 - **Quote:** total always computed on the server (items, discount as value and as %); editing a sent quote invalidates the previous link and approval.
 - **Payment:** the plan sums exactly to the total (cents adjusted on the last installment), overpayment is blocked, delivery with a pending balance is blocked, a refund restores the deducted installments and the PDF receipt shows the installment and the balance after payment.
 - **Per-shop access:** an IDOR test for every authenticated route; photos only through an authenticated route.
-- **Public link:** wrong token, expired, old version and decision already made.
-- **UI:** axe with `color-contrast` enabled on the screens and on the landing page, computed-contrast test for every button and link, no horizontal overflow at 360/768/1440, light and dark themes.
-- **Landing:** reduced motion, animation pause, counters that reach the value from the code and never go negative, internal links, Open Graph metadata.
+- **Public link:** forged or expired signature, identity confirmation before any data, attempt limit, renewal, old version and decision already made.
+- **Languages:** English by default, switching and pt-BR/es key parity (PHPUnit and browser).
+- **UI:** axe with `color-contrast` enabled on the screens and on the landing page, computed-contrast test for every button and link, no horizontal overflow at 390/768/1024/1280/1440 in three languages, light and dark themes.
+- **Landing:** reduced motion, content visible without JavaScript, custody tag by click and keyboard, internal links, Open Graph metadata.
 
 ## How to test
 
@@ -110,7 +111,7 @@ PHP 8.3+ (CI runs 8.5) and Laravel 13, SQLite, Blade + Alpine.js + Tailwind CSS 
 | --- | --- |
 | `APP_KEY` | Application encryption key (generated by `composer setup`) |
 | `APP_URL` | Public application URL (`.env.example` uses `http://localhost:8000`) |
-| `APP_LOCALE`, `APP_FALLBACK_LOCALE` | Locale and fallback locale (default `pt_BR`) |
+| `APP_LOCALE`, `APP_FALLBACK_LOCALE` | Locale and fallback locale (default `en`; visitors switch between EN, PT and ES) |
 | `DB_CONNECTION` | Database driver (`sqlite` by default) |
 | `MAIL_MAILER` and `MAIL_*` | Outgoing e-mail (team invites and password recovery); `.env.example` uses `log` in development |
 | `BANCADA_RATE_LIMIT` | Attempts per minute on login, registration, password recovery and public approval (default 5; the e2e suite uses 1000) |

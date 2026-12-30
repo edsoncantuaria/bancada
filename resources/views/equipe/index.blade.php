@@ -1,129 +1,85 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => __('Team')])
 
 @section('content')
+@php $papeis = ['dono' => __('Owner'), 'atendente' => __('Front desk'), 'tecnico' => __('Technician')]; @endphp
 <div class="page-head">
-    <div>
-        <div class="eyebrow">Gestão de acesso</div>
-        <h1>Equipe</h1>
-        <p class="page-lead">Dono, atendente e técnicos da oficina com convites por link de uso único.</p>
+    <h1>{{ __('Team') }}</h1>
+    <div class="head-actions">
+        <button type="button" class="btn" data-overlay-open="modal-convite"><x-icon name="person-add" />{{ __('Invite member') }}</button>
     </div>
 </div>
 
-<div class="stack">
-    <section class="ficha" aria-labelledby="sec-convite">
-        <div class="sec-title">
-            <h2 id="sec-convite">Convidar pessoa</h2>
-        </div>
-        <form method="POST" action="{{ route('convites.store') }}" class="stack">
-            @csrf
-            <div class="grid-3">
-                <div class="campo" style="margin:0">
-                    <label for="nome">Nome</label>
-                    <input id="nome" name="nome" type="text" class="input" required value="{{ old('nome') }}">
-                </div>
-                <div class="campo" style="margin:0">
-                    <label for="email">E-mail</label>
-                    <input id="email" name="email" type="email" class="input" required value="{{ old('email') }}">
-                </div>
-                <div class="campo" style="margin:0">
-                    <label for="papel">Papel</label>
-                    <x-combobox name="papel" id="papel" label="Papel" :options="['atendente' => 'Atendente', 'tecnico' => 'Técnico']" :value="old('papel', 'atendente')" />
-                </div>
+<section class="painel" aria-labelledby="sec-membros">
+    <h2 id="sec-membros">{{ __('Members') }}</h2>
+    <div class="table-wrap">
+        <table class="tbl">
+            <thead><tr><th>{{ __('Name / E-mail') }}</th><th>{{ __('Role') }}</th><th>{{ __('State') }}</th><th>{{ __('Action') }}</th></tr></thead>
+            <tbody>
+                @foreach($membros as $membro)
+                    <tr>
+                        <td><strong>{{ $membro->name }}</strong><span class="mono muted bloco">{{ $membro->email }}</span></td>
+                        <td>{{ $papeis[$membro->papel] ?? $membro->papel }}</td>
+                        <td><span class="selo {{ $membro->ativo ? 'st-pronto' : 'st-cancelado' }}">{{ $membro->ativo ? __('Active') : __('Deactivated') }}</span></td>
+                        <td>
+                            @if(! $membro->ehDono() && $membro->ativo)
+                                <form method="POST" action="{{ route('equipe.destroy', $membro) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="{{ __('Deactivate member') }}" data-confirm-message="{{ __('Deactivate :name? This person loses access.', ['name' => $membro->name]) }}" data-confirm-label="{{ __('Deactivate') }}" data-confirm-danger>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">{{ __('Deactivate') }}</button>
+                                </form>
+                            @else
+                                <span class="muted">—</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="painel" aria-labelledby="sec-pendentes">
+    <h2 id="sec-pendentes">{{ __('Pending invitations') }}</h2>
+    @forelse($convites as $convite)
+        <div class="convite">
+            <div>
+                <strong>{{ $convite->nome }}</strong>
+                <span class="mono muted bloco">{{ $convite->email }}</span>
             </div>
             <div>
-                <button type="submit" class="btn">Enviar convite</button>
-            </div>
-        </form>
-    </section>
-
-    <div class="grid-os">
-        <section class="ficha" aria-labelledby="sec-membros">
-            <div class="sec-title">
-                <h2 id="sec-membros">Membros</h2>
-            </div>
-            <div class="table-wrap" tabindex="0" style="border:none">
-                <table class="tbl">
-                    <thead>
-                        <tr>
-                            <th>Nome / E-mail</th>
-                            <th>Papel</th>
-                            <th>Situação</th>
-                            <th class="num">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($membros as $membro)
-                            <tr>
-                                <td>
-                                    <strong>{{ $membro->name }}</strong>
-                                    <div class="mono muted" style="font-size:12px">{{ $membro->email }}</div>
-                                </td>
-                                <td>
-                                    <span class="selo {{ $membro->ehDono() ? 'st-pronto' : 'st-aberto' }}">
-                                        {{ strtoupper($membro->papel) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="selo {{ $membro->ativo ? 'st-aberto' : 'st-cancelado' }}">
-                                        {{ $membro->ativo ? 'Ativo' : 'Desativado' }}
-                                    </span>
-                                </td>
-                                <td class="num">
-                                    @if(! $membro->ehDono() && $membro->ativo)
-                                        <form method="POST" action="{{ route('equipe.destroy', $membro) }}" x-data="confirmAction()" @submit="submitWithConfirm($event)" data-confirm-title="Desativar membro" data-confirm-message="Desativar {{ $membro->name }}? Essa pessoa perderá o acesso." data-confirm-label="Desativar">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-danger btn-sm">Desativar</button>
-                                        </form>
-                                    @else
-                                        <span class="mono muted" style="font-size:12px">{{ $membro->ehDono() ? 'Titular' : '—' }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="muted" style="text-align:center">Nenhum membro encontrado.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <div class="stack">
-            <section class="ficha" aria-labelledby="sec-pendentes">
-                <div class="sec-title">
-                    <h2 id="sec-pendentes">Convites pendentes</h2>
-                </div>
-                @if($convites->isEmpty())
-                    <p class="muted" style="font-size:14px">Nenhum convite pendente.</p>
-                @else
-                    <div class="kv-list">
-                        @foreach($convites as $convite)
-                            <div class="kv">
-                                <span>
-                                    <strong>{{ $convite->nome }}</strong>
-                                    <span class="mono muted" style="display:block;font-size:12px">{{ $convite->email }}</span>
-                                </span>
-                                <span style="text-align:right">
-                                    <span class="selo st-aguardando_aprovacao">{{ strtoupper($convite->papel) }}</span>
-                                    <span class="mono muted" style="display:block;font-size:11.5px;margin-top:4px">Expira {{ $convite->expira_em->format('d/m H:i') }}</span>
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
+                <span class="muted bloco">{{ $papeis[$convite->papel] ?? $convite->papel }} · {{ __('Expires :date', ['date' => $convite->expira_em->format('d/m H:i')]) }}</span>
+                @if($convite->link() && $convite->expira_em->isFuture())
+                    <button type="button" class="btn btn-sec btn-sm" data-copiar="{{ $convite->link() }}" data-t-copied="{{ __('Link copied.') }}"><x-icon name="copy" />{{ __('Copy link') }}</button>
                 @endif
-            </section>
-
-            <section class="ficha" aria-labelledby="sec-matriz">
-                <div class="sec-title">
-                    <h2 id="sec-matriz">Quem vê o quê</h2>
-                </div>
-                <div class="kv-list">
-                    <div class="kv"><span class="k">Atendente</span><span class="v">Abre OS, fotos, entrega</span></div>
-                    <div class="kv"><span class="k">Técnico</span><span class="v">Diagnóstico, orçamento, laudo</span></div>
-                    <div class="kv"><span class="k">Dono</span><span class="v">Tudo + relatórios, equipe e loja</span></div>
-                </div>
-            </section>
+            </div>
         </div>
-    </div>
-</div>
+    @empty
+        <p class="muted">{{ __('No pending invitations.') }}</p>
+    @endforelse
+</section>
+
+<x-modal id="modal-convite" :title="__('Invite member')">
+    <form method="POST" action="{{ route('convites.store') }}" class="modal-form">
+        @csrf
+        <input type="hidden" name="_modal" value="modal-convite">
+        <div class="modal-body">
+            <div class="campo">
+                <label for="nome">{{ __('Name') }}</label>
+                <input id="nome" name="nome" type="text" class="input" required value="{{ old('nome') }}">
+            </div>
+            <div class="campo">
+                <label for="email">{{ __('E-mail') }}</label>
+                <input id="email" name="email" type="email" class="input" required value="{{ old('email') }}">
+            </div>
+            <div class="campo">
+                <span class="rotulo">{{ __('Role') }}</span>
+                <x-combobox name="papel" id="papel" :label="__('Role')" :options="['atendente' => __('Front desk'), 'tecnico' => __('Technician')]" :value="old('papel', 'atendente')" />
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-sec" data-overlay-close>{{ __('Cancel') }}</button>
+            <button type="submit" class="btn">{{ __('Send invitation') }}</button>
+        </div>
+    </form>
+</x-modal>
 @endsection

@@ -1,4 +1,15 @@
-# Bancada — notas da renovação 40/42 (21/12/2026)
+# Bancada — notas
+
+## Identidade atual (30/12/2026)
+Substitui as seções de identidade, controles e idiomas de 21/12/2026 mantidas abaixo como histórico.
+- Tokens em `resources/css/app.css`: marinho `#18203F`, âmbar `#F5C842`, fundo `#F0F1F5`, tema escuro `#101426`.
+- Fontes locais: Zilla Slab (títulos), Hanken Grotesk (interface), Fragment Mono (códigos e valores).
+- Ícones Fluent (MIT, `public/licenses/fluent-MIT.txt`) via `resources/views/components/icon.blade.php`.
+- Landing com foto da Pexels (https://www.pexels.com/photo/close-up-of-technician-repairing-electronics-with-soldering-iron-38264269/) e etiqueta de custódia.
+- Interface em EN (padrão), pt-BR e es; escolha no cookie `bancada_lang`. A API móvel `/api/v1` continua em pt-BR.
+- Links públicos assinados (HMAC-SHA256), banco só com o hash, confirmação de identidade e validade. A migração `2026_12_30_000001` troca os tokens antigos: links já enviados deixam de abrir e precisam ser reenviados.
+
+# Histórico: renovação 40/42 (21/12/2026)
 
 ## Ferramentas
 Ferramentas geradoras da ordem vigente estavam sem cota nesta frente (limites com reset em 21-22/12/2026, sem gasto); a renovação foi executada diretamente no clone do NVMe e verificada pessoalmente (precedente Moldra 37/42).

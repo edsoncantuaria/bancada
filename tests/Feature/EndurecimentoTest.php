@@ -11,6 +11,7 @@ use App\Models\Loja;
 use App\Models\OrdemServico;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
+use App\Support\LinkAssinado;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,21 +24,39 @@ class EndurecimentoTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function confirmarConvite(Convite $convite): string
+    {
+        $token = (string) $convite->token_cifrado;
+        $this->post(route('convite.confirmar', $token), ['codigo' => $convite->email])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        return $token;
+    }
+
+    /** @return array{string, array<string, string>} token do link e colunas guardadas */
+    private function tokenOrcamento(): array
+    {
+        $token = LinkAssinado::gerar(LinkAssinado::ORCAMENTO);
+
+        return [$token, ['token_publico' => LinkAssinado::hash($token), 'token_publico_cifrado' => $token]];
+    }
+
     public function test_convite_aceito_cria_usuario_com_papel_e_loja(): void
     {
         $loja = Loja::factory()->create();
         $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
-        $convite = Convite::query()->create([
+        $convite = Convite::factory()->create([
             'loja_id' => $loja->id,
             'nome' => 'Técnico Convidado',
             'email' => 'tecnico.convite@bancada.local',
             'papel' => User::PAPEL_TECNICO,
-            'token' => str_repeat('a', 48),
             'expira_em' => now()->addDay(),
             'convidado_por' => $dono->id,
         ]);
 
-        $response = $this->post(route('convite.aceitar', $convite->token), [
+        $token = $this->confirmarConvite($convite);
+        $response = $this->post(route('convite.aceitar', $token), [
             'password' => 'senha-segura-123',
             'password_confirmation' => 'senha-segura-123',
         ]);
@@ -55,17 +74,16 @@ class EndurecimentoTest extends TestCase
     {
         $loja = Loja::factory()->create();
         $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
-        $convite = Convite::query()->create([
+        $convite = Convite::factory()->create([
             'loja_id' => $loja->id,
             'nome' => 'Expirado',
             'email' => 'expirado@bancada.local',
             'papel' => User::PAPEL_ATENDENTE,
-            'token' => str_repeat('b', 48),
             'expira_em' => now()->subMinute(),
             'convidado_por' => $dono->id,
         ]);
 
-        $response = $this->post(route('convite.aceitar', $convite->token), [
+        $response = $this->post(route('convite.aceitar', (string) $convite->token_cifrado), [
             'password' => 'senha-segura-123',
             'password_confirmation' => 'senha-segura-123',
         ]);
@@ -78,18 +96,17 @@ class EndurecimentoTest extends TestCase
     {
         $loja = Loja::factory()->create();
         $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
-        $convite = Convite::query()->create([
+        $convite = Convite::factory()->create([
             'loja_id' => $loja->id,
             'nome' => 'Usado',
             'email' => 'usado@bancada.local',
             'papel' => User::PAPEL_ATENDENTE,
-            'token' => str_repeat('c', 48),
             'expira_em' => now()->addDay(),
             'aceito_em' => now()->subHour(),
             'convidado_por' => $dono->id,
         ]);
 
-        $this->post(route('convite.aceitar', $convite->token), [
+        $this->post(route('convite.aceitar', (string) $convite->token_cifrado), [
             'password' => 'senha-segura-123',
             'password_confirmation' => 'senha-segura-123',
         ])->assertRedirect(route('login'));
@@ -101,17 +118,16 @@ class EndurecimentoTest extends TestCase
     {
         $loja = Loja::factory()->create();
         $dono = User::factory()->create(['loja_id' => $loja->id, 'papel' => User::PAPEL_DONO]);
-        $convite = Convite::query()->create([
+        $convite = Convite::factory()->create([
             'loja_id' => $loja->id,
             'nome' => 'Atendente Convidado',
             'email' => 'atendente.convite@bancada.local',
             'papel' => User::PAPEL_ATENDENTE,
-            'token' => str_repeat('d', 48),
             'expira_em' => now()->addDay(),
             'convidado_por' => $dono->id,
         ]);
 
-        $this->post(route('convite.aceitar', $convite->token), [
+        $this->post(route('convite.aceitar', $this->confirmarConvite($convite)), [
             'password' => 'senha-segura-123',
             'password_confirmation' => 'senha-segura-123',
         ]);
@@ -126,18 +142,20 @@ class EndurecimentoTest extends TestCase
     public function test_recusa_de_orcamento_registra_decisao(): void
     {
         $os = OrdemServico::factory()->create(['status' => StatusOS::AGUARDANDO_APROVACAO]);
+        [$token, $colunas] = $this->tokenOrcamento();
         $versao = VersaoOrcamento::query()->create([
             'ordem_servico_id' => $os->id,
             'numero_versao' => 1,
             'status' => VersaoOrcamento::STATUS_ENVIADO,
             'subtotal_centavos' => 10000,
             'total_centavos' => 10000,
-            'token_publico' => str_repeat('e', 48),
+            ...$colunas,
             'enviado_em' => now(),
             'expira_em' => now()->addDay(),
         ]);
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), [
+        $this->confirmarOrcamento($versao);
+        $this->post(route('orcamento.publico.decidir', $token), [
             'decisao' => 'recusar',
         ])->assertRedirect();
 
@@ -271,13 +289,14 @@ class EndurecimentoTest extends TestCase
         Aparelho::factory()->create(['ordem_servico_id' => $os->id]);
         $dono = User::factory()->create(['loja_id' => $os->loja_id, 'papel' => User::PAPEL_DONO]);
 
+        [$token, $colunas] = $this->tokenOrcamento();
         $versao1 = VersaoOrcamento::query()->create([
             'ordem_servico_id' => $os->id,
             'numero_versao' => 1,
             'status' => VersaoOrcamento::STATUS_ENVIADO,
             'subtotal_centavos' => 10000,
             'total_centavos' => 10000,
-            'token_publico' => str_repeat('f', 48),
+            ...$colunas,
             'enviado_em' => now(),
             'expira_em' => now()->addDay(),
         ]);
@@ -299,7 +318,8 @@ class EndurecimentoTest extends TestCase
         $versao1->refresh();
         $this->assertNotSame(VersaoOrcamento::STATUS_ENVIADO, $versao1->status);
 
-        $this->get(route('orcamento.publico', str_repeat('f', 48)))
+        $this->confirmarOrcamento($versao1);
+        $this->get(route('orcamento.publico', $token))
             ->assertOk()
             ->assertSee('orçamento foi atualizado');
     }
@@ -309,18 +329,20 @@ class EndurecimentoTest extends TestCase
         $os = OrdemServico::factory()->create(['status' => StatusOS::AGUARDANDO_APROVACAO]);
         $dono = User::factory()->create(['loja_id' => $os->loja_id, 'papel' => User::PAPEL_DONO]);
 
+        [$token, $colunas] = $this->tokenOrcamento();
         $versao = VersaoOrcamento::query()->create([
             'ordem_servico_id' => $os->id,
             'numero_versao' => 1,
             'status' => VersaoOrcamento::STATUS_ENVIADO,
             'subtotal_centavos' => 10000,
             'total_centavos' => 10000,
-            'token_publico' => str_repeat('g', 48),
+            ...$colunas,
             'enviado_em' => now(),
             'expira_em' => now()->addDay(),
         ]);
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'recusar']);
+        $this->confirmarOrcamento($versao);
+        $this->post(route('orcamento.publico.decidir', $token), ['decisao' => 'recusar']);
         $os->refresh();
         $this->assertSame(StatusOS::RECUSADO, $os->status);
 
@@ -420,19 +442,21 @@ class EndurecimentoTest extends TestCase
     public function test_orcamento_publico_expirado_mostra_mensagem(): void
     {
         $os = OrdemServico::factory()->create(['status' => StatusOS::AGUARDANDO_APROVACAO]);
+        [$token, $colunas] = $this->tokenOrcamento();
         $versao = VersaoOrcamento::query()->create([
             'ordem_servico_id' => $os->id,
             'numero_versao' => 1,
             'status' => VersaoOrcamento::STATUS_ENVIADO,
             'subtotal_centavos' => 10000,
             'total_centavos' => 10000,
-            'token_publico' => str_repeat('h', 48),
+            ...$colunas,
             'enviado_em' => now()->subDays(10),
             'token_expira_em' => now()->subDay(),
         ]);
 
-        $this->get(route('orcamento.publico', $versao->token_publico))
-            ->assertOk()
-            ->assertSee('não está mais válido');
+        $this->get(route('orcamento.publico', $token))
+            ->assertStatus(410)
+            ->assertSee('Este link expirou.')
+            ->assertDontSee($os->cliente->nome);
     }
 }

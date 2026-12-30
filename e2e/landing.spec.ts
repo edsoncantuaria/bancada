@@ -71,8 +71,8 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('sem rolagem horizontal da página em 360, 768 e 1440', async ({ page }) => {
-  for (const width of [360, 768, 1440]) {
+test('sem rolagem horizontal da página nas larguras de referência', async ({ page }) => {
+  for (const width of [390, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(page.locator('#lp-titulo')).toBeVisible();
@@ -80,26 +80,32 @@ test('sem rolagem horizontal da página em 360, 768 e 1440', async ({ page }) =>
   }
 });
 
-test('etapas do conserto acendem em sequência, sem numeração', async ({ page }) => {
+test('etiqueta de custódia troca de etapa por aba e pelo teclado', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const etapas = page.locator('[data-lp-etapa]');
-  await expect(etapas).toHaveCount(7);
-  await expect(etapas.first()).toContainText('Recebido');
-  await expect(etapas.last()).toContainText('Entregue');
-  const textos = await etapas.allTextContents();
-  for (const t of textos) expect(t).not.toMatch(/^\s*0[1-7]\b/);
-  await expect(page.locator('[data-lp-etapa].is-ativa').first()).toBeVisible();
-  await page.waitForTimeout(3_200);
-  expect(await page.locator('[data-lp-etapa].is-ativa').count()).toBeGreaterThan(1);
+  const etiqueta = page.locator('.custodia');
+  await expect(etiqueta.getByRole('tab')).toHaveText(['Entrada', 'Orçamento', 'Entrega']);
+  await expect(etiqueta.getByRole('tabpanel')).toContainText('Galaxy A54');
+  await etiqueta.getByRole('tab', { name: 'Entrada' }).press('ArrowRight');
+  await expect(etiqueta.getByRole('tabpanel')).toContainText('R$ 280,00');
+  await expect(etiqueta).toContainText('Exemplo ilustrativo');
 });
 
-test('movimento reduzido: etapas acesas e conteúdo visível, sem temporizador', async ({ browser }) => {
+test('movimento reduzido: conteúdo visível e sem animação', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('[data-lp-etapa].is-ativa')).toHaveCount(7);
-  await expect(page.locator('.lp-reveal').first()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.revelar').last()).toHaveCSS('opacity', '1');
+  await expect(page.locator('#lp-titulo')).toHaveCSS('animation-name', 'none');
+  await context.close();
+});
+
+test('sem JavaScript o conteúdo continua visível', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('.revelar').last()).toHaveCSS('opacity', '1');
+  await expect(page.locator('#painel-handover')).toBeVisible();
   await context.close();
 });
 

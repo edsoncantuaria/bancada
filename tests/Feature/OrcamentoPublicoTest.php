@@ -40,9 +40,10 @@ class OrcamentoPublicoTest extends TestCase
     public function test_token_expirado_nao_aprova(): void
     {
         [, , , $versao] = $this->prepararOrcamentoEnviado();
+        $token = $this->confirmarOrcamento($versao);
         $versao->update(['token_expira_em' => now()->subMinute()]);
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'])
+        $this->post(route('orcamento.publico.decidir', $token), ['decisao' => 'aprovar'])
             ->assertSessionHasErrors('link');
         $this->assertDatabaseHas('versoes_orcamento', ['id' => $versao->id, 'status' => VersaoOrcamento::STATUS_ENVIADO]);
     }
@@ -50,7 +51,7 @@ class OrcamentoPublicoTest extends TestCase
     public function test_versao_antiga_nao_aprova_e_cliente_ve_orcamento_atualizado(): void
     {
         [$loja, $dono, $os, $versao1] = $this->prepararOrcamentoEnviado();
-        $tokenAntigo = $versao1->token_publico;
+        $tokenAntigo = $this->confirmarOrcamento($versao1);
 
         // cria nova versão (invalida a antiga)
         $service = app(OrcamentoService::class);
@@ -76,9 +77,10 @@ class OrcamentoPublicoTest extends TestCase
     public function test_orcamento_ja_decidido_nao_muda(): void
     {
         [, , $os, $versao] = $this->prepararOrcamentoEnviado();
+        $token = $this->confirmarOrcamento($versao);
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'])->assertRedirect();
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'recusar'])
+        $this->post(route('orcamento.publico.decidir', $token), ['decisao' => 'aprovar'])->assertRedirect();
+        $this->post(route('orcamento.publico.decidir', $token), ['decisao' => 'recusar'])
             ->assertSessionHasErrors('link');
 
         $versao->refresh();
@@ -90,9 +92,10 @@ class OrcamentoPublicoTest extends TestCase
     public function test_aprovacao_registra_ip_e_user_agent(): void
     {
         [, , , $versao] = $this->prepararOrcamentoEnviado();
+        $token = $this->confirmarOrcamento($versao);
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
-            ->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'], [
+            ->post(route('orcamento.publico.decidir', $token), ['decisao' => 'aprovar'], [
                 'User-Agent' => 'TesteMobile/1.0',
             ])->assertRedirect();
 
@@ -105,9 +108,10 @@ class OrcamentoPublicoTest extends TestCase
     public function test_nao_aprova_quando_os_nao_esta_aguardando(): void
     {
         [, , $os, $versao] = $this->prepararOrcamentoEnviado();
+        $token = $this->confirmarOrcamento($versao);
         $os->update(['status' => StatusOS::EM_CONSERTO]);
 
-        $this->post(route('orcamento.publico.decidir', $versao->token_publico), ['decisao' => 'aprovar'])
+        $this->post(route('orcamento.publico.decidir', $token), ['decisao' => 'aprovar'])
             ->assertSessionHasErrors('link');
     }
 }

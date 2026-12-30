@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { confirmarIdentidade, irAba, lancarOrcamento, mudarStatus, preencherSaida, sair } from "./apoio";
+
 const SENHA = "senha-demo-1234";
 
 async function checkA11y(page: Page, name: string) {
@@ -53,20 +55,6 @@ async function login(page: Page, email: string) {
     await page.waitForURL("**/painel");
 }
 
-async function sair(page: Page) {
-    await page.getByRole("button", { name: "Sair" }).click();
-    await page.waitForURL("**/");
-}
-
-async function irAba(page: Page, nome: string) {
-    await page.getByRole("button", { name: nome, exact: true }).click();
-}
-
-async function moverPara(page: Page, destino: string) {
-    await page.getByRole("button", { name: "Mover para" }).click();
-    await page.getByRole("option", { name: destino }).click();
-}
-
 async function escolherCombo(page: Page, rotulo: string, opcao: string) {
     await page.getByRole("button", { name: rotulo }).click();
     await page.getByRole("option", { name: opcao }).click();
@@ -94,34 +82,15 @@ async function criarOS(
 }
 
 async function salvarDiagnostico(page: Page, texto: string) {
+    await irAba(page, "Diagnóstico e orçamento");
     await page.getByLabel("O que foi encontrado").fill(texto);
     await page.getByRole("button", { name: "Salvar diagnóstico" }).click();
     await expect(page.getByText("Diagnóstico salvo.")).toBeVisible();
-    await expect(page.getByText("REGISTRADO", { exact: true })).toBeVisible();
-}
-
-async function lancarOrcamento(page: Page, descricao: string, valor: string) {
-    await irAba(page, "Orçamento");
-    await page
-        .getByRole("button", { name: "Novo orçamento / nova versão" })
-        .click();
-    await escolherCombo(page, "Tipo", "Serviço");
-    await page.locator('input[name="itens[0][descricao]"]').fill(descricao);
-    await page.locator('input[name="itens[0][quantidade]"]').fill("1");
-    await page.locator('input[name="itens[0][valor_unitario]"]').fill(valor);
-    await page.getByRole("button", { name: "Salvar orçamento" }).click();
-    await expect(
-        page.getByText("Orçamento salvo como rascunho."),
-    ).toBeVisible();
-    await irAba(page, "Orçamento");
-    await page
-        .getByRole("button", { name: "Enviar orçamento ao cliente" })
-        .click();
-    await expect(page.getByText("Orçamento enviado.")).toBeVisible();
+    await expect(page.getByText("Registrado", { exact: true })).toBeVisible();
 }
 
 async function linkPublico(page: Page): Promise<string> {
-    await irAba(page, "Orçamento");
+    await irAba(page, "Diagnóstico e orçamento");
     const href = await page
         .getByRole("link", { name: /\/orcamento\// })
         .first()
@@ -133,7 +102,7 @@ async function linkPublico(page: Page): Promise<string> {
 async function linkRecibo(page: Page, indice: number): Promise<string> {
     await irAba(page, "Pagamentos");
     const href = await page
-        .getByRole("link", { name: "RECIBO PDF" })
+        .getByRole("link", { name: "Recibo em PDF" })
         .nth(indice)
         .getAttribute("href");
     expect(href, `Link do recibo ${indice} deve existir`).toBeTruthy();
@@ -172,14 +141,14 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
         "Não liga e aquece muito",
     );
     await expect(page.getByRole("heading", { name: /OS-\d+/ })).toBeVisible();
-    await expect(page.getByText("Diagnóstico técnico")).toBeVisible();
-    await expect(page.getByText("PENDENTE", { exact: true })).toBeVisible();
+    await irAba(page, "Diagnóstico e orçamento");
+    await expect(page.getByRole("heading", { name: "Diagnóstico técnico" })).toBeVisible();
+    await expect(page.getByText("Pendente", { exact: true })).toBeVisible();
     await checkA11y(page, "os-recebido");
     await noHorizontalOverflow(page, "os-recebido");
 
     // ── 02 Em diagnóstico: registro do diagnóstico ────────────────────────
-    await moverPara(page, "Em diagnóstico");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Em diagnóstico");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
     await salvarDiagnostico(
         page,
@@ -198,9 +167,11 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     const hrefOrc = await linkPublico(page);
 
     // ── Aprovação pelo link público ───────────────────────────────────────
-    const pubPage = await ctx.newPage();
+    const cliente = await browser.newContext();
+    const pubPage = await cliente.newPage();
     watchProblemas(pubPage, problemas, "orcamento-publico");
     await pubPage.goto(hrefOrc);
+    await confirmarIdentidade(pubPage, "7777");
     await expect(
         pubPage.getByRole("heading", { name: /Orçamento OS-/ }),
     ).toBeVisible();
@@ -216,10 +187,8 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
         .getByRole("alertdialog")
         .getByRole("button", { name: "Aprovar" })
         .click();
-    await expect(
-        pubPage.getByText("Orçamento aprovado. A assistência já foi avisada."),
-    ).toBeVisible();
-    await pubPage.close();
+    await expect(pubPage.locator(".decisao-banner")).toContainText("Orçamento aprovado. A assistência já foi avisada.");
+    await cliente.close();
 
     // ── 04 Aprovado: plano entrada 50% + baixa da entrada ─────────────────
     await sair(page);
@@ -236,11 +205,9 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     await noHorizontalOverflow(page, "os-aprovado");
 
     await irAba(page, "Pagamentos");
-    await page.getByText("Definir plano", { exact: true }).click();
-    await page.getByRole("button", { name: /Plano:/ }).click();
-    await page
-        .getByRole("option", { name: "Entrada 50% + restante na entrega" })
-        .click();
+    await page.getByRole("button", { name: "Definir plano" }).click();
+    await page.getByRole("button", { name: /^Plano:/ }).click();
+    await page.getByRole("option", { name: "Entrada 50% + restante na entrega" }).click();
     await page.getByRole("button", { name: "Gerar parcelas" }).click();
     await expect(page.getByText("Plano de pagamento definido.")).toBeVisible();
     await irAba(page, "Pagamentos");
@@ -260,6 +227,7 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
 
     const linhaEntrada = page.getByRole("row", { name: /Entrada \(50%\)/ });
     await linhaEntrada.getByRole("button", { name: "Dar baixa" }).click();
+    await page.getByRole("button", { name: "Confirmar pagamento" }).click();
     await expect(
         page.getByText(/Pagamento REC-\d{4} registrado: R\$ 90,00\./),
     ).toBeVisible();
@@ -275,49 +243,26 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     await sair(page);
     await login(page, "tecnico@bancada.local");
     await page.goto(urlOS);
-    await moverPara(page, "Em conserto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Em conserto");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
 
-    await moverPara(page, "Pronto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Pronto");
     await expect(
         page.getByText(
             "Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.",
         ),
     ).toBeVisible();
-    await irAba(page, "Saída");
-    for (const label of [
-        "Liga e inicializa sem falhas",
-        "Display, brilho e toque conferidos",
-        "Carga e consumo na fonte estáveis",
-        "Áudio, alto-falante e microfone ok",
-        "Câmeras, Wi-Fi e sensores ok",
-        "Limpeza final e lacre de garantia",
-    ]) {
-        await page.getByLabel(label).check();
-    }
-    await page
-        .getByLabel("Laudo técnico (sai no termo de entrega)")
-        .fill("Placa limpa, conector trocado e testado na fonte.");
-    await page
-        .getByRole("button", { name: "Salvar laudo e checklist" })
-        .click();
-    await expect(
-        page.getByText("Laudo e checklist de saída salvos."),
-    ).toBeVisible();
-    await moverPara(page, "Pronto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await page.keyboard.press("Escape");
+    await preencherSaida(page, "Placa limpa, conector trocado e testado na fonte.");
+    await mudarStatus(page, "Pronto");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
 
     // ── 07 Entrega: resto + confirmação num só passo ──────────────────────
     await sair(page);
     await login(page, "atendente@bancada.local");
     await page.goto(urlOS);
-    await irAba(page, "Saída");
-    await expect(
-        page.locator('section[aria-labelledby="sec-entrega"] .selo'),
-    ).toHaveText(/FALTA R\$ 90,00/);
+    await page.getByRole("button", { name: "Registrar entrega" }).click();
+    await expect(page.locator("[data-saldo-entrega]")).toHaveText(/Falta R\$ 90,00/);
     await expect(page.getByLabel("Valor recebido (R$)")).toHaveValue("90,00");
     await checkA11y(page, "os-pronto-entrega");
     await noHorizontalOverflow(page, "os-pronto-entrega");
@@ -330,7 +275,7 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     // ── Pagamentos registrados + recibos PDF abrem ────────────────────────
     await irAba(page, "Pagamentos");
     await expect(
-        page.locator("#pagamentos .selo", { hasText: "QUITADA" }),
+        page.locator("#pagamentos .selo", { hasText: "Quitada" }),
     ).toBeVisible();
     const tabelaParcelas = page.locator("#pagamentos table").first();
     const tabelaPagamentos = page.locator("#pagamentos table").nth(1);
@@ -357,15 +302,14 @@ test("ciclo completo: OS → diagnóstico → orçamento → aprovação → ent
     );
 
     // ── Garantia: reabertura cria nova OS em Recebido ─────────────────────
+    await irAba(page, "Visão geral");
     await page.getByRole("button", { name: "Reabrir por garantia" }).click();
     const alerta = page.getByRole("alertdialog");
     await expect(alerta).toBeVisible();
     await alerta.getByRole("button", { name: "Reabrir" }).click();
     await page.waitForURL(/\/os\/\d+$/);
     await expect(page.getByText(/Garantia aberta como OS-\d+\./)).toBeVisible();
-    await expect(
-        page.getByText(/Reabertura por garantia da OS original #\d+\./),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Reabertura por garantia da OS original #\d+\./ })).toBeVisible();
     await expect(page.locator(".page-head .selo")).toContainText("Recebido");
     const urlGarantia = page.url();
     expect(urlGarantia).not.toBe(urlOS);
@@ -443,9 +387,11 @@ test("ciclo recusado: orçamento recusado → pronto → entrega R$ 0,00", async
     const hrefOrc = await linkPublico(page);
 
     // recusa pelo link público
-    const pubPage = await ctx.newPage();
+    const cliente = await browser.newContext();
+    const pubPage = await cliente.newPage();
     watchProblemas(pubPage, problemas, "orcamento-publico");
     await pubPage.goto(hrefOrc);
+    await confirmarIdentidade(pubPage, "7777");
     await expect(
         pubPage.getByRole("heading", { name: /Orçamento OS-/ }),
     ).toBeVisible();
@@ -454,10 +400,8 @@ test("ciclo recusado: orçamento recusado → pronto → entrega R$ 0,00", async
         .getByRole("alertdialog")
         .getByRole("button", { name: "Recusar" })
         .click();
-    await expect(
-        pubPage.getByText("Orçamento recusado. A assistência já foi avisada."),
-    ).toBeVisible();
-    await pubPage.close();
+    await expect(pubPage.locator(".decisao-banner")).toContainText("Orçamento recusado. A assistência já foi avisada.");
+    await cliente.close();
 
     // OS em Recusado: nada a cobrar
     await page.goto(urlOS);
@@ -472,17 +416,12 @@ test("ciclo recusado: orçamento recusado → pronto → entrega R$ 0,00", async
     await noHorizontalOverflow(page, "os-recusado");
 
     // Recusado → Pronto (sem checklist, pois não passou por conserto)
-    await moverPara(page, "Pronto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Pronto");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
 
     // Entrega com R$ 0,00: sem exigir pagamento
-    await irAba(page, "Saída");
-    await expect(
-        page.getByText(
-            "Sem valor a cobrar: a entrega é registrada com R$ 0,00.",
-        ),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Registrar entrega" }).click();
+    await expect(page.getByText("Sem valor a cobrar: a entrega é registrada com R$ 0,00.")).toBeVisible();
     await page.getByRole("button", { name: "Confirmar entrega" }).click();
     await expect(page.getByText("Entrega registrada.")).toBeVisible();
     await expect(page.locator(".decisao-banner")).toContainText("Sem cobrança");
@@ -499,7 +438,7 @@ test("ciclo recusado: orçamento recusado → pronto → entrega R$ 0,00", async
     await ctx.close();
 });
 
-test("prefers-reduced-motion: trilho estático na ficha da OS com pagamentos", async ({
+test("prefers-reduced-motion: painéis da ficha da OS sem animação", async ({
     browser,
 }) => {
     const ctx = await browser.newContext({
@@ -510,13 +449,9 @@ test("prefers-reduced-motion: trilho estático na ficha da OS com pagamentos", a
     const problemas = watchProblemas(page);
     await login(page, "dono@bancada.local");
     await page.goto("/os/6");
-    await expect(page.locator(".trilho .estacao.atual")).toHaveCount(1);
-    const animName = await page
-        .locator(".trilho .estacao.atual")
-        .evaluate((el) => getComputedStyle(el).animationName);
-    expect(animName).toBe("none");
     await irAba(page, "Pagamentos");
     await expect(page.locator("#sec-pagamentos")).toBeVisible();
+    await expect(page.locator("#painel-payments")).toHaveCSS("animation-name", "none");
     expect(problemas).toEqual([]);
     await ctx.close();
 });
@@ -543,21 +478,18 @@ test("balcão: aprovação por telefone cobra o total, duplo clique não duplica
     );
     await lancarOrcamento(page, "Troca do alto-falante", "300,00");
 
-    await expect(
-        page.getByText("registra a aprovação do orçamento v1 em seu nome"),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Mudar status" }).first().click();
+    await expect(page.getByText("registra a aprovação do orçamento v1 em seu nome")).toBeVisible();
     await checkA11y(page, "os-aguardando-balcao");
-    await moverPara(page, "Aprovado");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
-    await expect(
-        page.getByText("aprovado pelo cliente, registrado no balcão"),
-    ).toBeVisible();
+    await mudarStatus(page, "Aprovado");
+    await irAba(page, "Histórico");
+    await expect(page.getByText("aprovado pelo cliente, registrado no balcão")).toBeVisible();
+    await irAba(page, "Pagamentos");
     await expect(page.locator("#pagamentos .pagto-resumo")).toContainText(
         "R$ 300,00",
     );
 
-    await irAba(page, "Pagamentos");
-    await page.getByText("Registrar pagamento", { exact: true }).click();
+    await page.getByRole("button", { name: "Registrar pagamento" }).click();
     await page.locator("#pg-valor").fill("100,00");
     await page
         .getByRole("button", { name: "Registrar", exact: true })
@@ -567,13 +499,9 @@ test("balcão: aprovação por telefone cobra o total, duplo clique não duplica
     ).toBeVisible();
     await page.goto(urlOS);
     await irAba(page, "Pagamentos");
-    await expect(page.getByRole("link", { name: "RECIBO PDF" })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Recibo em PDF" })).toHaveCount(1);
 
-    await moverPara(page, "Cancelado");
-    await page
-        .getByLabel("Motivo do cancelamento (se cancelar)")
-        .fill("Cliente desistiu");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Cancelado", "Cliente desistiu");
     await expect(
         page.getByText(
             "O dono precisa estornar em Pagamentos antes de cancelar.",

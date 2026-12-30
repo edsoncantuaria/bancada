@@ -53,7 +53,7 @@ class PainelController extends Controller
             ->values();
 
         $porTecnico = $ativas
-            ->groupBy(fn (OrdemServico $o): string => $o->tecnico->name ?? 'Sem técnico')
+            ->groupBy(fn (OrdemServico $o): string => $o->tecnico->name ?? __('No technician'))
             ->map(fn ($grupo, string $nome): array => ['nome' => $nome, 'total' => $grupo->count()])
             ->sortByDesc('total')
             ->values();

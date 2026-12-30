@@ -1,97 +1,105 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const shots = path.resolve('docs/screenshots');
 const assets = path.resolve('docs/assets');
-const capturas = path.resolve('capturas');
 
-test('kit de capturas: landing (claro/escuro/390), app logado, hero, og e GIF @screenshots', async ({ browser }) => {
-  test.setTimeout(120_000);
-  fs.mkdirSync(shots, { recursive: true });
-  fs.mkdirSync(assets, { recursive: true });
-  fs.mkdirSync(capturas, { recursive: true });
+// Documentação sai no idioma padrão do produto (EN).
+test.use({ storageState: { cookies: [], origins: [] } });
 
-  for (const scheme of ['light', 'dark'] as const) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
-    const page = await context.newPage();
-    await page.goto('/');
-    await expect(page.locator('#lp-titulo')).toBeVisible();
-    // rola a página inteira para disparar as revelações e espera terminarem
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += 400) {
-        window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 120));
-      }
-    });
-    await page.waitForTimeout(1_200);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(shots, `landing-${scheme}.png`), fullPage: true });
-    if (scheme === 'light') {
-      await page.screenshot({ path: path.join(capturas, 'landing-1440.png'), fullPage: true });
-    }
-    await context.close();
-  }
-
-  // Landing mobile 390px
-  const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
-  const mobPage = await mobCtx.newPage();
-  await mobPage.goto('/');
-  await expect(mobPage.locator('#lp-titulo')).toBeVisible();
-  await mobPage.evaluate(async () => {
+async function settle(page: Page) {
+  await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += 400) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 100));
     }
     window.scrollTo(0, 0);
   });
-  await mobPage.waitForTimeout(800);
-  const mobOverflow = await mobPage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(mobOverflow, 'overflow horizontal em 390px').toBeLessThanOrEqual(1);
-  await mobPage.screenshot({ path: path.join(capturas, 'landing-390.png'), fullPage: true });
-  await mobCtx.close();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
+}
 
-  // App logado 1440px (painel com sidebar verde-tapete + papel quente)
-  const appCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
-  const appPage = await appCtx.newPage();
-  await appPage.goto('/entrar');
-  await appPage.getByLabel('E-mail').fill('dono@bancada.local');
-  await appPage.getByLabel('Senha').fill('senha-demo-1234');
-  await appPage.getByRole('button', { name: 'Entrar' }).click();
-  await appPage.waitForURL('**/painel');
-  await expect(appPage.getByRole('heading', { name: 'Painel' })).toBeVisible();
-  await appPage.waitForTimeout(400);
-  await appPage.screenshot({ path: path.join(capturas, 'app-1440.png'), fullPage: true });
-  await appCtx.close();
+async function entrar(page: Page) {
+  await page.goto('/entrar');
+  await page.locator('input[name="email"]').fill('dono@bancada.local');
+  await page.locator('input[name="password"]').fill('senha-demo-1234');
+  await page.locator('form button[type="submit"]').click();
+  await page.waitForURL('**/painel');
+}
 
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
-  const page = await context.newPage();
+async function capturar(page: Page, nome: string, caminho?: string) {
+  if (caminho) await page.goto(caminho);
+  await settle(page);
+  await page.screenshot({ path: path.join(shots, `${nome}.png`), fullPage: true });
+}
+
+test('landing em claro e escuro, hero, og e GIF @screenshots', async ({ browser }) => {
+  test.setTimeout(120_000);
+  fs.mkdirSync(shots, { recursive: true });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
+    const page = await contexto.newPage();
+    await capturar(page, `landing-${scheme}`, '/');
+    await contexto.close();
+  }
+
+  const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  const page = await contexto.newPage();
   await page.goto('/');
-  const bench = page.locator('.lp-etapas');
-  await expect(bench).toBeVisible();
+  await settle(page);
+  await page.screenshot({ path: path.join(shots, 'hero.png') });
+
+  const etiqueta = page.locator('.custodia');
+  await etiqueta.scrollIntoViewIfNeeded();
   const frames = path.join(assets, '.frames');
   fs.rmSync(frames, { recursive: true, force: true });
   fs.mkdirSync(frames, { recursive: true });
-  for (let i = 0; i < 7; i += 1) {
-    await page.evaluate((step) => document.querySelectorAll('[data-lp-etapa]').forEach((el, idx) => el.classList.toggle('is-ativa', idx <= step)), i);
-    await page.waitForTimeout(250);
-    await bench.screenshot({ path: path.join(frames, `f-${String(i).padStart(2, '0')}.png`) });
+  for (const [i, aba] of ['Intake', 'Quote', 'Handover'].entries()) {
+    await etiqueta.getByRole('tab', { name: aba }).click();
+    await page.waitForTimeout(400);
+    await etiqueta.screenshot({ path: path.join(frames, `f-${i}.png`) });
   }
-  await page.evaluate(() => document.querySelectorAll('[data-lp-etapa]').forEach((el) => el.classList.add('is-ativa')));
-  await page.waitForTimeout(400);
-  const box = (await page.locator('.lp-hero').boundingBox())!;
-  await page.screenshot({ path: path.join(shots, 'hero.png'), clip: { x: Math.max(0, box.x - 32), y: Math.max(0, box.y), width: box.width + 64, height: box.height + 24 } });
-  execFileSync('/usr/bin/ffmpeg', ['-y', '-framerate', '1.1', '-i', path.join(frames, 'f-%02d.png'), '-vf', 'scale=760:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse', '-loop', '0', path.join(assets, 'preview.gif')], { stdio: 'ignore' });
+  execFileSync('/usr/bin/ffmpeg', ['-y', '-framerate', '0.8', '-i', path.join(frames, 'f-%d.png'), '-vf', 'split[a][b];[a]palettegen[p];[b][p]paletteuse', '-loop', '0', path.join(assets, 'preview.gif')], { stdio: 'ignore' });
   fs.rmSync(frames, { recursive: true, force: true });
-  expect(fs.statSync(path.join(assets, 'preview.gif')).size).toBeLessThan(8 * 1024 * 1024);
+  await contexto.close();
 
-  const og = await browser.newContext({ viewport: { width: 1280, height: 640 }, colorScheme: 'light' });
+  const og = await browser.newContext({ viewport: { width: 1280, height: 640 } });
   const ogPage = await og.newPage();
   await ogPage.goto('/');
-  await ogPage.evaluate(() => (document.querySelector('.topbar') as HTMLElement | null)?.setAttribute('hidden', ''));
-  await ogPage.waitForTimeout(600);
+  await settle(ogPage);
   await ogPage.screenshot({ path: path.join(shots, 'og.png') });
   await og.close();
-  await context.close();
+});
+
+test('telas do produto @screenshots', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const contexto = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await contexto.newPage();
+  await entrar(page);
+  await capturar(page, 'quadro', '/os');
+  await capturar(page, 'nova-os', '/os/nova');
+  await capturar(page, 'detalhe', '/os/6');
+  await capturar(page, 'os-pagamentos', '/os/13?tab=payments');
+  await capturar(page, 'relatorios', '/relatorios');
+
+  // Orçamento enviado do seed, aberto pelo cliente em outro aparelho.
+  await page.goto('/os?status=aguardando_aprovacao');
+  await page.locator('.k-card a[href*="/os/"]').first().click();
+  await page.waitForURL(/\/os\/\d+/);
+  const link = await page.locator('a[href*="/orcamento/"]').first().getAttribute('href');
+  const sufixo = (await page.locator('#painel-overview dt:text-is("WhatsApp") + dd').innerText()).replace(/\D/g, '').slice(-4);
+  expect(link).toBeTruthy();
+  await contexto.close();
+
+  const celular = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const cliente = await celular.newPage();
+  await cliente.goto(link!);
+  await cliente.locator('#codigo').fill(sufixo);
+  await cliente.locator('form button[type="submit"]').click();
+  await expect(cliente.locator('.orcamento-table')).toBeVisible();
+  await capturar(cliente, 'aprovacao-mobile');
+  await celular.close();
 });

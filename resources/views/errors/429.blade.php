@@ -1,11 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.publico', ['title' => __('Too many attempts'), 'semIndice' => true])
+
 @section('content')
-<div class="container-page" style="padding:48px 0;">
-    <div class="ficha ficha-pad" style="max-width:560px;">
-        <p class="eyebrow">Erro 429</p>
-        <h1 class="page-title" style="font-size:1.8rem;">Muitas tentativas.</h1>
-        <p class="muted" style="margin:12px 0 20px;">Aguarde um momento antes de tentar novamente.</p>
-        <a class="btn btn-primary" href="{{ url('/') }}">Voltar ao início</a>
-    </div>
-</div>
+<section class="painel">
+    <p class="mono muted">429</p>
+    <h1>{{ __('Too many attempts') }}</h1>
+    <p>{{ __('Wait a moment before trying again.') }}</p>
+    <p><a class="btn" href="{{ url()->current() }}">{{ __('Try again') }}</a> <a class="btn btn-sec" href="{{ url('/') }}">{{ __('Back to start') }}</a></p>
+</section>
 @endsection

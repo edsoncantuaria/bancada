@@ -28,7 +28,7 @@ class OrdemServicoController extends Controller
     {
         $this->authorize('viewAny', OrdemServico::class);
         $user = $request->user();
-        abort_if($user->loja_id === null, 403, 'Usuário sem loja.');
+        abort_if($user->loja_id === null, 403, __('This user has no shop.'));
 
         $status = (string) $request->query('status', '');
         $busca = trim((string) $request->query('q', ''));
@@ -67,7 +67,7 @@ class OrdemServicoController extends Controller
     {
         $this->authorize('create', OrdemServico::class);
         $user = $request->user();
-        abort_if($user->loja_id === null, 403, 'Usuário sem loja.');
+        abort_if($user->loja_id === null, 403, __('This user has no shop.'));
 
         $validated = $request->validate([
             'cliente_id' => ['nullable', 'integer', Rule::exists('clientes', 'id')->where('loja_id', $user->loja_id)],
@@ -109,7 +109,7 @@ class OrdemServicoController extends Controller
                     'usuario_id' => $user->id,
                     'de_status' => null,
                     'para_status' => StatusOS::RECEBIDO,
-                    'nota' => 'OS aberta pelo app.',
+                    'nota' => __('Order opened from the app.'),
                 ]);
 
                 return $os;
@@ -131,7 +131,7 @@ class OrdemServicoController extends Controller
         ]);
         $para = $validated['status'];
         if ($para === StatusOS::ENTREGUE) {
-            throw ValidationException::withMessages(['status' => 'A entrega é registrada na ficha web, com o recebimento do saldo.']);
+            throw ValidationException::withMessages(['status' => __('Handover is recorded on the web, together with the balance.')]);
         }
         $nota = $para === StatusOS::CANCELADO ? ($validated['motivo'] ?? $validated['nota'] ?? null) : ($validated['nota'] ?? null);
         $transicao->transicionar($ordemServico, $para, $request->user(), $nota);
@@ -152,7 +152,7 @@ class OrdemServicoController extends Controller
         ]);
         $max = (int) config('bancada.foto_max_por_os');
         if ($ordemServico->fotos()->count() >= $max) {
-            throw ValidationException::withMessages(['foto' => "Esta OS já tem o máximo de {$max} fotos."]);
+            throw ValidationException::withMessages(['foto' => __('This order already has the maximum of :max photos.', ['max' => $max])]);
         }
         $foto = $request->file('foto');
         $conteudo = (string) file_get_contents($foto->getRealPath());
@@ -161,7 +161,7 @@ class OrdemServicoController extends Controller
             || str_starts_with($assinatura, "\x89PNG\r\n\x1a\n")
             || (str_starts_with($assinatura, 'RIFF') && substr($conteudo, 8, 4) === 'WEBP');
         if (! $valida) {
-            throw ValidationException::withMessages(['foto' => 'O arquivo enviado não é uma imagem válida.']);
+            throw ValidationException::withMessages(['foto' => __('The uploaded file is not a valid image.')]);
         }
         $mime = $foto->getMimeType();
         $ext = match ($mime) {
@@ -193,9 +193,9 @@ class OrdemServicoController extends Controller
         return collect(StatusOS::todos())->map(fn (string $s) => [
             'status' => $s,
             'numero' => StatusOS::numero($s),
-            'label' => StatusOS::label($s),
-            'label_curta' => StatusOS::labelCurta($s),
-            'descricao' => StatusOS::descricaoPublica($s),
+            'label' => __(StatusOS::label($s)),
+            'label_curta' => __(StatusOS::labelCurta($s)),
+            'descricao' => __(StatusOS::descricaoPublica($s)),
             'transicoes' => array_values(array_diff(StatusOS::transicoes()[$s] ?? [], [StatusOS::ENTREGUE])),
         ])->all();
     }
@@ -207,7 +207,7 @@ class OrdemServicoController extends Controller
             'id' => $os->id,
             'numero' => $os->numeroFormatado(),
             'status' => $os->status,
-            'status_label' => $os->statusLabel(),
+            'status_label' => __($os->statusLabel()),
             'prioridade' => $os->prioridade,
             'defeito_relatado' => $os->defeito_relatado,
             'cliente' => $os->cliente === null ? null : [
@@ -235,15 +235,17 @@ class OrdemServicoController extends Controller
             'mensagem_ao_cliente' => $os->mensagem_ao_cliente,
             'laudo_tecnico' => $os->laudo_tecnico,
             'fotos' => $os->fotos->map(fn (FotoOS $f) => self::foto($f, $request))->all(),
-            'eventos' => $os->eventos->sortByDesc('id')->map(fn ($e) => [
-                'id' => $e->id,
-                'de_status' => $e->de_status,
-                'para_status' => $e->para_status,
-                'para_label' => StatusOS::label($e->para_status),
-                'nota' => $e->nota,
-                'usuario' => $e->usuario?->name,
-                'em' => $e->created_at?->toIso8601String(),
-            ])->values()->all(),
+            'eventos' => $os->eventos
+                ->reject(fn ($e) => $e->ehFinanceiro() && ! $request->user()->can('receber', $os))
+                ->sortByDesc('id')->map(fn ($e) => [
+                    'id' => $e->id,
+                    'de_status' => $e->de_status,
+                    'para_status' => $e->para_status,
+                    'para_label' => __(StatusOS::label($e->para_status)),
+                    'nota' => $e->nota,
+                    'usuario' => $e->usuario?->name,
+                    'em' => $e->created_at?->toIso8601String(),
+                ])->values()->all(),
         ]);
     }
 

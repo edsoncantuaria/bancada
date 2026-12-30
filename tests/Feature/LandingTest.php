@@ -13,22 +13,22 @@ class LandingTest extends TestCase
             ->assertSee('<link rel="canonical"', false)
             ->assertSee('property="og:image"', false)
             ->assertSee('name="description"', false)
-            ->assertSee('Cada aparelho entra com registro.');
+            ->assertSee('Cada aparelho sob seu cuidado, acompanhado até a entrega.');
     }
 
     public function test_etapas_sem_numeracao_e_foto_real_com_credito(): void
     {
         $resposta = $this->get('/')->assertOk();
 
-        foreach (['Recebido', 'Diagnóstico', 'Aprovação', 'Aprovado', 'Conserto', 'Pronto', 'Entregue'] as $etapa) {
+        foreach (['Entrada', 'Orçamento', 'Entrega', 'Exemplo ilustrativo'] as $etapa) {
             $resposta->assertSee($etapa);
         }
 
         $resposta->assertDontSee('01 Recebido')
             ->assertDontSee('07 Entregue')
             ->assertDontSee('data-lp-count', false)
-            ->assertSee('/images/placa-celular.jpg', false)
-            ->assertSee('Raimond Spekking, CC BY-SA 4.0');
+            ->assertSee('/images/reparo-tecnico.webp', false)
+            ->assertSee('Foto: Pexels');
     }
 
     public function test_limites_do_produto_estao_declarados_na_landing(): void

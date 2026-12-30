@@ -134,20 +134,20 @@ class Parcela extends Model
     public function situacaoLabel(): string
     {
         return match ($this->situacaoEfetiva()) {
-            'paga' => 'Paga',
-            'vencida' => 'Vencida',
-            default => 'Pendente',
+            'paga' => __('Settled'),
+            'vencida' => __('Overdue'),
+            default => __('Pending'),
         };
     }
 
     public function tipoLabel(): string
     {
         return match ($this->tipo) {
-            self::TIPO_A_VISTA => 'À vista',
-            self::TIPO_ENTRADA => 'Entrada (50%)',
-            self::TIPO_RESTANTE => 'Restante',
-            self::TIPO_PARCELA => "Parcela {$this->numero}/{$this->total_parcelas}",
-            self::TIPO_REPOSICAO => "Reposição de estorno {$this->numero}/{$this->total_parcelas}",
+            self::TIPO_A_VISTA => __('Paid in full'),
+            self::TIPO_ENTRADA => __('Deposit (50%)'),
+            self::TIPO_RESTANTE => __('Remaining balance'),
+            self::TIPO_PARCELA => __('Instalment :number', ['number' => $this->rotuloCurto()]),
+            self::TIPO_REPOSICAO => __('Refund replacement :number', ['number' => $this->rotuloCurto()]),
             default => ucfirst($this->tipo),
         };
     }

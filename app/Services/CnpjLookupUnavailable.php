@@ -8,6 +8,6 @@ class CnpjLookupUnavailable extends RuntimeException
 {
     public function __construct()
     {
-        parent::__construct('Não foi possível consultar o CNPJ no momento.');
+        parent::__construct('The company registry is unavailable right now.');
     }
 }

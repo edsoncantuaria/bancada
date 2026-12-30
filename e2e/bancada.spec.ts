@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import fs from "node:fs";
+import { confirmarIdentidade, irAba, lancarOrcamento, mudarStatus, preencherSaida, sair } from "./apoio";
 
 async function checkA11y(page: Page, name: string) {
     // transições de cor em andamento geram contraste intermediário (falso positivo intermitente do axe)
@@ -74,15 +74,6 @@ async function abrirNovaOS(
     await page.waitForURL(/\/os\//);
 }
 
-async function irAba(page: Page, nome: string) {
-    await page.getByRole("button", { name: nome, exact: true }).click();
-}
-
-async function moverPara(page: Page, destino: string) {
-    await page.getByRole("button", { name: "Mover para" }).click();
-    await page.getByRole("option", { name: destino }).click();
-}
-
 async function escolherCombo(page: Page, rotulo: string, opcao: string) {
     await page.getByRole("button", { name: rotulo }).click();
     await page.getByRole("option", { name: opcao }).click();
@@ -134,10 +125,6 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
     await checkA11y(page, "painel");
     await noHorizontalOverflow(page);
-    await page.screenshot({
-        path: "docs/screenshots/quadro.png",
-        fullPage: true,
-    });
 
     // Nova OS - cada passo
     await page.goto("/os/nova");
@@ -145,10 +132,6 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     await expect(page.getByText("Passo 1 de 4")).toBeVisible();
     await checkA11y(page, "nova-os-passo1");
     await noHorizontalOverflow(page);
-    await page.screenshot({
-        path: "docs/screenshots/nova-os.png",
-        fullPage: true,
-    });
     await page.getByLabel("Nome do cliente").fill("Cliente E2E");
     await page.getByLabel("WhatsApp").fill("11999998888");
     await page.getByRole("button", { name: "Próximo" }).click();
@@ -171,72 +154,35 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     await expect(page.getByRole("heading", { name: /OS-\d+/ })).toBeVisible();
     await checkA11y(page, "detalhe-os");
     await noHorizontalOverflow(page);
-    await page.screenshot({
-        path: "docs/screenshots/detalhe.png",
-        fullPage: true,
-    });
 
-    // Detalhe da OS - abas (Resumo por padrão, demais sob demanda)
-    await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
-    await expect(
-        page.getByRole("heading", { name: "Checklist de entrada" }),
-    ).toBeVisible();
-    await expect(
-        page.getByRole("heading", { name: "Linha do tempo" }),
-    ).toBeVisible();
-    await expect(
-        page.getByRole("heading", { name: "Avisar cliente" }),
-    ).toBeVisible();
-    await irAba(page, "Orçamento");
-    await expect(
-        page.getByRole("heading", { name: "Orçamento" }),
-    ).toBeVisible();
+    // Detalhe da OS - abas (visão geral por padrão, demais sob demanda)
+    for (const titulo of ["Resumo", "Checklist de entrada", "Links do cliente", "Avisar cliente"]) {
+        await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
+    }
+    await irAba(page, "Diagnóstico e orçamento");
+    await expect(page.getByRole("heading", { name: "Laudo e checklist de saída" })).toBeVisible();
     await irAba(page, "Pagamentos");
     await expect(page.locator("#sec-pagamentos")).toBeVisible();
-    await irAba(page, "Saída");
-    await expect(
-        page.getByRole("heading", { name: "Laudo e checklist de saída" }),
-    ).toBeVisible();
-    await irAba(page, "Fotos/Docs");
+    await irAba(page, "Fotos e documentos");
     await expect(page.getByRole("heading", { name: "Fotos" })).toBeVisible();
-    await expect(
-        page.getByRole("heading", { name: "Documentos" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Documentos" })).toBeVisible();
+    await irAba(page, "Histórico");
+    await expect(page.getByRole("heading", { name: "Linha do tempo" })).toBeVisible();
 
     // Fluxo orçamento/aprovação
-    await page.getByRole("button", { name: "Sair" }).click();
+    await sair(page);
     await login(page, "tecnico@bancada.local", "senha-demo-1234");
     await page.goto(urlOsCriada);
     await expect(page.getByRole("heading", { name: /OS-\d+/ })).toBeVisible();
 
     // trava v1: o orçamento só segue ao cliente com o diagnóstico técnico registrado
-    await page
-        .getByLabel("O que foi encontrado")
-        .fill("Conector de carga com mau contato confirmado na fonte.");
+    await irAba(page, "Diagnóstico e orçamento");
+    await page.getByLabel("O que foi encontrado").fill("Conector de carga com mau contato confirmado na fonte.");
     await page.getByRole("button", { name: "Salvar diagnóstico" }).click();
     await expect(page.getByText("Diagnóstico salvo.")).toBeVisible();
+    await lancarOrcamento(page, "Troca de conector", "150,00");
 
-    await irAba(page, "Orçamento");
-    await page
-        .getByRole("button", { name: "Novo orçamento / nova versão" })
-        .click();
-    await escolherCombo(page, "Tipo", "Serviço");
-    await page
-        .locator('input[name="itens[0][descricao]"]')
-        .fill("Troca de conector");
-    await page.locator('input[name="itens[0][quantidade]"]').fill("1");
-    await page.locator('input[name="itens[0][valor_unitario]"]').fill("150,00");
-    await page.getByRole("button", { name: "Salvar orçamento" }).click();
-    await expect(
-        page.getByText("Orçamento salvo como rascunho."),
-    ).toBeVisible();
-    await irAba(page, "Orçamento");
-    await page
-        .getByRole("button", { name: "Enviar orçamento ao cliente" })
-        .click();
-    await expect(page.getByText("Orçamento enviado.")).toBeVisible();
-
-    await irAba(page, "Orçamento");
+    await irAba(page, "Diagnóstico e orçamento");
     const link = page.getByRole("link", { name: /\/orcamento\// });
     const href = await link.getAttribute("href");
     expect(href).toBeTruthy();
@@ -248,15 +194,14 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     const mobilePage = await mobile.newPage();
     const mobileDialogs = watchNoNativeDialogs(mobilePage);
     await mobilePage.goto(href!);
+    await checkA11y(mobilePage, "confirmacao-mobile");
+    await noHorizontalOverflow(mobilePage);
+    await confirmarIdentidade(mobilePage, "8888");
     await expect(
         mobilePage.getByRole("heading", { name: /Orçamento OS-/ }),
     ).toBeVisible();
     await checkA11y(mobilePage, "aprovacao-mobile");
     await noHorizontalOverflow(mobilePage);
-    await mobilePage.screenshot({
-        path: "docs/screenshots/aprovacao-mobile.png",
-        fullPage: true,
-    });
     await mobilePage.getByRole("button", { name: "Aprovar conserto" }).click();
     const dialog = mobilePage.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
@@ -276,11 +221,7 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
         .getByRole("alertdialog")
         .getByRole("button", { name: "Aprovar" })
         .click();
-    await expect(
-        mobilePage.getByText(
-            "Orçamento aprovado. A assistência já foi avisada.",
-        ),
-    ).toBeVisible();
+    await expect(mobilePage.locator(".decisao-banner")).toContainText("Orçamento aprovado. A assistência já foi avisada.");
     // Token já decidido
     await mobilePage.goto(href!);
     await expect(mobilePage.getByText("Orçamento aprovado.")).toBeVisible();
@@ -288,52 +229,29 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     await mobile.close();
 
     // Técnico conserta, tenta pronto (travado pelo checklist de saída), preenche 6/6 e marca pronto
-    await page.reload();
-    await moverPara(page, "Em conserto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await page.goto(urlOsCriada);
+    await mudarStatus(page, "Em conserto");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
-    await moverPara(page, "Pronto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
-    await expect(
-        page.getByText(
-            "Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.",
-        ),
-    ).toBeVisible();
-    await irAba(page, "Saída");
-    for (const label of [
-        "Liga e inicializa sem falhas",
-        "Display, brilho e toque conferidos",
-        "Carga e consumo na fonte estáveis",
-        "Áudio, alto-falante e microfone ok",
-        "Câmeras, Wi-Fi e sensores ok",
-        "Limpeza final e lacre de garantia",
-    ]) {
-        await page.getByLabel(label).check();
-    }
-    await page
-        .getByLabel("Laudo técnico (sai no termo de entrega)")
-        .fill("Conector trocado e testado na fonte.");
-    await page
-        .getByRole("button", { name: "Salvar laudo e checklist" })
-        .click();
-    await expect(
-        page.getByText("Laudo e checklist de saída salvos."),
-    ).toBeVisible();
-    await moverPara(page, "Pronto");
-    await page.getByRole("button", { name: "Atualizar status" }).click();
+    await mudarStatus(page, "Pronto");
+    await expect(page.getByText("Conclua os 6 testes do checklist de saída antes de marcar a OS como Pronto.").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await preencherSaida(page, "Conector trocado e testado na fonte.");
+    await mudarStatus(page, "Pronto");
     await expect(page.getByText("Status atualizado.")).toBeVisible();
 
     // Atendente entrega
-    await page.getByRole("button", { name: "Sair" }).click();
+    await sair(page);
     await login(page, "atendente@bancada.local", "senha-demo-1234");
     await page.goto(urlOsCriada);
+    await page.getByRole("button", { name: "Registrar entrega" }).click();
+    const entrega = page.getByRole("dialog", { name: "Registrar entrega" });
     await escolherCombo(page, "Forma de pagamento do restante", "Pix");
-    await page.getByLabel("Valor recebido (R$)").fill("150,00");
-    await page.getByRole("button", { name: "Confirmar entrega" }).click();
+    await entrega.getByLabel("Valor recebido (R$)").fill("150,00");
+    await entrega.getByRole("button", { name: "Confirmar entrega" }).click();
     await expect(page.getByText("Entrega registrada.")).toBeVisible();
 
     // Relatórios (dono)
-    await page.getByRole("button", { name: "Sair" }).click();
+    await sair(page);
     await login(page, "dono@bancada.local", "senha-demo-1234");
     await page.goto("/relatorios");
     await expect(
@@ -341,10 +259,6 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
     ).toBeVisible();
     await checkA11y(page, "relatorios");
     await noHorizontalOverflow(page);
-    await page.screenshot({
-        path: "docs/screenshots/relatorios.png",
-        fullPage: true,
-    });
 
     // Clientes
     await page.goto("/clientes");
@@ -376,12 +290,7 @@ test("fluxo completo, telas, a11y e regras", async ({ page, browser }) => {
 
     // 403 (técnico tentando acessar configurações)
     await page.goto("/painel");
-    // garante logout se ainda estiver logado
-    const sair = page.getByRole("button", { name: "Sair" });
-    if (await sair.isVisible().catch(() => false)) {
-        await sair.click();
-        await page.waitForURL("**/");
-    }
+    await sair(page);
     await login(page, "tecnico@bancada.local", "senha-demo-1234");
     const resp403 = await page.goto("/configuracoes");
     expect(resp403?.status()).toBe(403);

@@ -1,7 +1,6 @@
-const CACHE = 'bancada-v1';
+const CACHE = 'bancada-v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [
-  '/',
   OFFLINE_URL,
   '/favicon.svg',
   '/logo.svg',

@@ -9,6 +9,8 @@ use App\Models\OrdemServico;
 use App\Models\Pagamento;
 use App\Models\Peca;
 use App\Models\User;
+use App\Rules\Telefone;
+use App\Services\AcessoPublico;
 use App\Services\NumeroOSService;
 use App\Services\PagamentoService;
 use App\Services\TransicaoOSService;
@@ -78,6 +80,7 @@ class OrdemServicoController extends Controller
             'colunas' => $colunas,
             'mostrarEncerradas' => $mostrarEncerradas,
             'tecnicos' => $tecnicos,
+            'visao' => $request->query('view') === 'list' ? 'list' : 'board',
             'filtros' => [
                 'status' => $status,
                 'q' => $busca,
@@ -95,7 +98,7 @@ class OrdemServicoController extends Controller
         return view('os.create', [
             'clientes' => Cliente::query()->where('loja_id', $user->loja_id)->orderBy('nome')->get(),
             'tecnicos' => User::query()->where('loja_id', $user->loja_id)->where('ativo', true)->orderBy('name')->get(),
-            'checklistOpcoes' => $this->checklistOpcoes(),
+            'checklistOpcoes' => OrdemServico::CHECKLIST_ENTRADA_OPCOES,
         ]);
     }
 
@@ -109,7 +112,7 @@ class OrdemServicoController extends Controller
         $validated = $request->validate([
             'cliente_id' => ['nullable', 'integer', Rule::exists('clientes', 'id')->where('loja_id', $user->loja_id)],
             'cliente_nome' => ['required_without:cliente_id', 'nullable', 'string', 'max:120'],
-            'cliente_whatsapp' => ['nullable', 'string', 'max:20'],
+            'cliente_whatsapp' => ['nullable', 'string', 'max:20', new Telefone],
             'cliente_email' => ['nullable', 'email', 'max:255'],
             'tipo' => ['required', 'string', 'max:60'],
             'marca' => ['nullable', 'string', 'max:80'],
@@ -179,7 +182,7 @@ class OrdemServicoController extends Controller
                     'usuario_id' => $user->id,
                     'de_status' => null,
                     'para_status' => StatusOS::RECEBIDO,
-                    'nota' => 'OS aberta.',
+                    'nota' => __('Order opened.'),
                 ]);
 
                 return $os;
@@ -190,10 +193,10 @@ class OrdemServicoController extends Controller
             $this->armazenarFoto($os, $foto);
         }
 
-        return redirect()->route('os.show', $os)->with('status', "OS {$os->numeroFormatado()} criada.");
+        return redirect()->route('os.show', $os)->with('status', __('Order :number created.', ['number' => $os->numeroFormatado()]));
     }
 
-    public function show(Request $request, OrdemServico $ordemServico): View
+    public function show(Request $request, OrdemServico $ordemServico, AcessoPublico $acesso): View
     {
         $this->authorize('view', $ordemServico);
         $ordemServico->load(['cliente', 'aparelho', 'tecnico', 'fotos', 'eventos.usuario', 'versoesOrcamento.itens.peca', 'pagamentos.parcela', 'pagamentos.criador', 'pagamentos.canceladoPor', 'parcelas.alocacoes.pagamento']);
@@ -213,7 +216,8 @@ class OrdemServicoController extends Controller
             'tecnicos' => $tecnicos,
             'pecas' => $pecas,
             'transicoes' => array_values(array_diff(StatusOS::transicoes()[$ordemServico->status] ?? [], $ocultas)),
-            'checklistOpcoes' => $this->checklistOpcoes(),
+            'checklistOpcoes' => OrdemServico::CHECKLIST_ENTRADA_OPCOES,
+            'desafio' => $acesso->desafio($ordemServico),
             'checklistSaidaOpcoes' => OrdemServico::CHECKLIST_SAIDA_OPCOES,
             'formasPagamento' => Pagamento::FORMAS,
         ]);
@@ -224,7 +228,7 @@ class OrdemServicoController extends Controller
         $this->authorize('update', $ordemServico);
 
         if (! $ordemServico->podeEditarDados()) {
-            throw ValidationException::withMessages(['os' => 'A OS só pode ser editada em Recebido, Em diagnóstico ou Aguardando aprovação.']);
+            throw ValidationException::withMessages(['os' => __('An order can only be edited while received, in diagnosis or awaiting approval.')]);
         }
 
         $user = $request->user();
@@ -259,11 +263,11 @@ class OrdemServicoController extends Controller
                 'usuario_id' => $user->id,
                 'de_status' => $ordemServico->status,
                 'para_status' => $ordemServico->status,
-                'nota' => 'Dados da OS editados (defeito, aparelho, prazo ou técnico).',
+                'nota' => __('Order details edited (issue, device, due date or technician).'),
             ]);
         });
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Dados da OS atualizados.');
+        return redirect()->route('os.show', $ordemServico)->with('status', __('Order details updated.'));
     }
 
     public function salvarDiagnostico(Request $request, OrdemServico $ordemServico): RedirectResponse
@@ -271,13 +275,13 @@ class OrdemServicoController extends Controller
         $this->authorize('diagnosticar', $ordemServico);
 
         if (! $ordemServico->podeEditarDados()) {
-            throw ValidationException::withMessages(['diagnostico_tecnico' => 'O diagnóstico só pode ser registrado até o envio do orçamento.']);
+            throw ValidationException::withMessages(['diagnostico_tecnico' => __('The diagnosis can only be recorded before the quote is sent.')]);
         }
 
         $validated = $request->validate([
             'diagnostico_tecnico' => ['required', 'string', 'min:5', 'max:3000'],
         ], [
-            'diagnostico_tecnico.required' => 'Descreva o que foi encontrado na bancada.',
+            'diagnostico_tecnico.required' => __('Describe what was found.'),
         ]);
 
         $diagnostico = trim($validated['diagnostico_tecnico']);
@@ -287,10 +291,10 @@ class OrdemServicoController extends Controller
             'usuario_id' => $request->user()->id,
             'de_status' => $ordemServico->status,
             'para_status' => $ordemServico->status,
-            'nota' => ($primeira ? 'Diagnóstico registrado: ' : 'Diagnóstico atualizado: ').mb_strimwidth($diagnostico, 0, 220, '…'),
+            'nota' => ($primeira ? __('Diagnosis recorded:') : __('Diagnosis updated:')).' '.mb_strimwidth($diagnostico, 0, 220, '…'),
         ]);
 
-        return redirect()->route('os.show', $ordemServico)->withFragment('diagnostico')->with('status', 'Diagnóstico salvo.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'quote')->with('status', __('Diagnosis saved.'));
     }
 
     public function salvarLaudo(Request $request, OrdemServico $ordemServico): RedirectResponse
@@ -313,7 +317,7 @@ class OrdemServicoController extends Controller
         // Depois de Pronto o checklist e o laudo são o registro do que foi conferido.
         if ($ordemServico->laudoTravado()) {
             if (isset($validated['checklist_saida']) || (isset($validated['laudo_tecnico']) && $validated['laudo_tecnico'] !== $ordemServico->laudo_tecnico)) {
-                throw ValidationException::withMessages(['checklist_saida' => 'O checklist de saída e o laudo não podem mudar depois de Pronto.']);
+                throw ValidationException::withMessages(['checklist_saida' => __('The exit checklist and report cannot change once the order is ready.')]);
             }
         } else {
             $checklistSaida = [];
@@ -326,7 +330,7 @@ class OrdemServicoController extends Controller
 
         $ordemServico->update($dados);
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Laudo e checklist de saída salvos.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'quote')->with('status', __('Report and exit checklist saved.'));
     }
 
     public function transicionar(Request $request, OrdemServico $ordemServico, TransicaoOSService $transicao): RedirectResponse
@@ -343,7 +347,7 @@ class OrdemServicoController extends Controller
 
         // A entrega tem rota própria (permissão, recebimento do saldo e garantia).
         if ($para === StatusOS::ENTREGUE) {
-            throw ValidationException::withMessages(['status' => 'Use "Registrar entrega" para entregar a OS.']);
+            throw ValidationException::withMessages(['status' => __('Use "Record handover" to deliver the order.')]);
         }
         $nota = $para === StatusOS::CANCELADO
             ? ($validated['motivo'] ?? $validated['nota'] ?? null)
@@ -351,7 +355,10 @@ class OrdemServicoController extends Controller
 
         $transicao->transicionar($ordemServico, $para, $request->user(), $nota);
 
-        $redirect = redirect()->route('os.show', $ordemServico)->with('status', 'Status atualizado.');
+        $redirect = $request->input('origem') === 'quadro'
+            ? redirect()->route('os.index')->with('movida', $ordemServico->id)
+            : redirect()->route('os.show', $ordemServico);
+        $redirect->with('status', __('Status updated.'));
         $avisos = $transicao->ultimosAvisosEstoque();
 
         return $avisos === [] ? $redirect : $redirect->with('aviso', implode(' ', $avisos));
@@ -373,12 +380,12 @@ class OrdemServicoController extends Controller
 
             if ($saldo > 0) {
                 if (empty($validated['forma_pagamento'])) {
-                    throw ValidationException::withMessages(['forma_pagamento' => 'Informe a forma de pagamento do restante.']);
+                    throw ValidationException::withMessages(['forma_pagamento' => __('Choose how the balance was paid.')]);
                 }
                 $informado = blank($validated['valor_recebido'] ?? null) ? $saldo : Moeda::paraCentavos((string) $validated['valor_recebido']);
                 if ($informado !== $saldo) {
                     throw ValidationException::withMessages([
-                        'valor_recebido' => 'A entrega exige a OS quitada: faltam '.Moeda::formatar($saldo).'. Para receber só uma parte, use "Registrar pagamento" na seção Pagamentos.',
+                        'valor_recebido' => __('Handover requires a paid order: :amount left. To take only part of it, use "Record payment" under Payments.', ['amount' => Moeda::formatar($saldo)]),
                     ]);
                 }
                 $pagamentos->registrarPagamento(
@@ -392,14 +399,14 @@ class OrdemServicoController extends Controller
                 $os->refresh();
             }
 
-            $transicao->transicionar($os, StatusOS::ENTREGUE, $request->user(), 'Aparelho entregue ao cliente.', [
+            $transicao->transicionar($os, StatusOS::ENTREGUE, $request->user(), __('Device handed over to the customer.'), [
                 'forma_pagamento' => $os->pagamentos()->whereNull('cancelado_em')->latest('id')->value('forma'),
                 'valor_recebido_centavos' => $os->totalPagoCentavos(),
                 'garantia_dias' => $os->garantia_dias ?? $os->loja->garantia_padrao_dias,
             ]);
         });
 
-        return redirect()->route('os.show', $ordemServico)->with('status', 'Entrega registrada.');
+        return redirect()->route('os.show', $ordemServico)->with('status', __('Handover recorded.'));
     }
 
     public function reabrirGarantia(Request $request, OrdemServico $ordemServico, NumeroOSService $numeroOS): RedirectResponse
@@ -408,7 +415,7 @@ class OrdemServicoController extends Controller
         $this->authorize('create', OrdemServico::class);
 
         if ($ordemServico->status !== StatusOS::ENTREGUE) {
-            throw ValidationException::withMessages(['os' => 'Só é possível reabrir por garantia uma OS entregue.']);
+            throw ValidationException::withMessages(['os' => __('Only a delivered order can be reopened under warranty.')]);
         }
 
         $user = $request->user();
@@ -416,14 +423,14 @@ class OrdemServicoController extends Controller
         $nova = $numeroOS->reservar((int) $user->loja_id, function (int $numero) use ($user, $ordemServico): OrdemServico {
             return DB::transaction(function () use ($user, $ordemServico, $numero): OrdemServico {
                 $nova = $ordemServico->replicate([
-                    'numero', 'token_acompanhamento', 'checklist_saida', 'laudo_tecnico', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'plano_pagamento', 'plano_parcelas', 'diagnostico_tecnico', 'created_at', 'updated_at',
+                    'numero', 'token_acompanhamento', 'token_acompanhamento_cifrado', 'token_acompanhamento_expira_em', 'pin_confirmacao', 'checklist_saida', 'laudo_tecnico', 'status', 'entregue_em', 'motivo_cancelamento', 'forma_pagamento', 'valor_recebido_centavos', 'plano_pagamento', 'plano_parcelas', 'diagnostico_tecnico', 'created_at', 'updated_at',
                 ]);
                 $nova->loja_id = $user->loja_id;
                 $nova->cliente_id = $ordemServico->cliente_id;
                 $nova->numero = $numero;
                 $nova->status = StatusOS::RECEBIDO;
                 $nova->os_original_id = $ordemServico->id;
-                $nova->defeito_relatado = 'Reabertura por garantia da '.$ordemServico->numeroFormatado().'. '.$ordemServico->defeito_relatado;
+                $nova->defeito_relatado = __('Warranty reopening of :number.', ['number' => $ordemServico->numeroFormatado()]).' '.$ordemServico->defeito_relatado;
                 $nova->entregue_em = null;
                 $nova->forma_pagamento = null;
                 $nova->valor_recebido_centavos = null;
@@ -439,30 +446,14 @@ class OrdemServicoController extends Controller
                     'usuario_id' => $user->id,
                     'de_status' => null,
                     'para_status' => StatusOS::RECEBIDO,
-                    'nota' => 'Reabertura por garantia da '.$ordemServico->numeroFormatado().'.',
+                    'nota' => __('Warranty reopening of :number.', ['number' => $ordemServico->numeroFormatado()]),
                 ]);
 
                 return $nova;
             });
         });
 
-        return redirect()->route('os.show', $nova)->with('status', "Garantia aberta como {$nova->numeroFormatado()}.");
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function checklistOpcoes(): array
-    {
-        return [
-            'tela_trincada' => 'Tela trincada',
-            'riscos' => 'Riscos na carcaça',
-            'oxidacao' => 'Sinais de oxidação/líquido',
-            'nao_liga' => 'Não liga',
-            'lacre_violado' => 'Lacre violado',
-            'sem_bateria' => 'Sem bateria',
-            'sem_carregador' => 'Sem carregador',
-        ];
+        return redirect()->route('os.show', $nova)->with('status', __('Warranty order opened as :number.', ['number' => $nova->numeroFormatado()]));
     }
 
     /**
@@ -472,11 +463,21 @@ class OrdemServicoController extends Controller
     private function normalizarChecklist(array $input): array
     {
         $normalizado = [];
-        foreach (array_keys($this->checklistOpcoes()) as $chave) {
+        foreach (array_keys(OrdemServico::CHECKLIST_ENTRADA_OPCOES) as $chave) {
             $normalizado[$chave] = (bool) ($input[$chave] ?? false);
         }
 
         return $normalizado;
+    }
+
+    public function renovarLink(Request $request, OrdemServico $ordemServico): RedirectResponse
+    {
+        $this->authorize('renovarLink', $ordemServico);
+
+        $ordemServico->emitirLinkAcompanhamento();
+        $ordemServico->save();
+
+        return redirect()->route('os.show', $ordemServico)->with('status', __('New tracking link issued. The previous one no longer opens.'));
     }
 
     private function armazenarFoto(OrdemServico $os, UploadedFile $foto): void
@@ -484,7 +485,7 @@ class OrdemServicoController extends Controller
         $mime = $foto->getMimeType();
         $permitidos = ['image/jpeg', 'image/png', 'image/webp'];
         if (! in_array($mime, $permitidos, true)) {
-            throw ValidationException::withMessages(['fotos' => 'Formato de foto inválido.']);
+            throw ValidationException::withMessages(['fotos' => __('Invalid photo format.')]);
         }
 
         // Validação por assinatura.
@@ -494,7 +495,7 @@ class OrdemServicoController extends Controller
             || str_starts_with($assinatura, "\x89PNG\r\n\x1a\n") // png
             || (str_starts_with($assinatura, 'RIFF') && substr($conteudo, 8, 4) === 'WEBP');
         if (! $valida) {
-            throw ValidationException::withMessages(['fotos' => 'O arquivo enviado não é uma imagem válida.']);
+            throw ValidationException::withMessages(['fotos' => __('The uploaded file is not a valid image.')]);
         }
 
         $ext = match ($mime) {

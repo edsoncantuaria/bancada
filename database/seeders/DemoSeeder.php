@@ -16,6 +16,7 @@ use App\Models\Parcela;
 use App\Models\Peca;
 use App\Models\User;
 use App\Models\VersaoOrcamento;
+use App\Support\LinkAssinado;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -149,7 +150,6 @@ class DemoSeeder extends Seeder
             $os = OrdemServico::query()->updateOrCreate(
                 ['loja_id' => $loja->id, 'numero' => $numero],
                 [
-                    'token_acompanhamento' => 'demo-acomp-'.$numero,
                     'cliente_id' => $clientes[$clienteIdx]->id,
                     'tecnico_id' => $tecnico->id,
                     'status' => $status,
@@ -182,6 +182,7 @@ class DemoSeeder extends Seeder
             );
 
             if (in_array($status, [StatusOS::AGUARDANDO_APROVACAO, StatusOS::APROVADO, StatusOS::EM_CONSERTO, StatusOS::PRONTO, StatusOS::ENTREGUE, StatusOS::RECUSADO], true)) {
+                $token = $status === StatusOS::AGUARDANDO_APROVACAO ? LinkAssinado::gerar(LinkAssinado::ORCAMENTO) : null;
                 $versao = VersaoOrcamento::query()->updateOrCreate(
                     ['ordem_servico_id' => $os->id, 'numero_versao' => 1],
                     [
@@ -195,7 +196,8 @@ class DemoSeeder extends Seeder
                         'desconto_valor' => 0,
                         'total_centavos' => 20000,
                         'garantia_dias' => 90,
-                        'token_publico' => $status === StatusOS::AGUARDANDO_APROVACAO ? 'demo-token-'.$os->id : null,
+                        'token_publico' => $token !== null ? LinkAssinado::hash($token) : null,
+                        'token_publico_cifrado' => $token,
                         'token_expira_em' => $status === StatusOS::AGUARDANDO_APROVACAO ? now()->addDays(7) : null,
                         'enviado_em' => now()->subDays(2),
                         'decidido_em' => in_array($status, [StatusOS::AGUARDANDO_APROVACAO], true) ? null : now()->subDay(),

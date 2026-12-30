@@ -16,7 +16,7 @@ test('recuperação de senha de ponta a ponta lendo o link do transporte de log'
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await page.waitForURL('**/primeiros-passos');
 
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^(?!bancada_lang)/ });
   fs.writeFileSync(LOG, '');
 
   await page.goto('/esqueci-senha');
@@ -36,7 +36,7 @@ test('recuperação de senha de ponta a ponta lendo o link do transporte de log'
   await page.waitForURL(/\/(painel|primeiros-passos|entrar)/);
 
   // link de uso único: a segunda tentativa com o mesmo link não pode funcionar
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: /^(?!bancada_lang)/ });
   await page.goto(link!);
   await page.getByLabel('Nova senha', { exact: true }).fill('outra-senha-45678');
   await page.getByLabel('Confirmar nova senha').fill('outra-senha-45678');

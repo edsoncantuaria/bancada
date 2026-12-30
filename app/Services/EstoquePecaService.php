@@ -24,7 +24,7 @@ class EstoquePecaService
                 'usuario_id' => $usuario?->id,
                 'tipo' => MovimentacaoPeca::TIPO_ENTRADA,
                 'quantidade' => $quantidade,
-                'referencia' => $referencia ?: 'Entrada manual',
+                'referencia' => $referencia ?: __('Manual entry'),
             ]);
         });
     }
@@ -33,10 +33,10 @@ class EstoquePecaService
     {
         $motivo = trim($motivo);
         if ($delta === 0) {
-            throw ValidationException::withMessages(['quantidade' => 'Informe uma quantidade diferente de zero para o ajuste.']);
+            throw ValidationException::withMessages(['quantidade' => __('Enter a quantity other than zero for the adjustment.')]);
         }
         if ($motivo === '') {
-            throw ValidationException::withMessages(['motivo' => 'Informe o motivo do ajuste de estoque.']);
+            throw ValidationException::withMessages(['motivo' => __('Enter the reason for the stock adjustment.')]);
         }
 
         return DB::transaction(function () use ($peca, $delta, $motivo, $usuario): MovimentacaoPeca {
@@ -44,7 +44,7 @@ class EstoquePecaService
             $novoSaldo = $locked->saldo + $delta;
             if ($novoSaldo < 0) {
                 throw ValidationException::withMessages([
-                    'quantidade' => "Não há saldo suficiente em {$locked->sku} (saldo atual: {$locked->saldo} un.).",
+                    'quantidade' => __('Not enough stock of :sku (current balance: :count).', ['sku' => $locked->sku, 'count' => $locked->saldo]),
                 ]);
             }
 
@@ -95,7 +95,7 @@ class EstoquePecaService
                 'usuario_id' => $usuario?->id,
                 'tipo' => MovimentacaoPeca::TIPO_RESERVA,
                 'quantidade' => 0,
-                'referencia' => $os->numeroFormatado().' (Aprovado)',
+                'referencia' => $os->numeroFormatado().' ('.__('Approved').')',
             ]);
         }
     }
@@ -146,7 +146,7 @@ class EstoquePecaService
             $peca->update(['saldo' => $novoSaldo]);
 
             if ($saldoAnterior < $qtd) {
-                $avisos[] = "Estoque insuficiente de {$peca->sku} ({$peca->nome}): saldo anterior {$saldoAnterior}, baixa de {$qtd} un. (saldo zerado; registre reposição).";
+                $avisos[] = __('Not enough stock of :sku (:name): previous balance :before, deducted :count (now zero; record a restock).', ['sku' => $peca->sku, 'name' => $peca->nome, 'before' => $saldoAnterior, 'count' => $qtd]);
             }
 
             MovimentacaoPeca::query()->create([
@@ -156,7 +156,7 @@ class EstoquePecaService
                 'usuario_id' => $usuario?->id,
                 'tipo' => MovimentacaoPeca::TIPO_BAIXA_AUTOMATICA,
                 'quantidade' => -$qtd,
-                'referencia' => $os->numeroFormatado().' (Pronto)',
+                'referencia' => $os->numeroFormatado().' ('.__('Ready').')',
             ]);
         }
 

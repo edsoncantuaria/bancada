@@ -31,9 +31,9 @@ class PagamentoController extends Controller
             'num_parcelas' => ['nullable', 'integer', 'min:2', 'max:12', 'required_if:plano,'.CalculadoraParcelas::PLANO_PARCELADO],
             'primeiro_vencimento' => ['required', 'date', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYear()->toDateString()],
         ], [
-            'primeiro_vencimento.after_or_equal' => 'O primeiro vencimento não pode ser mais antigo que um ano.',
-            'primeiro_vencimento.before_or_equal' => 'O primeiro vencimento deve estar dentro de um ano.',
-            'num_parcelas.required_if' => 'Informe em quantas parcelas (2 a 12).',
+            'primeiro_vencimento.after_or_equal' => __('The first due date cannot be older than a year.'),
+            'primeiro_vencimento.before_or_equal' => __('The first due date must be within a year.'),
+            'num_parcelas.required_if' => __('Enter the number of instalments (2 to 12).'),
         ]);
 
         $pagamentos->definirPlano(
@@ -44,7 +44,7 @@ class PagamentoController extends Controller
             $request->user(),
         );
 
-        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')->with('status', 'Plano de pagamento definido.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'payments')->with('status', __('Payment plan saved.'));
     }
 
     /**
@@ -65,8 +65,8 @@ class PagamentoController extends Controller
             'recebido_em' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.$ordemServico->created_at->toDateString()],
             'observacao' => ['nullable', 'string', 'max:500'],
         ], [
-            'recebido_em.before_or_equal' => 'A data do pagamento não pode ser futura.',
-            'recebido_em.after_or_equal' => 'A data do pagamento não pode ser anterior à abertura da OS.',
+            'recebido_em.before_or_equal' => __('The payment date cannot be in the future.'),
+            'recebido_em.after_or_equal' => __('The payment date cannot be before the order was opened.'),
         ]);
 
         $parcela = null;
@@ -79,7 +79,7 @@ class PagamentoController extends Controller
         } else {
             $centavos = Moeda::paraCentavos((string) ($validated['valor'] ?? '')) ?? 0;
             if ($centavos <= 0) {
-                throw ValidationException::withMessages(['valor' => 'Informe um valor maior que zero (ex.: 150,00).']);
+                throw ValidationException::withMessages(['valor' => __('Enter an amount greater than zero (e.g. 150,00).')]);
             }
         }
 
@@ -93,8 +93,8 @@ class PagamentoController extends Controller
             $parcela,
         );
 
-        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')
-            ->with('status', "Pagamento {$pagamento->numeroReciboFormatado()} registrado: ".Moeda::formatar($pagamento->valor_centavos).'.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'payments')
+            ->with('status', __('Payment :receipt recorded: :amount.', ['receipt' => $pagamento->numeroReciboFormatado(), 'amount' => Moeda::formatar($pagamento->valor_centavos)]));
     }
 
     public function cancelar(Request $request, OrdemServico $ordemServico, Pagamento $pagamento, PagamentoService $pagamentos): RedirectResponse
@@ -105,12 +105,12 @@ class PagamentoController extends Controller
         $validated = $request->validate([
             'motivo_cancelamento' => ['required', 'string', 'min:3', 'max:500'],
         ], [
-            'motivo_cancelamento.required' => 'Informe o motivo do estorno.',
+            'motivo_cancelamento.required' => __('Enter the reason for the refund.'),
         ]);
 
         $pagamentos->cancelarPagamento($ordemServico, $pagamento, $validated['motivo_cancelamento'], $request->user());
 
-        return redirect()->route('os.show', $ordemServico)->withFragment('pagamentos')->with('status', 'Pagamento estornado. O valor voltou ao saldo.');
+        return redirect()->route('os.show', $ordemServico)->with('tab', 'payments')->with('status', __('Payment refunded. The amount is back on the balance.'));
     }
 
     public function recibo(Request $request, OrdemServico $ordemServico, Pagamento $pagamento, PagamentoService $pagamentos): Response

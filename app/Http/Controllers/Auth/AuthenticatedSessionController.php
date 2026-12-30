@@ -25,7 +25,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'As credenciais informadas não conferem.']);
+                ->withErrors(['email' => __('Those credentials do not match.')]);
         }
 
         $request->session()->regenerate();
@@ -37,7 +37,7 @@ class AuthenticatedSessionController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors(['email' => 'Seu acesso está desativado. Fale com o dono da loja.']);
+            return back()->withErrors(['email' => __('Your access is disabled. Talk to the shop owner.')]);
         }
 
         return redirect()->intended(route('painel'));

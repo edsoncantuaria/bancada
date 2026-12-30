@@ -22,7 +22,7 @@ class AuthController extends Controller
 
         $user = User::query()->where('email', strtolower(trim($validated['email'])))->with('loja')->first();
         if ($user === null || ! $user->ativo || ! Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages(['email' => 'E-mail ou senha inválidos.']);
+            throw ValidationException::withMessages(['email' => __('Invalid e-mail or password.')]);
         }
 
         $emitido = ApiToken::emitir($user, $validated['device_name'] ?? 'app');
@@ -50,7 +50,7 @@ class AuthController extends Controller
             $registro->delete();
         }
 
-        return response()->json(['message' => 'Sessão encerrada.']);
+        return response()->json(['message' => __('Signed out.')]);
     }
 
     /** @return array<string, mixed> */
