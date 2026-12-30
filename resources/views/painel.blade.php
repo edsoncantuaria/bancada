@@ -42,21 +42,21 @@
         </div>
         @if($atencaoImediata->isNotEmpty())
             <div class="table-wrap">
-                <table class="tbl">
+                <table class="tbl tbl-cartoes">
                     <thead><tr><th>{{ __('Order') }}</th><th>{{ __('Device / Customer') }}</th><th>{{ __('State') }}</th><th>{{ __('Due date') }}</th><th class="num">{{ __('Quote') }}</th></tr></thead>
                     <tbody>
                         @foreach($atencaoImediata as $os)
                             @php $orc = $os->ultimaVersaoOrcamento(); @endphp
                             <tr>
-                                <td class="mono"><a href="{{ route('os.show', $os) }}"><strong>{{ $os->numeroFormatado() }}</strong></a></td>
-                                <td><strong>{{ $os->aparelho->descricaoCurta() ?: __('Device') }}</strong><span class="muted bloco">{{ $os->cliente->nome }}</span></td>
-                                <td>
+                                <td class="c-ordem mono"><a href="{{ route('os.show', $os) }}"><strong>{{ $os->numeroFormatado() }}</strong></a></td>
+                                <td class="c-aparelho"><strong>{{ $os->aparelho->descricaoCurta() ?: __('Device') }}</strong><span class="muted bloco">{{ $os->cliente->nome }}</span></td>
+                                <td class="c-estado">
                                     <span class="selo st-{{ $os->status }}">{{ __(StatusOS::labelCurta($os->status)) }}</span>
                                     @if($os->prioridade === 'urgente')<span class="selo st-urgente">{{ __('Urgent') }}</span>@endif
                                     @if($os->estaAtrasada())<span class="selo st-atrasado">{{ __('Late') }}</span>@endif
                                 </td>
-                                <td class="mono">{{ $os->prazo_estimado?->format('d/m/Y') ?? '—' }}</td>
-                                <td class="num mono">{{ $orc ? Moeda::formatar($orc->total_centavos) : '—' }}</td>
+                                <td class="c-prazo mono" data-rotulo="{{ __('Due date') }}">{{ $os->prazo_estimado?->format('d/m/Y') ?? '—' }}</td>
+                                <td class="c-orcamento num mono" data-rotulo="{{ __('Quote') }}">{{ $orc ? Moeda::formatar($orc->total_centavos) : '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

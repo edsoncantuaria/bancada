@@ -95,3 +95,16 @@ test('configurações só no menu da conta, gaveta no celular e modal que trava 
   await expect(menu).toBeFocused();
   await expect(page.locator('html')).not.toHaveClass(/locked/);
 });
+
+test('painel no celular mostra as ordens prioritárias em cards, sem rolagem lateral', async ({ page }) => {
+  await entrar(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tabela = page.locator('.tbl-cartoes');
+  await expect(tabela.locator('thead')).toBeHidden();
+  const cartao = tabela.locator('tbody tr').first();
+  for (const campo of ['.c-ordem', '.c-aparelho', '.c-estado', '.c-prazo', '.c-orcamento']) {
+    await expect(cartao.locator(campo)).toBeInViewport({ ratio: 1 });
+  }
+  const sobra = await tabela.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
+  expect(sobra).toBeLessThanOrEqual(1);
+});

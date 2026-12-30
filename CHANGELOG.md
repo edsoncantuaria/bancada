@@ -6,6 +6,7 @@
 - Nova identidade visual, navegação (barra superior, lateral, gaveta e menu da conta), landing e telas em abas e modais.
 - Interface, validação, e-mails, páginas públicas e PDFs em inglês (padrão), português e espanhol.
 - Links de orçamento, acompanhamento e convite assinados, com confirmação de identidade, validade, limite de tentativas e renovação do link de acompanhamento. **Links emitidos antes da migração deixam de abrir.**
+- No celular, as ordens prioritárias do painel aparecem em cards empilhados, sem rolagem lateral.
 - Orçamento com vários itens e cadastro rápido de peça; ajuste de estoque pela tela; visão em lista das OS.
 
 ### Adicionado

@@ -541,6 +541,17 @@ html:not(.js) .custodia-painel + .custodia-painel { margin-top: 8px; }
     .assistente-resumo:not(.no-ultimo) { display: none; }
     .orcamento-table .col-qtd, .orcamento-table .col-unit { display: none; }
     .publico .item-meta-mobile { display: block; }
+    .tbl-cartoes, .tbl-cartoes tbody { display: block; }
+    .tbl-cartoes thead { display: none; }
+    .tbl-cartoes tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "ordem ordem" "aparelho aparelho" "estado estado" "prazo orcamento"; gap: 8px 12px; padding: 12px; border: 1px solid var(--fio); border-radius: var(--r-controle); }
+    .tbl-cartoes tr + tr { margin-top: 12px; }
+    .tbl.tbl-cartoes td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+    .tbl-cartoes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font: 600 0.8125rem var(--fonte-ui); color: var(--tinta-2); }
+    .tbl-cartoes .c-ordem { grid-area: ordem; }
+    .tbl-cartoes .c-aparelho { grid-area: aparelho; }
+    .tbl-cartoes .c-estado { grid-area: estado; display: flex; flex-wrap: wrap; gap: 6px; }
+    .tbl-cartoes .c-prazo { grid-area: prazo; }
+    .tbl-cartoes .c-orcamento { grid-area: orcamento; }
     .toasts { bottom: calc(12px + env(safe-area-inset-bottom)); right: 12px; width: calc(100vw - 24px); }
     .fatos > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 
