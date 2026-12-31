@@ -121,6 +121,8 @@ No external services are required: `.env.example` is configured for SQLite and l
 
 ## Docker
 
+**Upgrading:** run `php artisan migrate --force` on the production database. The additive migration `database/migrations/2026_12_30_000001_links_publicos_assinados.php` converts quote, service-order tracking and invitation links to signed links and stores token hashes. **Links sent before this migration stop working**; send new links to customers. Keep the same `APP_KEY`. For English as the default language, set `APP_LOCALE=en` and `APP_FALLBACK_LOCALE=en`.
+
 `Dockerfile` builds a `php:8.3-cli` image with SQLite, GD and ZIP extensions, runs `composer install` and the migrations at build time, and serves with `php artisan serve` on port 8000. Container build and runtime had not been validated at the time of the honest review; see [docs/revisao.md](docs/revisao.md).
 
 ## Documentation

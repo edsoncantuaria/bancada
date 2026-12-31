@@ -120,6 +120,8 @@ Ningún servicio externo es obligatorio: `.env.example` ya viene configurado par
 
 ## Docker
 
+**Actualización:** ejecute `php artisan migrate --force` en la base de producción. La migración aditiva `database/migrations/2026_12_30_000001_links_publicos_assinados.php` convierte los enlaces de presupuesto, seguimiento de órdenes de servicio e invitaciones en enlaces firmados y guarda los hashes de los tokens. **Los enlaces enviados antes de esta migración dejan de funcionar**; envíe nuevos enlaces a los clientes. Conserve la misma `APP_KEY`. Para usar inglés como idioma predeterminado, defina `APP_LOCALE=en` y `APP_FALLBACK_LOCALE=en`.
+
 El `Dockerfile` arma una imagen `php:8.3-cli` con las extensiones SQLite, GD y ZIP, ejecuta `composer install` y las migraciones en el build y sirve con `php artisan serve` en el puerto 8000. El build y la ejecución en contenedor no se habían validado en la revisión honesta; ver [docs/revisao.md](docs/revisao.md).
 
 ## Documentación
